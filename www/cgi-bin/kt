@@ -1560,6 +1560,11 @@ elseif act == "perf_apply" then
 
 elseif act == "update_info" then
   local c = json.parse(readfile(UPD_CACHE) or "") or {}
+  -- the saved check is stale if the installed version changed since, or it is over an hour old
+  if not c.latest or c.installed ~= installedVersion() or (os.time() - (c.ts or 0)) > 3600 then
+    local r = checkUpdate()
+    if r.ok then c = r end
+  end
   reply({ ok = true, installed = installedVersion(), repo = GH_OWNER .. "/" .. GH_REPO, latest = c.latest, newer = c.newer or false, notes = c.notes, checked = c.ts, has_prev = exists("/etc/kt/prev.tgz") })
 
 elseif act == "update_check" then

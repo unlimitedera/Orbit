@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.2.3
+- Updates: the screen no longer shows an old result. It rechecks when the installed version changes or the last check is over an hour old.
+- Speed test: the gauge now moves smoothly. Numbers are averaged and the dial scale only grows, so it no longer jumps up and down.
+
 ## 2.2.2
 - Fixed the one-line installer so it finishes on a fresh router.
 

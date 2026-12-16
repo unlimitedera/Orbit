@@ -1083,10 +1083,11 @@ A.speed=()=>{
   const paintHist=()=>{const hs=hist();$('#stHist',el).innerHTML=hs.length?`<div class="sec-h" style="margin-inline:0">${t('st_hist')}</div><div class="list">${hs.slice(0,5).map(x=>`<div class="li"><div class="grow"><div class="t num">↓ ${x.down.toFixed(1)} · ↑ ${x.up.toFixed(1)} Mbps</div><div class="s">${esc(x.conn)} · ${new Date(x.ts).toLocaleString(lang==='ar'?'ar-EG-u-nu-latn':undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${Math.round(x.ping)} ms</div></div></div>`).join('')}</div>`:''};paintHist();
   $$('#stMode .chip',el).forEach(c=>c.onclick=()=>{if(ST.busy)return;mode=c.dataset.m;localStorage.kt_stmode=mode;$$('#stMode .chip',el).forEach(x=>x.setAttribute('aria-pressed',x===c));dataNote()});
   const G=$('#stG',el),prg=$('#stPrg',el),halo=$('#stHalo',el),num=$('#stNum',el);
-  let shown=0,target=0,scale=10,raf=0;
-  const loop=()=>{shown+=(target-shown)*.18;if(Math.abs(target-shown)<.02)shown=target;
+  let shown=0,target=0,scale=100,sc=100,peak=0,ema=null,raf=0;
+  const feed=r=>{ema=ema==null?r:ema*.8+r*.2;target=ema;peak=Math.max(peak,ema);scale=Math.max(scale,stScale(peak*1.05));series.push(ema);if(series.length>60)series.shift();sp()};
+  const loop=()=>{shown+=(target-shown)*.1;if(Math.abs(target-shown)<.02)shown=target;sc+=(scale-sc)*.06;if(Math.abs(scale-sc)<.01)sc=scale;
     num.textContent=shown>=100?Math.round(shown):shown.toFixed(1);
-    const pct=Math.min(1,shown/scale)*75;prg.setAttribute('stroke-dasharray',pct+' 100');prg.style.opacity=pct<.6?0:1;halo.setAttribute('stroke-dasharray',pct+' 100');
+    const pct=Math.min(1,shown/sc)*75;prg.setAttribute('stroke-dasharray',pct+' 100');prg.style.opacity=pct<.6?0:1;halo.setAttribute('stroke-dasharray',pct+' 100');
     raf=requestAnimationFrame(loop)};
   raf=requestAnimationFrame(loop);
   const series=[];const sp=()=>spark($('#stSp',el),[series.length>1?series:[0,0]],[CD],56);sp();
@@ -1097,7 +1098,7 @@ A.speed=()=>{
   $('#stGo',el).onclick=async e=>{
     if(ST.busy){ST.ctl&&ST.ctl.abort();return}
     ST.busy=true;ST.ctl=new AbortController();const sig=ST.ctl.signal;const secs=mode==='quick'?[6,5]:[10,8];
-    G.classList.add('run');e.currentTarget.textContent=t('st_stop');e.currentTarget.className='btn dang';series.length=0;target=0;shown=0;scale=10;
+    G.classList.add('run');e.currentTarget.textContent=t('st_stop');e.currentTarget.className='btn dang';series.length=0;target=0;shown=0;scale=100;sc=100;peak=0;ema=null;
     ['tDown','tUp','tPing','tJit'].forEach(id=>setTile(id,'-',id==='tPing'||id==='tJit'?'ms':'Mbps'));
     const res={};
     try{
@@ -1106,10 +1107,10 @@ A.speed=()=>{
       setTile('tPing',Math.round(p.ping),'ms');setTile('tJit',p.jitter.toFixed(1),'ms');
       $('#stUnit',el).textContent=t('st_unit');
       $('#stPh',el).textContent=t('st_ph_down');mark('tDown');series.length=0;
-      res.down=await stDown(secs[0],r=>{target=r;scale=stScale(Math.max(r,target));series.push(r);if(series.length>60)series.shift();sp()},sig);
+      ema=null;res.down=await stDown(secs[0],feed,sig);
       target=res.down;shown=res.down;setTile('tDown',res.down.toFixed(1),'Mbps');await sleep(500);
       $('#stPh',el).textContent=t('st_ph_up');mark('tUp');series.length=0;target=0;
-      res.up=await stUp(secs[1],r=>{target=r;scale=stScale(Math.max(r,target));series.push(r);if(series.length>60)series.shift();sp()},sig);
+      ema=null;res.up=await stUp(secs[1],feed,sig);
       target=res.up;shown=res.up;setTile('tUp',res.up.toFixed(1),'Mbps');
       $('#stPh',el).textContent=t('st_done');mark('');
       const hs=hist();hs.unshift({ts:Date.now(),down:res.down,up:res.up,ping:res.ping,conn:C.st&&C.st.running?(C.st.proxy||C.st.config):t('direct')});localStorage.kt_speed=JSON.stringify(hs.slice(0,10));paintHist();
