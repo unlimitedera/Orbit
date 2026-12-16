@@ -306,6 +306,7 @@ upd_t:"Updates",upd_installed:"Installed",upd_latest:"Latest",upd_ok:"You have t
 upd_rb_confirm:"Go back to the previous version?",
 upd_e_no_access:"The token cannot see the Orbit repository",upd_e_net:"Could not reach GitHub",upd_e_bad_pkg:"The downloaded update failed its checks and was not installed",
 upd_checked:"Checked",upd_banner:"Update available",
+nav_data:"Data",dt_cycle:"Current cycle",dt_used:"Used",dt_limit:"Limit",dt_nolimit:"No limit set",dt_started:"Started",dt_resets:"New cycle on day",dt_reset:"Start new cycle",dt_reset_q:"Start a new cycle today? The counter for this cycle goes back to zero. Your daily history stays.",dt_undo:"Undo reset",dt_settings:"Cycle settings",dt_day:"Cycle starts on day",dt_cap:"Monthly limit in GB (0 for none)",dt_daily:"Daily usage",dt_cycle_r:"This cycle",dt_30:"30 days",dt_all:"All time",dt_by_conn:"By connection",dt_by_dev:"By device",dt_past:"Past cycles",dt_proj:"At this pace",dt_avg:"Daily average",dt_export:"Export CSV",dt_since:"Tracking since",dt_empty:"No usage recorded yet",dt_total:"Total",dt_vpn:"Through VPN",dt_manual:"Started by you",dt_left:"left",dt_over:"over the limit",dt_dayof:"Day",dt_note:"Counted on the router from its internet port. Traffic from devices that bypass the router is not included. Dates follow the router clock.",dt_dev_note:"Device figures start when per-device counting began and can be lower than the total.",
 login_t:"Sign in",login_h:"Panel password",login:"Sign in",bad_pw:"Wrong password",setup_t:"Welcome",setup_h:"Choose a password for this panel (6 characters or more)",setup_b:"Save password",short_pw:"Password is too short",
 nav_home:"Home",nav_devices:"Devices",nav_live:"Activity",nav_bypass:"Exceptions",nav_sched:"Schedules",nav_wifi:"WiFi",nav_system:"System",
 connected:"Connected",disconnected:"VPN is off",via:"through",download:"Download",upload:"Upload",used:"Data used",devices:"Devices",ram:"RAM",uptime:"Uptime",exit_ip:"Exit IP",
@@ -361,6 +362,7 @@ upd_t:"التحديثات",upd_installed:"المثبت",upd_latest:"الأحدث
 upd_rb_confirm:"الرجوع للإصدار السابق؟",
 upd_e_no_access:"التوكن مش شايف مستودع Orbit",upd_e_net:"تعذر الوصول لـ GitHub",upd_e_bad_pkg:"التحديث المحمّل فشل في الفحص ولم يتم تثبيته",
 upd_checked:"آخر فحص",upd_banner:"يوجد تحديث",
+nav_data:"البيانات",dt_cycle:"الدورة الحالية",dt_used:"المستخدم",dt_limit:"الحد",dt_nolimit:"لم يتم تحديد حد",dt_started:"بدأت",dt_resets:"دورة جديدة في يوم",dt_reset:"بدء دورة جديدة",dt_reset_q:"بدء دورة جديدة اليوم؟ عداد هذه الدورة هيرجع للصفر. السجل اليومي هيفضل موجود.",dt_undo:"تراجع عن إعادة الضبط",dt_settings:"إعدادات الدورة",dt_day:"تبدأ الدورة في يوم",dt_cap:"الحد الشهري بالـ GB (0 بدون حد)",dt_daily:"الاستهلاك اليومي",dt_cycle_r:"هذه الدورة",dt_30:"30 يوم",dt_all:"كل الفترة",dt_by_conn:"حسب الاتصال",dt_by_dev:"حسب الجهاز",dt_past:"الدورات السابقة",dt_proj:"بهذا المعدل",dt_avg:"المتوسط اليومي",dt_export:"تصدير CSV",dt_since:"التتبع من",dt_empty:"لا يوجد استهلاك مسجل بعد",dt_total:"الإجمالي",dt_vpn:"عبر الـ VPN",dt_manual:"بدأتها أنت",dt_left:"متبقي",dt_over:"فوق الحد",dt_dayof:"اليوم",dt_note:"محسوب على الراوتر من منفذ الإنترنت. الترافيك من الأجهزة اللي بتتخطى الراوتر مش محسوب. التواريخ حسب ساعة الراوتر.",dt_dev_note:"أرقام الأجهزة بتبدأ من وقت بدء العد لكل جهاز وممكن تكون أقل من الإجمالي.",
 login_t:"تسجيل الدخول",login_h:"باسورد اللوحة",login:"دخول",bad_pw:"الباسورد غلط",setup_t:"أهلاً بك",setup_h:"اختر باسورد لهذه اللوحة (6 حروف أو أكثر)",setup_b:"حفظ الباسورد",short_pw:"الباسورد قصير",
 nav_home:"الرئيسية",nav_devices:"الأجهزة",nav_live:"النشاط",nav_bypass:"الاستثناءات",nav_sched:"الجداول",nav_wifi:"الواي فاي",nav_system:"النظام",
 connected:"متصل",disconnected:"الـ VPN مقفول",via:"عبر",download:"التحميل",upload:"الرفع",used:"البيانات المستخدمة",devices:"الأجهزة",ram:"الرامات",uptime:"مدة التشغيل",exit_ip:"عنوان الخروج",
@@ -414,6 +416,7 @@ const IC={
  wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/>',
  sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
  palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.3-1-1.6-1-2.8 0-1 .8-1.7 1.9-1.7H17a4 4 0 0 0 4-4C21 6.3 17 3 12 3z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7.2" r="1" fill="currentColor"/><circle cx="14.5" cy="7.2" r="1" fill="currentColor"/>',
+ chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
  chev:'<path d="M9 6l6 6-6 6"/>',
  arrowd:'<path d="M12 5v14M6 13l6 6 6-6"/>',arrowu:'<path d="M12 19V5M6 11l6-6 6 6"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
@@ -474,11 +477,11 @@ function appearance(){
 }
 
 /* ============ shell ============ */
-const TABS=[['home','home','nav_home'],['devices','devices','nav_devices'],['live','live','nav_live'],['bypass','shield','nav_bypass'],['sched','clock','nav_sched'],['wifi','wifi','nav_wifi'],['system','sliders','nav_system']];
+const TABS=[['home','home','nav_home'],['devices','devices','nav_devices'],['data','chart','nav_data'],['live','live','nav_live'],['bypass','shield','nav_bypass'],['sched','clock','nav_sched'],['wifi','wifi','nav_wifi'],['system','sliders','nav_system']];
 let tab=(location.hash||'#home').slice(1);if(!TABS.some(x=>x[0]===tab))tab='home';
 const C={hist:{dl:Array(60).fill(0),ul:Array(60).fill(0)},prev:null,st:null};
 const MQ=matchMedia('(max-width:860px)');
-const PRIMARY=['home','devices','live','wifi'];
+const PRIMARY=['home','devices','data','live'];
 function renderNav(){
   if(MQ.matches){
     const more=TABS.filter(x=>!PRIMARY.includes(x[0]));const inMore=more.some(x=>x[0]===tab);
@@ -563,7 +566,7 @@ async function loadHs(){const r=await api('history');if(r.ok){C.hs=r;if(tab==='h
 
 /* ============ views ============ */
 function show(){
-  const V={home:vHome,devices:vDevices,live:vLive,bypass:vBypass,sched:vSched,wifi:vWifi,system:vSystem}[tab];
+  const V={home:vHome,devices:vDevices,data:vData,live:vLive,bypass:vBypass,sched:vSched,wifi:vWifi,system:vSystem}[tab];
   clearInterval(show.t);$('#main').innerHTML=`<div class="view"></div>`;V($('#main .view'));
 }
 const title=(k)=>`<h2 class="page-title">${t(k)}</h2>`;
@@ -780,6 +783,59 @@ function openDevice(mac){
       await api('block',{mac,on:!d.blocked});closeSheet();loadDevs()};
   });
 }
+
+/* ---- Data usage ---- */
+const fmtDay=(s,o)=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(lang==='ar'?'ar-EG-u-nu-latn':undefined,o||{day:'numeric',month:'short'})};
+async function vData(el){
+  C.dtView=C.dtView||'cycle';
+  el.innerHTML=title('nav_data')+`<div id="dtCycle"><div class="card"><div class="mu">${t('loading')}...</div></div></div>
+  <div class="sec-h">${t('dt_daily')}</div>
+  <div class="chips" style="margin-bottom:10px" id="dtRange">${[['cycle','dt_cycle_r'],['30','dt_30'],['all','dt_all']].map(([k,l])=>`<button class="chip" data-act="dtview" data-v="${k}" aria-pressed="${C.dtView===k}">${t(l)}</button>`).join('')}</div>
+  <div class="card" id="dtChart"></div>
+  <div class="list" id="dtDays"></div>
+  <div id="dtMore"></div>`;
+  loadData();
+}
+A.dtview=b=>{C.dtView=b.dataset.v;$$('#dtRange .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));loadData()};
+async function loadData(){
+  const r=await api('data_report',{view:C.dtView});if(!r.ok||!$('#dtCycle'))return;C.dt=r;
+  const cy=r.cycle,used=cy.used.d+cy.used.u,cap=cy.cap*1073741824,pct=cap?Math.min(100,used/cap*100):0;
+  const left=cap?cap-used:0;
+  $('#dtCycle').innerHTML=`<div class="card"><h2>${t('dt_cycle')}</h2>
+    <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span class="num" style="font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1.05">${esc(fmtBytes(used))}</span>${cap?`<span class="mu num">/ ${cy.cap} GB</span>`:`<span class="mu sm">${t('dt_nolimit')}</span>`}</div>
+    ${cap?`<div class="bar ${pct>=90?'hot':''}" style="margin:12px 0 6px;height:8px"><i style="width:${pct}%"></i></div><div class="sm ${left<0?'':'mu'}" style="${left<0?'color:var(--bad)':''}"><span class="num">${esc(fmtBytes(Math.abs(left)))}</span> ${left<0?t('dt_over'):t('dt_left')}</div>`:''}
+    <div class="mini" style="grid-template-columns:repeat(3,1fr)"><div><div class="l" style="color:${CD}">${t('download')}</div><div class="v num">${fmtBytes(cy.used.d)}</div></div><div><div class="l" style="color:${CU}">${t('upload')}</div><div class="v num">${fmtBytes(cy.used.u)}</div></div><div><div class="l">${t('dt_proj')}</div><div class="v num">${fmtBytes(cy.projected)}</div></div></div>
+    <div class="mu xs" style="margin-top:12px">${t('dt_started')} <span class="num">${esc(fmtDay(cy.start,{day:'numeric',month:'short',year:'numeric'}))}</span>${cy.manual?' · '+t('dt_manual'):''} · ${t('dt_dayof')} <span class="num">${cy.elapsed} / ${cy.total_days}</span></div>
+    <div class="fr" style="margin-top:14px"><button class="btn" data-act="dtreset">${t('dt_reset')}</button><button class="btn plain" data-act="dtset">${t('dt_settings')}</button>${cy.manual?`<button class="btn plain" data-act="dtundo">${t('dt_undo')}</button>`:''}</div></div>`;
+  paintDays();
+}
+function paintDays(){
+  const r=C.dt;if(!r||!$('#dtChart'))return;const ds=r.days;const tot=r.total.d+r.total.u;
+  const max=Math.max(1,...ds.map(x=>x.d+x.u));const any=tot>0;
+  const pick=C.dtPick&&ds.find(x=>x.day===C.dtPick)||ds[ds.length-1];
+  $('#dtChart').innerHTML=any?`<div class="num" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px"><div><div class="mu xs">${esc(fmtDay(pick.day,{weekday:'short',day:'numeric',month:'short'}))}</div><b style="font-size:22px">${fmtBytes(pick.d+pick.u)}</b></div><div class="mu sm" style="text-align:end"><span style="color:${CD}">↓</span> ${fmtBytes(pick.d)}<br><span style="color:${CU}">↑</span> ${fmtBytes(pick.u)}</div></div>
+    <div style="display:flex;gap:${ds.length>60?1:3}px;align-items:flex-end;height:120px;${ds.length<14?'justify-content:flex-start':''}" role="img" aria-label="${t('dt_daily')}">${ds.map(x=>`<button data-act="dtpick" data-d="${x.day}" aria-label="${x.day}" style="flex:1;min-width:0;${ds.length<14?'max-width:40px;':''}height:100%;border:0;background:none;padding:0;display:flex;align-items:flex-end;cursor:pointer"><i style="display:block;width:100%;border-radius:${ds.length>60?1:3}px ${ds.length>60?1:3}px 0 0;background:${x.day===pick.day?'var(--accent)':'color-mix(in srgb,var(--accent) 38%,transparent)'};height:${Math.max(2,(x.d+x.u)/max*100)}%"></i></button>`).join('')}</div>
+    <div class="xs mu3 num" style="display:flex;justify-content:space-between;margin-top:6px"><span>${esc(fmtDay(ds[0].day))}</span><span>${esc(fmtDay(ds[ds.length-1].day))}</span></div>`:`<div class="empty">${t('dt_empty')}</div>`;
+  const rows=[...ds].reverse();
+  $('#dtDays').innerHTML=rows.map(x=>`<div class="li tap" role="button" tabindex="0" data-act="dtpick" data-d="${x.day}"><div class="grow"><div class="t">${esc(fmtDay(x.day,{weekday:'short',day:'numeric',month:'short'}))}</div><div class="bar" style="margin-top:6px;height:4px"><i style="width:${(x.d+x.u)/max*100}%"></i></div></div><div class="num" style="text-align:end"><b>${fmtBytes(x.d+x.u)}</b><div class="mu xs"><span style="color:${CD}">↓</span> ${fmtBytes(x.d)} <span style="color:${CU}">↑</span> ${fmtBytes(x.u)}</div></div></div>`).join('')||`<div class="empty">${t('dt_empty')}</div>`;
+  const days=ds.filter(x=>x.d+x.u>0).length||1;
+  $('#dtMore').innerHTML=`<div class="list" style="margin-top:16px"><div class="li"><div class="grow mu">${t('dt_total')}</div><b class="num">${fmtBytes(tot)}</b></div><div class="li"><div class="grow mu">${t('dt_avg')}</div><b class="num">${fmtBytes(tot/days)}</b></div><div class="li"><div class="grow mu">${t('dt_vpn')}</div><b class="num">${fmtBytes(r.total.vd+r.total.vu)}</b></div></div>
+  <div class="sec-h">${t('dt_by_conn')}</div><div class="list">${r.profiles.map(x=>`<div class="li"><div class="grow"><div class="t">${esc(x.name==='direct'?t('direct'):x.name)}</div><div class="bar" style="margin-top:6px;height:4px"><i style="width:${tot?(x.d+x.u)/tot*100:0}%"></i></div></div><b class="num">${fmtBytes(x.d+x.u)}</b></div>`).join('')||`<div class="empty">${t('dt_empty')}</div>`}</div>
+  <div class="sec-h">${t('dt_by_dev')}</div><div class="list">${r.devices.map(x=>`<div class="li"><div class="grow"><div class="t">${esc(x.name||x.mac)}</div><div class="s num"><span style="color:${CD}">↓</span> ${fmtBytes(x.d)} <span style="color:${CU}">↑</span> ${fmtBytes(x.u)}</div></div><b class="num">${fmtBytes(x.d+x.u)}</b></div>`).join('')||`<div class="empty">${t('dt_empty')}</div>`}</div><p class="mu xs" style="margin:6px 4px 0">${t('dt_dev_note')}</p>
+  <div class="sec-h">${t('dt_past')}</div><div class="list">${r.cycles.map(x=>`<div class="li"><div class="grow"><div class="t num">${esc(fmtDay(x.from))} - ${esc(fmtDay(x.to))}</div>${x.current?`<div class="s">${t('dt_cycle')}</div>`:''}</div><div class="num" style="text-align:end"><b>${fmtBytes(x.d+x.u)}</b><div class="mu xs"><span style="color:${CD}">↓</span> ${fmtBytes(x.d)} <span style="color:${CU}">↑</span> ${fmtBytes(x.u)}</div></div></div>`).join('')}</div>
+  <div class="fr" style="margin-top:14px"><button class="btn plain" data-act="dtcsv">${t('dt_export')}</button></div>
+  <p class="mu xs" style="margin:12px 4px 0">${t('dt_since')} <span class="num">${esc(r.since)}</span>. ${t('dt_note')}</p>`;
+}
+A.dtpick=b=>{C.dtPick=b.dataset.d;paintDays();if(b.closest('#dtChart'))return;window.scrollTo({top:$('#dtChart').offsetTop-80,behavior:'smooth'})};
+A.dtreset=async()=>{if(!await confirmSheet(t('dt_reset_q'),t('dt_reset'),false))return;const r=await api('data_reset');toast(r.ok?t('saved'):t('failed'));loadData()};
+A.dtundo=async()=>{await api('data_reset_undo');toast(t('saved'));loadData()};
+A.dtset=()=>{const cy=C.dt.cycle;
+  sheet(`<h3>${t('dt_settings')}</h3><label class="f">${t('dt_day')}</label><select id="dsD">${[...Array(28)].map((_,i)=>`<option value="${i+1}" ${cy.day===i+1?'selected':''}>${i+1}</option>`).join('')}</select>
+  <label class="f">${t('dt_cap')}</label><input type="number" id="dsC" min="0" step="1" value="${cy.cap||''}" placeholder="0" inputmode="numeric">
+  <div class="fr" style="margin-top:20px"><button class="btn plain" data-act="shclose">${t('cancel')}</button><button class="btn fill" id="dsGo">${t('save')}</button></div>`,el=>{
+    $('#dsGo',el).onclick=async e=>{const r=await busy(e.currentTarget,()=>api('data_cycle_set',{day:+$('#dsD',el).value,cap:+$('#dsC',el).value||0}));if(r.ok){closeSheet();toast(t('saved'));loadData()}else toast(t('failed'))}})};
+A.dtcsv=()=>{const r=C.dt;if(!r)return;const rows=['date,download_bytes,upload_bytes,total_bytes,vpn_bytes',...r.days.map(x=>[x.day,x.d,x.u,x.d+x.u,x.vpn].join(','))];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='orbit-data-'+r.today+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
 
 /* ---- Activity ---- */
 const PORTS={80:'HTTP',443:'HTTPS',53:'DNS',853:'DoT',22:'SSH',123:'NTP',5228:'Google',3478:'STUN',993:'IMAP',587:'SMTP',8080:'HTTP',8443:'HTTPS',1935:'RTMP',5222:'XMPP',25:'SMTP'};

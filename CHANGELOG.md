@@ -1,5 +1,12 @@
 # Orbit changelog
 
+## 2.4.0
+- New Data tab. It shows how much you used today and on every earlier day, with a chart you can tap and a full list.
+- Usage cycles: pick the day your month starts and an optional monthly limit, see how much is left and where you are heading, and start a new cycle yourself at any time. Past cycles stay listed.
+- Usage by connection and by device, and a CSV export.
+- Daily history is now kept for more than two years of connection data and over a year of per-device data.
+- The phone bar now shows Home, Devices, Data and Activity. WiFi moved under More.
+
 ## 2.3.0
 - Speed test: when a test ends, the dial shows the final download and upload with the date and time, and the numbers count up with a pulse. The last result is also shown when you open the speed test again.
 

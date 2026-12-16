@@ -66,6 +66,8 @@ local function loadState()
   st.led_night = st.led_night or { enabled = false, from = "23:00", to = "07:00" }
   st.pf = st.pf or {}
   st.track = st.track or { enabled = true }
+  st.cycle = st.cycle or { day = 1, cap = 0, resets = {} }
+  st.cycle.resets = st.cycle.resets or {}
   st.next_id = st.next_id or 1
   return st
 end
@@ -179,7 +181,7 @@ local function collect()
   local keys = {}
   for d in pairs(u) do keys[#keys + 1] = d end
   table.sort(keys)
-  while #keys > 62 do u[table.remove(keys, 1)] = nil end
+  while #keys > 400 do u[table.remove(keys, 1)] = nil end
   saveUsage(u, false)
 end
 local function monthUsage(u, mac)
@@ -581,10 +583,10 @@ local function profTick()
   local keys = {}
   for d in pairs(p.days) do keys[#keys + 1] = d end
   table.sort(keys)
-  while #keys > 62 do p.days[table.remove(keys, 1)] = nil end
+  while #keys > 800 do p.days[table.remove(keys, 1)] = nil end
   local changed = (L.name ~= nil and L.name ~= name)
   p.last = { rx = rx, tx = tx, cd = cd, cu = cu, pid = pid, name = name }
-  saveProf(p, changed or tonumber(os.date("%M")) % 15 == 0)
+  saveProf(p, changed or tonumber(os.date("%M")) == 0)
 end
 
 -- ---------- per-device activity (live + history) ----------
@@ -751,6 +753,39 @@ local function installUpdate()
   return { ok = true, version = newver }
 end
 
+
+-- ---------- data usage report (daily history and billing cycles) ----------
+local function dstr(t) return os.date("%Y-%m-%d", t) end
+local function dtime(d)
+  local y, m, dd = d:match("^(%d+)-(%d+)-(%d+)$")
+  return os.time({ year = tonumber(y), month = tonumber(m), day = tonumber(dd), hour = 12 })
+end
+local function addDays(d, n) return dstr(dtime(d) + n * 86400) end
+local function ymd(d) local y, m, dd = d:match("^(%d+)-(%d+)-(%d+)$"); return tonumber(y), tonumber(m), tonumber(dd) end
+local function calStart(cd, today)
+  local y, m, d = ymd(today)
+  if d < cd then m = m - 1; if m == 0 then m = 12; y = y - 1 end end
+  return string.format("%04d-%02d-%02d", y, m, cd)
+end
+local function nextCal(cd, start)
+  local y, m = ymd(start)
+  m = m + 1; if m == 13 then m = 1; y = y + 1 end
+  return string.format("%04d-%02d-%02d", y, m, cd)
+end
+local function cycleStartFor(cy, today)
+  local start = calStart(cy.day or 1, today)
+  for _, r in ipairs(cy.resets or {}) do if r <= today and r > start then start = r end end
+  return start
+end
+local function daySum(days, day)
+  local t = { d = 0, u = 0, dd = 0, du = 0 }
+  for name, v in pairs(days[day] or {}) do
+    t.d, t.u = t.d + (v.d or 0), t.u + (v.u or 0)
+    if name == "direct" then t.dd, t.du = t.dd + (v.d or 0), t.du + (v.u or 0) end
+  end
+  return t
+end
+
 -- ---------- scheduled work (cron, every minute) ----------
 local function schedulesTick(st)
   local nowm, wd = nowParts()
@@ -857,7 +892,7 @@ local function tick()
   pcall(profTick)
   if tonumber(os.date("%H")) % 6 == 0 and tonumber(os.date("%M")) == 7 then pcall(checkUpdate) end
   local min = tonumber(os.date("%M"))
-  if min % 30 == 0 then saveUsage(loadUsage(), true); if st.track.enabled then pcall(saveActFlash) end end
+  if min == 0 then saveUsage(loadUsage(), true); if st.track.enabled then pcall(saveActFlash) end end
   if st.track.enabled then
     -- sample connections every 5 seconds for the rest of this minute
     for _ = 1, 8 do
@@ -1170,6 +1205,117 @@ elseif act == "track_set" then
 elseif act == "track_clear" then
   os.remove(ACT_TMP); os.remove(ACT_FLASH)
   reply({ ok = true })
+
+elseif act == "data_report" then
+  local st, ls = loadState(), leases()
+  local p = loadProf()
+  local days = p.days or {}
+  local udays = loadUsage()
+  local cy = st.cycle
+  local today = dstr(os.time())
+  local earliest = today
+  for d in pairs(days) do if d < earliest then earliest = d end end
+  if p.start and p.start < earliest then earliest = p.start end
+  local cstart = cycleStartFor(cy, today)
+  local view = req.view
+  local from = view == "all" and earliest or view == "30" and addDays(today, -29) or cstart
+  if from < earliest and view ~= "30" then from = earliest end
+  local list, tot = {}, { d = 0, u = 0, vd = 0, vu = 0 }
+  local d = from
+  local guard = 0
+  while d <= today and guard < 900 do
+    local x = daySum(days, d)
+    list[#list + 1] = { day = d, d = x.d, u = x.u, vpn = (x.d - x.dd) + (x.u - x.du) }
+    tot.d, tot.u = tot.d + x.d, tot.u + x.u
+    tot.vd, tot.vu = tot.vd + (x.d - x.dd), tot.vu + (x.u - x.du)
+    d = addDays(d, 1); guard = guard + 1
+  end
+  -- per connection and per device inside the range
+  local prof, devs = {}, {}
+  for day, m in pairs(days) do
+    if day >= from and day <= today then
+      for name, v in pairs(m) do
+        prof[name] = prof[name] or { name = name, d = 0, u = 0 }
+        prof[name].d, prof[name].u = prof[name].d + (v.d or 0), prof[name].u + (v.u or 0)
+      end
+    end
+  end
+  for day, m in pairs(udays) do
+    if day >= from and day <= today then
+      for mac, v in pairs(m) do
+        devs[mac] = devs[mac] or { mac = mac, name = nameFor(st, ls, mac), d = 0, u = 0 }
+        devs[mac].d, devs[mac].u = devs[mac].d + (v.d or 0), devs[mac].u + (v.u or 0)
+      end
+    end
+  end
+  local pa, da = {}, {}
+  for _, v in pairs(prof) do pa[#pa + 1] = v end
+  for _, v in pairs(devs) do da[#da + 1] = v end
+  table.sort(pa, function(a, b) return a.d + a.u > b.d + b.u end)
+  table.sort(da, function(a, b) return a.d + a.u > b.d + b.u end)
+  -- current cycle numbers
+  local used = { d = 0, u = 0 }
+  local dd2 = cstart
+  local g2 = 0
+  while dd2 <= today and g2 < 400 do
+    local x = daySum(days, dd2); used.d, used.u = used.d + x.d, used.u + x.u
+    dd2 = addDays(dd2, 1); g2 = g2 + 1
+  end
+  local ncal = nextCal(cy.day or 1, calStart(cy.day or 1, today))
+  local pstart = earliest > cstart and earliest or cstart
+  local elapsed = math.floor((dtime(today) - dtime(pstart)) / 86400) + 1
+  local cyc_day = math.floor((dtime(today) - dtime(cstart)) / 86400) + 1
+  local total_days = math.floor((dtime(ncal) - dtime(cstart)) / 86400)
+  local proj = elapsed > 0 and ((used.d + used.u) / elapsed * total_days) or 0
+  -- all cycles
+  local bounds = { earliest }
+  local y, m = ymd(earliest)
+  local ty, tm = ymd(today)
+  while y < ty or (y == ty and m <= tm) do
+    local b = string.format("%04d-%02d-%02d", y, m, cy.day or 1)
+    if b > earliest and b <= today then bounds[#bounds + 1] = b end
+    m = m + 1; if m == 13 then m = 1; y = y + 1 end
+  end
+  for _, r in ipairs(cy.resets) do if r > earliest and r <= today then bounds[#bounds + 1] = r end end
+  table.sort(bounds)
+  local ub = {}
+  for _, b in ipairs(bounds) do if ub[#ub] ~= b then ub[#ub + 1] = b end end
+  local cycles = {}
+  for i, b in ipairs(ub) do
+    local e = ub[i + 1] and addDays(ub[i + 1], -1) or today
+    local x = { d = 0, u = 0 }
+    local c = b
+    local g3 = 0
+    while c <= e and g3 < 400 do local q2 = daySum(days, c); x.d, x.u = x.d + q2.d, x.u + q2.u; c = addDays(c, 1); g3 = g3 + 1 end
+    table.insert(cycles, 1, { from = b, to = e, d = x.d, u = x.u, current = (i == #ub) })
+  end
+  while #cycles > 24 do table.remove(cycles) end
+  reply({ ok = true, today = today, since = earliest, view = view or "cycle", from = from, days = list, total = tot, profiles = pa, devices = da,
+    cycle = { day = cy.day or 1, cap = cy.cap or 0, start = cstart, used = used, elapsed = cyc_day, total_days = total_days, projected = proj, next_start = ncal,
+      manual = #cy.resets > 0 and cy.resets[#cy.resets] == cstart }, cycles = cycles })
+
+elseif act == "data_cycle_set" then
+  local day, cap = math.floor(tonumber(req.day) or 1), tonumber(req.cap) or 0
+  if day < 1 or day > 28 or cap < 0 or cap > 1000000 then reply({ ok = false }) end
+  local st = loadState()
+  st.cycle.day, st.cycle.cap = day, cap
+  saveState(st); reply({ ok = true })
+
+elseif act == "data_reset" then
+  local st = loadState()
+  local today = dstr(os.time())
+  local found = false
+  for _, r in ipairs(st.cycle.resets) do if r == today then found = true end end
+  if not found then st.cycle.resets[#st.cycle.resets + 1] = today end
+  table.sort(st.cycle.resets)
+  while #st.cycle.resets > 36 do table.remove(st.cycle.resets, 1) end
+  pcall(saveProf, loadProf(), true)
+  saveState(st); reply({ ok = true })
+
+elseif act == "data_reset_undo" then
+  local st = loadState()
+  if #st.cycle.resets > 0 then table.remove(st.cycle.resets) end
+  saveState(st); reply({ ok = true })
 
 elseif act == "history" then
   local p = loadProf()
