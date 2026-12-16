@@ -240,6 +240,20 @@ table.mini-t{width:100%;border-collapse:collapse}
 .gauge .gp{color:var(--accent);font-size:13px;font-weight:600;margin-top:10px;min-height:19px}
 .gauge .sat{opacity:0;transition:opacity .3s}.gauge.run .sat{opacity:1}
 .gauge .halo{opacity:0;transition:opacity .4s}.gauge.run .halo{opacity:.55}
+.gauge .gn,.gauge .gu,.gauge .gp{transition:opacity .35s}
+.gres{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;opacity:0;transform:scale(.9);transition:opacity .6s,transform .6s var(--ease);pointer-events:none}
+.gauge.done .gres{opacity:1;transform:none}
+.gauge.done .gn,.gauge.done .gu,.gauge.done .gp{opacity:0}
+.gres .rw{display:flex;align-items:baseline;gap:8px;direction:ltr}
+.gres .big{font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
+.gres .ar{font-size:15px;font-weight:700}
+.gres .un{font-size:12px;font-weight:600;color:var(--tx2)}
+.gres .when{font-size:12px;color:var(--tx2);margin-top:8px;text-align:center;line-height:1.35;padding:0 14px}
+.gres .when b{display:block;color:var(--tx);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;opacity:.7}
+.gauge.done .sat{opacity:1}
+.gauge .pulse{transform-box:fill-box;transform-origin:center;opacity:0}
+.gauge.done.fresh .pulse{animation:gpulse 1.4s ease-out 2}
+@keyframes gpulse{from{opacity:.55;transform:scale(1)}to{opacity:0;transform:scale(1.14)}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .tiles>div{background:var(--card2);border-radius:12px;padding:10px 12px;border:1px solid transparent;transition:border-color .2s}
 .tiles>div.on{border-color:var(--accent)}
@@ -284,7 +298,7 @@ act_help:"What your devices are doing now, and what they did earlier.",now:"Now"
 track:"Detailed tracking",track_s:"Saves which sites each device connects to. Stored only on this router. Checked every 5 seconds, so very short connections can be missed.",track_clear:"Clear history",cleared:"Cleared",track_off:"Tracking is off",open_act:"Activity",
 addr_t:"Address",addr_s:"Open this panel with a short name instead of the IP.",addr_on:"Use a custom address",addr_name:"Address",addr_bad:"Use letters, numbers and dots, like orbit.home",addr_note:"Works for devices that use this router for DNS. Browsers with secure DNS turned on may skip it.",
 rights:"All rights reserved.",about_t:"About",about_by:"Created by",about_gh:"GitHub profile",about_ver:"Version",about_lic:"You may install and use Orbit on your own router. Copying the code, changing it or sharing it needs written permission from the author.",
-st_t:"Speed test",st_quick:"Quick",st_full:"Full",st_start:"Start test",st_again:"Test again",st_stop:"Stop",st_ping:"Latency",st_down:"Download",st_up:"Upload",st_jit:"Jitter",st_ph_ping:"Measuring latency",st_ph_down:"Testing download",st_ph_up:"Testing upload",st_done:"Test complete",
+st_t:"Speed test",st_last:"Last test",st_quick:"Quick",st_full:"Full",st_start:"Start test",st_again:"Test again",st_stop:"Stop",st_ping:"Latency",st_down:"Download",st_up:"Upload",st_jit:"Jitter",st_ph_ping:"Measuring latency",st_ph_down:"Testing download",st_ph_up:"Testing upload",st_done:"Test complete",
 st_via:"Tested from this device through",st_direct:"Tested from this device, direct",st_data:"Uses about",st_fail:"The test server could not be reached from this device.",st_hist:"Recent tests",st_unit:"Mbps",st_cancel:"Test stopped",
 perf_t:"Performance",perf_wan:"Internet port speed",perf_wan_bad:"The WAN port runs at 100 Mbps. That caps every download near 94 Mbps. Try another cable or another port on the upstream router.",perf_wan_ok:"The WAN port runs at full speed.",
 perf_wifi:"WiFi region",perf_wifi_bad:"WiFi is set to the China region and the 2.4 GHz band uses a width it cannot keep. Apply the recommended settings for steadier WiFi.",perf_wifi_ok:"WiFi settings look right.",perf_apply:"Apply recommended WiFi settings",perf_confirm:"Set the WiFi region to Egypt and 2.4 GHz to 20 MHz? WiFi disconnects for a few seconds.",
@@ -339,7 +353,7 @@ act_help:"إيه اللي أجهزتك بتعمله دلوقتي، وإيه ال
 track:"التتبع التفصيلي",track_s:"بيحفظ المواقع اللي كل جهاز بيتصل بيها. بيتخزن على الراوتر بس. بيفحص كل 5 ثواني، فالاتصالات القصيرة جداً ممكن تفوته.",track_clear:"مسح السجل",cleared:"تم المسح",track_off:"التتبع مقفول",open_act:"النشاط",
 addr_t:"العنوان",addr_s:"افتح اللوحة باسم قصير بدل الـ IP.",addr_on:"استخدام عنوان مخصص",addr_name:"العنوان",addr_bad:"استخدم حروف وأرقام ونقاط، مثل orbit.home",addr_note:"يعمل مع الأجهزة اللي بتستخدم الراوتر كـ DNS. المتصفحات اللي فيها DNS آمن ممكن تتجاهله.",
 rights:"جميع الحقوق محفوظة.",about_t:"عن التطبيق",about_by:"من تصميم وتطوير",about_gh:"حسابي على GitHub",about_ver:"الإصدار",about_lic:"مسموح لك تثبيت واستخدام Orbit على الراوتر الخاص بك. نسخ الكود أو تعديله أو مشاركته يحتاج إذن كتابي من المؤلف.",
-st_t:"اختبار السرعة",st_quick:"سريع",st_full:"كامل",st_start:"ابدأ الاختبار",st_again:"اختبر مرة أخرى",st_stop:"إيقاف",st_ping:"زمن الاستجابة",st_down:"التحميل",st_up:"الرفع",st_jit:"التذبذب",st_ph_ping:"قياس زمن الاستجابة",st_ph_down:"اختبار التحميل",st_ph_up:"اختبار الرفع",st_done:"اكتمل الاختبار",
+st_t:"اختبار السرعة",st_last:"آخر اختبار",st_quick:"سريع",st_full:"كامل",st_start:"ابدأ الاختبار",st_again:"اختبر مرة أخرى",st_stop:"إيقاف",st_ping:"زمن الاستجابة",st_down:"التحميل",st_up:"الرفع",st_jit:"التذبذب",st_ph_ping:"قياس زمن الاستجابة",st_ph_down:"اختبار التحميل",st_ph_up:"اختبار الرفع",st_done:"اكتمل الاختبار",
 st_via:"الاختبار من هذا الجهاز عبر",st_direct:"الاختبار من هذا الجهاز، مباشر",st_data:"يستهلك حوالي",st_fail:"تعذر الوصول لسيرفر الاختبار من هذا الجهاز.",st_hist:"آخر الاختبارات",st_unit:"Mbps",st_cancel:"تم إيقاف الاختبار",
 perf_t:"الأداء",perf_wan:"سرعة منفذ الإنترنت",perf_wan_bad:"منفذ الـ WAN شغال على 100 Mbps. ده بيحدد أي تحميل عند حوالي 94 Mbps. جرب كابل تاني أو منفذ تاني في الراوتر الأساسي.",perf_wan_ok:"منفذ الـ WAN شغال بأقصى سرعة.",
 perf_wifi:"منطقة الواي فاي",perf_wifi_bad:"الواي فاي مضبوط على منطقة الصين وعرض نطاق 2.4 GHz مش بيقدر يثبت عليه. طبّق الإعدادات الموصى بيها لواي فاي أثبت.",perf_wifi_ok:"إعدادات الواي فاي سليمة.",perf_apply:"تطبيق إعدادات الواي فاي الموصى بيها",perf_confirm:"ضبط منطقة الواي فاي على مصر ونطاق 2.4 GHz على 20 MHz؟ الواي فاي هيفصل لثواني.",
@@ -1068,9 +1082,11 @@ A.speed=()=>{
     <ellipse cx="120" cy="120" rx="116" ry="42" transform="rotate(-24 120 120)" fill="none" stroke="currentColor" style="color:var(--line)" stroke-width="1.5"/>
     <circle class="trk" cx="120" cy="120" r="98" fill="none" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="75 25" transform="rotate(135 120 120)"/>
     <circle class="halo" cx="120" cy="120" r="98" fill="none" stroke="url(#stGr)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" id="stHalo" transform="rotate(135 120 120)" filter="url(#stBl)"/>
+    <circle class="pulse" cx="120" cy="120" r="98" fill="none" stroke="url(#stGr)" stroke-width="3"/>
     <circle class="prg" id="stPrg" cx="120" cy="120" r="98" fill="none" stroke="url(#stGr)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 120 120)"/>
     <g transform="rotate(-24 120 120)" class="sat"><circle r="6" fill="var(--ok)"><animateMotion dur="3.2s" repeatCount="indefinite" path="M4 120 a116 42 0 1 0 232 0 a116 42 0 1 0 -232 0"/></circle></g></svg>
-    <div class="gv"><div class="gn" id="stNum">0</div><div class="gu" id="stUnit">${t('st_unit')}</div><div class="gp" id="stPh"></div></div></div>
+    <div class="gv"><div class="gn" id="stNum">0</div><div class="gu" id="stUnit">${t('st_unit')}</div><div class="gp" id="stPh"></div></div>
+    <div class="gres" id="stRes" aria-live="polite"><div class="rw"><span class="ar" style="color:${CD}">↓</span><span class="big" id="rD">0</span><span class="un">Mbps</span></div><div class="rw"><span class="ar" style="color:${CU}">↑</span><span class="big" id="rU">0</span><span class="un">Mbps</span></div><div class="when" id="rWhen"></div></div></div>
   <div class="tiles"><div id="tPing"><div class="l">${t('st_ping')}</div><div class="v num">-<small>ms</small></div></div><div id="tJit"><div class="l">${t('st_jit')}</div><div class="v num">-<small>ms</small></div></div>
     <div id="tDown"><div class="l" style="color:${CD}">${t('st_down')}</div><div class="v num">-<small>Mbps</small></div></div><div id="tUp"><div class="l" style="color:${CU}">${t('st_up')}</div><div class="v num">-<small>Mbps</small></div></div></div>
   <svg class="spark" id="stSp" style="height:56px;margin-top:0"></svg>
@@ -1081,13 +1097,20 @@ A.speed=()=>{
   let mode=mode0;
   const dataNote=()=>{$('#stData',el).innerHTML=esc(t('st_data'))+' <span class="num">'+(mode==='quick'?'40-120':'80-250')+' MB</span>'};dataNote();
   const paintHist=()=>{const hs=hist();$('#stHist',el).innerHTML=hs.length?`<div class="sec-h" style="margin-inline:0">${t('st_hist')}</div><div class="list">${hs.slice(0,5).map(x=>`<div class="li"><div class="grow"><div class="t num">↓ ${x.down.toFixed(1)} · ↑ ${x.up.toFixed(1)} Mbps</div><div class="s">${esc(x.conn)} · ${new Date(x.ts).toLocaleString(lang==='ar'?'ar-EG-u-nu-latn':undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${Math.round(x.ping)} ms</div></div></div>`).join('')}</div>`:''};paintHist();
+  const whenTxt=ts=>{const d=new Date(ts);const loc=lang==='ar'?'ar-EG-u-nu-latn':undefined;return `<b>${esc(t('st_last'))}</b>${d.toLocaleDateString(loc,{weekday:'short',day:'numeric',month:'short'})} · ${d.toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'})}`};
+  const countUp=(id,to)=>{const e=$('#'+id,el);const t0=Date.now(),D=1100;const iv=setInterval(()=>{if(!e.isConnected){clearInterval(iv);return}const k=Math.min(1,(Date.now()-t0)/D),v=to*(1-Math.pow(1-k,3));e.textContent=v>=100?Math.round(v):v.toFixed(1);if(k>=1)clearInterval(iv)},30)};
+  const showResult=(x,fresh)=>{const G2=$('#stG',el);if(!G2)return;$('#rWhen',el).innerHTML=whenTxt(x.ts);
+    const pr=$('#stPrg',el),ha=$('#stHalo',el);pr.style.opacity=1;pr.setAttribute('stroke-dasharray','75 100');ha.setAttribute('stroke-dasharray','75 100');
+    if(!fresh){const st=(id,v,u)=>{const e=$('#'+id+' .v',el);if(e)e.innerHTML=v+'<small>'+u+'</small>'};st('tDown',x.down.toFixed(1),'Mbps');st('tUp',x.up.toFixed(1),'Mbps');if(x.ping!=null)st('tPing',Math.round(x.ping),'ms')}
+    G2.classList.toggle('fresh',!!fresh);G2.classList.remove('run');G2.classList.add('done');countUp('rD',x.down);countUp('rU',x.up)};
+  const last=hist()[0];if(last)setTimeout(()=>{if(!ST.busy)showResult(last,false)},150);
   $$('#stMode .chip',el).forEach(c=>c.onclick=()=>{if(ST.busy)return;mode=c.dataset.m;localStorage.kt_stmode=mode;$$('#stMode .chip',el).forEach(x=>x.setAttribute('aria-pressed',x===c));dataNote()});
   const G=$('#stG',el),prg=$('#stPrg',el),halo=$('#stHalo',el),num=$('#stNum',el);
   let shown=0,target=0,scale=100,sc=100,peak=0,ema=null,raf=0;
   const feed=r=>{ema=ema==null?r:ema*.88+r*.12;target=ema;peak=Math.max(peak,ema);scale=Math.max(scale,stScale(peak*1.05));series.push(ema);if(series.length>60)series.shift();sp()};
   const loop=()=>{shown+=(target-shown)*.1;if(Math.abs(target-shown)<.02)shown=target;sc+=(scale-sc)*.06;if(Math.abs(scale-sc)<.01)sc=scale;
     num.textContent=shown>=100?Math.round(shown):shown.toFixed(1);
-    const pct=Math.min(1,shown/sc)*75;prg.setAttribute('stroke-dasharray',pct+' 100');prg.style.opacity=pct<.6?0:1;halo.setAttribute('stroke-dasharray',pct+' 100');
+    if(!G.classList.contains('done')){const pct=Math.min(1,shown/sc)*75;prg.setAttribute('stroke-dasharray',pct+' 100');prg.style.opacity=pct<.6?0:1;halo.setAttribute('stroke-dasharray',pct+' 100')}
     raf=requestAnimationFrame(loop)};
   raf=requestAnimationFrame(loop);
   const series=[];const sp=()=>spark($('#stSp',el),[series.length>1?series:[0,0]],[CD],56);sp();
@@ -1098,7 +1121,7 @@ A.speed=()=>{
   $('#stGo',el).onclick=async e=>{
     if(ST.busy){ST.ctl&&ST.ctl.abort();return}
     ST.busy=true;ST.ctl=new AbortController();const sig=ST.ctl.signal;const secs=mode==='quick'?[6,5]:[10,8];
-    G.classList.add('run');e.currentTarget.textContent=t('st_stop');e.currentTarget.className='btn dang';series.length=0;target=0;shown=0;scale=100;sc=100;peak=0;ema=null;
+    G.classList.remove('done','fresh');G.classList.add('run');e.currentTarget.textContent=t('st_stop');e.currentTarget.className='btn dang';series.length=0;target=0;shown=0;scale=100;sc=100;peak=0;ema=null;
     ['tDown','tUp','tPing','tJit'].forEach(id=>setTile(id,'-',id==='tPing'||id==='tJit'?'ms':'Mbps'));
     const res={};
     try{
@@ -1113,7 +1136,7 @@ A.speed=()=>{
       ema=null;res.up=await stUp(secs[1],feed,sig);
       target=res.up;shown=res.up;setTile('tUp',res.up.toFixed(1),'Mbps');
       $('#stPh',el).textContent=t('st_done');mark('');
-      const hs=hist();hs.unshift({ts:Date.now(),down:res.down,up:res.up,ping:res.ping,conn:C.st&&C.st.running?(C.st.proxy||C.st.config):t('direct')});localStorage.kt_speed=JSON.stringify(hs.slice(0,10));paintHist();
+      const hs=hist();hs.unshift({ts:Date.now(),down:res.down,up:res.up,ping:res.ping,conn:C.st&&C.st.running?(C.st.proxy||C.st.config):t('direct')});localStorage.kt_speed=JSON.stringify(hs.slice(0,10));paintHist();setTimeout(()=>showResult(hs[0],true),700);
     }catch(err){
       $('#stPh',el).textContent=sig.aborted?t('st_cancel'):t('st_fail');mark('');target=0;
     }

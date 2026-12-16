@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.3.0
+- Speed test: when a test ends, the dial shows the final download and upload with the date and time, and the numbers count up with a pulse. The last result is also shown when you open the speed test again.
+
 ## 2.2.4
 - Speed test: the gauge is smoother still, so small changes in speed no longer move the dial.
 
