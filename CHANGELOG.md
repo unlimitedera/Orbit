@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.1.1
+- Small wording fixes in the update screen.
+
 ## 2.1.0
 - Added a speed test with a live gauge. It tests from the device you are using, so you see what that device really gets.
 - Added a Performance card in System. It shows the speed of the internet port and fixes the WiFi region and 2.4 GHz width in one tap.
