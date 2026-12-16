@@ -19,7 +19,7 @@ Other routers may need small changes, for example the WiFi interface names.
 ## Install
 Run on the router (SSH):
 
-    wget -qO- https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | sh
+    curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | sh
 
 Then open `http://<router address>/kt/` and choose a panel password. Set a root password for the router too.
 

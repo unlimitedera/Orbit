@@ -1,6 +1,6 @@
 #!/bin/sh
 # Orbit installer. Run on the router (ImmortalWrt or OpenWrt with OpenClash):
-#   wget -qO- https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | sh
+#   curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | sh
 # Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved. See LICENSE.
 set -e
 URL="https://codeload.github.com/unlimitedera/Orbit/tar.gz/refs/heads/main"

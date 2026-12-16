@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.2.1
+- Small fix to the install instructions.
+
 ## 2.2.0
 - The project is now public and updates need no account or token. Open System, Updates, Check now.
 - There is a one-line installer for new routers.
