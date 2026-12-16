@@ -5,7 +5,7 @@
 -- Orbit panel. Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved.
 local json = require "luci.jsonc"
 local GH_OWNER, GH_REPO = "unlimitedera", "Orbit"
-local TOKEN_FILE, UPD_CACHE = "/etc/kt/gh_token", "/tmp/kt_upd.json"
+local TOKEN_FILE, UPD_CACHE = os.getenv("KT_TOKEN_FILE") or "/etc/kt/gh_token", "/tmp/kt_upd.json"
 
 local STATE = "/etc/kt/state.json"
 local BYPASS = "/etc/kt/bypass.list"
