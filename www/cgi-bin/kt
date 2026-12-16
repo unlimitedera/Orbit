@@ -5,7 +5,7 @@
 -- Orbit panel. Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved.
 local json = require "luci.jsonc"
 local GH_OWNER, GH_REPO = "unlimitedera", "Orbit"
-local TOKEN_FILE, UPD_CACHE = os.getenv("KT_TOKEN_FILE") or "/etc/kt/gh_token", "/tmp/kt_upd.json"
+local UPD_CACHE = "/tmp/kt_upd.json"
 
 local STATE = "/etc/kt/state.json"
 local BYPASS = "/etc/kt/bypass.list"
@@ -688,21 +688,17 @@ local function saveActFlash()
 end
 
 
--- ---------- updater (private GitHub repo, read-only token kept in /etc/kt/gh_token) ----------
+-- ---------- updater (public GitHub repo, no token needed) ----------
 local function installedVersion() return trim(readfile("/www/kt/VERSION") or "0.0.0") end
 local function verNum(v)
   local a, b, c = tostring(v):match("^(%d+)%.(%d+)%.(%d+)$")
   if not a then return nil end
   return tonumber(a) * 1000000 + tonumber(b) * 1000 + tonumber(c)
 end
-local function ghToken() return trim(readfile(TOKEN_FILE) or "") end
-local function ghCurl(extra, url)
-  return "curl -sL -m 40 -H " .. q("Authorization: Bearer " .. ghToken()) .. " -H 'X-GitHub-Api-Version: 2022-11-28' " .. extra .. " " .. q(url)
-end
-local function ghApi(path, accept)
-  local url = "https://api.github.com" .. path
+local function ghFetch(url, extra)
+  -- direct first, then through the local proxy if the router cannot reach GitHub directly
   local function try(proxy)
-    local out = sh(ghCurl((proxy and "-x http://127.0.0.1:7890 " or "") .. "-H " .. q("Accept: " .. (accept or "application/vnd.github+json")) .. " -w '\\n%{http_code}'", url))
+    local out = sh("curl -sL -m 40 -H 'User-Agent: orbit-updater' " .. (proxy and "-x http://127.0.0.1:7890 " or "") .. (extra or "") .. " -w '\\n%{http_code}' " .. q(url))
     local body, code = out:match("^(.*)\n(%d+)$")
     return body or "", tonumber(code) or 0
   end
@@ -710,15 +706,18 @@ local function ghApi(path, accept)
   if code == 0 and running() then body, code = try(true) end
   return body, code
 end
+local function rawFile(path)
+  local body, code = ghFetch("https://api.github.com/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/contents/" .. path .. "?ref=main", "-H 'Accept: application/vnd.github.raw'")
+  if code == 403 or code == 429 then body, code = ghFetch("https://raw.githubusercontent.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/main/" .. path) end
+  return body, code
+end
 local function checkUpdate()
-  if ghToken() == "" then return { ok = false, error = "no_token" } end
-  local ver, code = ghApi("/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/contents/VERSION?ref=main", "application/vnd.github.raw")
-  if code == 401 or code == 403 then return { ok = false, error = "bad_token" } end
+  local ver, code = rawFile("VERSION")
   if code == 404 then return { ok = false, error = "no_access" } end
   ver = trim(ver)
   if code ~= 200 or not verNum(ver) then return { ok = false, error = "net" } end
   local notes = ""
-  local cl, c2 = ghApi("/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/contents/CHANGELOG.md?ref=main", "application/vnd.github.raw")
+  local cl, c2 = rawFile("CHANGELOG.md")
   if c2 == 200 then
     local first = cl:match("(## [^\n]*\n.-)\n## ") or cl:match("(## [^\n]*\n.*)")
     notes = first and first:sub(1, 1500) or ""
@@ -729,11 +728,10 @@ local function checkUpdate()
   return r
 end
 local function installUpdate()
-  if ghToken() == "" then return { ok = false, error = "no_token" } end
   os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz; mkdir -p /tmp/kt_upd")
-  local url = "https://api.github.com/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/tarball/main"
-  sh(ghCurl("-o /tmp/kt_upd.tgz", url))
-  if trim(sh("tar tzf /tmp/kt_upd.tgz | head -1")) == "" and running() then sh(ghCurl("-x http://127.0.0.1:7890 -o /tmp/kt_upd.tgz", url)) end
+  local url = "https://codeload.github.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/tar.gz/refs/heads/main"
+  sh("curl -sL -m 60 -H 'User-Agent: orbit-updater' -o /tmp/kt_upd.tgz " .. q(url))
+  if trim(sh("tar tzf /tmp/kt_upd.tgz | head -1")) == "" and running() then sh("curl -sL -m 60 -x http://127.0.0.1:7890 -H 'User-Agent: orbit-updater' -o /tmp/kt_upd.tgz " .. q(url)) end
   if trim(sh("tar tzf /tmp/kt_upd.tgz | head -1")) == "" then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "net" } end
   sh("tar xzf /tmp/kt_upd.tgz -C /tmp/kt_upd")
   local dir = trim(sh("ls -d /tmp/kt_upd/*/ | head -1")):gsub("/$", "")
@@ -857,7 +855,7 @@ local function tick()
   pcall(subsTick, st)
   pcall(ledNightTick, st)
   pcall(profTick)
-  if ghToken() ~= "" and tonumber(os.date("%H")) % 6 == 0 and tonumber(os.date("%M")) == 7 then pcall(checkUpdate) end
+  if tonumber(os.date("%H")) % 6 == 0 and tonumber(os.date("%M")) == 7 then pcall(checkUpdate) end
   local min = tonumber(os.date("%M"))
   if min % 30 == 0 then saveUsage(loadUsage(), true); if st.track.enabled then pcall(saveActFlash) end end
   if st.track.enabled then
@@ -1542,7 +1540,10 @@ elseif act == "wol" then
   local pkt = string.rep("\255", 6) .. string.rep(mac, 16)
   local s = nixio.socket("inet", "dgram")
   s:setopt("socket", "broadcast", 1)
-  s:sendto(pkt, "192.168.2.255", 9)
+  local lan = trim(sh(U .. " -q get network.lan.ipaddr"))
+  local mask = trim(sh(U .. " -q get network.lan.netmask"))
+  local bc = (mask == "255.255.255.0" and lan:match("^(%d+%.%d+%.%d+%.)")) and (lan:match("^(%d+%.%d+%.%d+%.)") .. "255") or "255.255.255.255"
+  s:sendto(pkt, bc, 9)
   s:close()
   reply({ ok = true })
 
@@ -1559,18 +1560,7 @@ elseif act == "perf_apply" then
 
 elseif act == "update_info" then
   local c = json.parse(readfile(UPD_CACHE) or "") or {}
-  reply({ ok = true, installed = installedVersion(), configured = ghToken() ~= "", repo = GH_OWNER .. "/" .. GH_REPO, latest = c.latest, newer = c.newer or false, notes = c.notes, checked = c.ts, has_prev = exists("/etc/kt/prev.tgz") })
-
-elseif act == "update_token" then
-  if req.clear then os.remove(TOKEN_FILE); os.remove(UPD_CACHE); reply({ ok = true }) end
-  local tok = trim(req.token)
-  if not tok:match("^[%w_]+$") or #tok < 20 or #tok > 255 then reply({ ok = false, error = "token" }) end
-  os.execute("mkdir -p /etc/kt"); writefile(TOKEN_FILE, tok .. "\n"); os.execute("chmod 600 " .. TOKEN_FILE)
-  local r = checkUpdate()
-  if not r.ok then os.remove(TOKEN_FILE); reply({ ok = false, error = r.error }) end
-  local hdr = sh(ghCurl("-I", "https://api.github.com/user"))
-  r.broad = hdr:lower():find("x%-oauth%-scopes: *[%w]") ~= nil
-  reply(r)
+  reply({ ok = true, installed = installedVersion(), repo = GH_OWNER .. "/" .. GH_REPO, latest = c.latest, newer = c.newer or false, notes = c.notes, checked = c.ts, has_prev = exists("/etc/kt/prev.tgz") })
 
 elseif act == "update_check" then
   reply(checkUpdate())

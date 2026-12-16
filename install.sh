@@ -1,0 +1,25 @@
+#!/bin/sh
+# Orbit installer. Run on the router (ImmortalWrt or OpenWrt with OpenClash):
+#   wget -qO- https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | sh
+# Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved. See LICENSE.
+set -e
+URL="https://codeload.github.com/unlimitedera/Orbit/tar.gz/refs/heads/main"
+T=/tmp/orbit_install
+rm -rf $T; mkdir -p $T
+echo "Downloading Orbit..."
+if command -v curl >/dev/null 2>&1; then curl -sL -m 60 -o $T/o.tgz "$URL"; else wget -q -O $T/o.tgz "$URL"; fi
+tar xzf $T/o.tgz -C $T
+D=$(ls -d $T/*/ | head -1)
+[ -f "$D/VERSION" ] && [ -f "$D/www/cgi-bin/kt" ] || { echo "Download looks wrong, nothing installed."; exit 1; }
+lua -e 'assert(loadfile(arg[1]))' "$D/www/cgi-bin/kt" || { echo "Package failed its check, nothing installed."; exit 1; }
+mkdir -p /www/kt /etc/kt
+[ -f /etc/kt/orig_index.html ] || cp /www/index.html /etc/kt/orig_index.html
+cp -f $D/www/kt/* /www/kt/
+cp -f $D/VERSION /www/kt/VERSION
+cp -f $D/www/cgi-bin/kt /www/cgi-bin/kt && chmod 755 /www/cgi-bin/kt
+cp -f $D/etc/init.d/kt /etc/init.d/kt && chmod 755 /etc/init.d/kt && /etc/init.d/kt enable
+cp -f $D/www/index.html /www/index.html
+grep -q "kt tick" /etc/crontabs/root 2>/dev/null || echo "* * * * * flock -n /tmp/kt.lock /www/cgi-bin/kt tick" >> /etc/crontabs/root
+/etc/init.d/cron restart >/dev/null 2>&1 || true
+rm -rf $T
+echo "Orbit $(cat /www/kt/VERSION) installed. Open http://$(uci -q get network.lan.ipaddr)/kt/ and choose a panel password."

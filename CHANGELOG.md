@@ -1,5 +1,11 @@
 # Orbit changelog
 
+## 2.2.0
+- The project is now public and updates need no account or token. Open System, Updates, Check now.
+- There is a one-line installer for new routers.
+- Wake-on-LAN works on routers that use a different home network address.
+- The About text now says you may install and use Orbit on your own router.
+
 ## 2.1.3
 - Speed test: no stray dot on the gauge before the test starts, and the data estimate reads correctly in Arabic.
 
