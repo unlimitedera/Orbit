@@ -909,6 +909,7 @@ async function vSystem(el){
   <div class="sec-h">${t('reboot_t')}</div><div class="card"><p class="mu sm" style="margin-top:0">${t('reboot_s')}</p><button class="btn dang" data-act="reboot">${t('reboot')}</button></div>
   <div class="card" style="background:none;box-shadow:none;padding-inline:0"><button class="btn plain" data-act="logout">${t('logout')}</button></div>`;
   api('sys_info').then(r=>{if(!r.ok||!$('#sysTop'))return;
+    if($('#abVer'))$('#abVer').textContent=t('about_ver')+' '+r.version;
     $('#sysTop').innerHTML=(r.root_pw_empty?`<div class="banner"><div><b>${t('root_warn')}</b><div class="sm">${t('root_warn_s')}</div></div></div>`:'')+
     `<div class="list">${[['model',r.model],['release',r.release],['kernel',r.kernel],['core',r.clash_ver],['clock',r.time+(r.tz?' · '+r.tz:'')],['lan_ip',r.lan_ip]].map(([k,v])=>`<div class="li"><div class="grow mu">${t(k)}</div><div class="ltr" style="text-align:end">${esc(v)}</div></div>`).join('')}</div>`;
     if(r.tz&&$('#tzS'))$('#tzS').value=r.tz});
