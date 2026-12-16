@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.2.4
+- Speed test: the gauge is smoother still, so small changes in speed no longer move the dial.
+
 ## 2.2.3
 - Updates: the screen no longer shows an old result. It rechecks when the installed version changes or the last check is over an hour old.
 - Speed test: the gauge now moves smoothly. Numbers are averaged and the dial scale only grows, so it no longer jumps up and down.
