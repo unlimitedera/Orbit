@@ -11,7 +11,7 @@ if command -v curl >/dev/null 2>&1; then curl -sL -m 60 -o $T/o.tgz "$URL"; else
 tar xzf $T/o.tgz -C $T
 D=$(ls -d $T/*/ | head -1)
 [ -f "$D/VERSION" ] && [ -f "$D/www/cgi-bin/kt" ] || { echo "Download looks wrong, nothing installed."; exit 1; }
-lua -e 'assert(loadfile(arg[1]))' "$D/www/cgi-bin/kt" || { echo "Package failed its check, nothing installed."; exit 1; }
+lua -e "assert(loadfile('$D/www/cgi-bin/kt'))" || { echo "Package failed its check, nothing installed."; exit 1; }
 mkdir -p /www/kt /etc/kt
 [ -f /etc/kt/orig_index.html ] || cp /www/index.html /etc/kt/orig_index.html
 cp -f $D/www/kt/* /www/kt/

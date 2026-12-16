@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.2.2
+- Fixed the one-line installer so it finishes on a fresh router.
+
 ## 2.2.1
 - Small fix to the install instructions.
 
