@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.1.2
+- The About section now shows the installed version.
+
 ## 2.1.1
 - Small wording fixes in the update screen.
 
