@@ -1,0 +1,1668 @@
+#!/usr/bin/lua
+-- KT layer: control API for OpenClash, devices, schedules, LEDs, WiFi and backup.
+-- Lives only in /www/cgi-bin/kt, /www/kt, /etc/kt, /etc/init.d/kt and one cron line.
+-- The firmware image itself is never modified.
+-- Orbit panel. Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved.
+local json = require "luci.jsonc"
+local GH_OWNER, GH_REPO = "unlimitedera", "Orbit"
+local TOKEN_FILE, UPD_CACHE = "/etc/kt/gh_token", "/tmp/kt_upd.json"
+
+local STATE = "/etc/kt/state.json"
+local BYPASS = "/etc/kt/bypass.list"
+local CUSTOM_RULES = "/etc/openclash/custom/openclash_custom_rules.list"
+local USAGE_TMP, USAGE_FLASH = "/tmp/kt_usage.json", "/etc/kt/usage.json"
+local U = os.getenv("KT_UCI_DIR") and ("uci -c '" .. os.getenv("KT_UCI_DIR") .. "'") or "uci"
+
+local function sh(cmd)
+  local p = io.popen(cmd .. " 2>/dev/null")
+  if not p then return "" end
+  local o = p:read("*a") or ""
+  p:close()
+  return o
+end
+local function q(s) return "'" .. (tostring(s):gsub("'", "'\\''")) .. "'" end
+local function readfile(p)
+  local f = io.open(p, "r"); if not f then return nil end
+  local d = f:read("*a"); f:close(); return d
+end
+local function writefile(p, d)
+  local f = io.open(p, "w"); if not f then return false end
+  f:write(d); f:close(); return true
+end
+local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+local function bg(cmd) os.execute("( " .. cmd .. " ) </dev/null >/dev/null 2>&1 &") end
+local function exists(p) local f = io.open(p, "r"); if f then f:close(); return true end return false end
+
+local function isMac(s) return type(s) == "string" and s:match("^%x%x:%x%x:%x%x:%x%x:%x%x:%x%x$") ~= nil end
+local function isIp(s)
+  if type(s) ~= "string" then return false end
+  local a, b, c, d = s:match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
+  if not a then return false end
+  return tonumber(a) <= 255 and tonumber(b) <= 255 and tonumber(c) <= 255 and tonumber(d) <= 255
+end
+local function isName(s) return type(s) == "string" and #s > 0 and #s <= 64 and s:match("^[%w][%w%._%-]*$") ~= nil end
+local function isHM(s)
+  if type(s) ~= "string" then return nil end
+  local h, m = s:match("^(%d%d):(%d%d)$")
+  h, m = tonumber(h), tonumber(m)
+  if h and m and h < 24 and m < 60 then return h * 60 + m end
+  return nil
+end
+local function mk(mac) return (mac:gsub(":", "")) end
+local function unmk(k) return (k:gsub("(%x%x)", "%1:"):sub(1, 17)) end
+local function urldecode(s) return (tostring(s):gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)) end
+
+-- ---------- state ----------
+local function loadState()
+  local st = json.parse(readfile(STATE) or "") or {}
+  st.limits = st.limits or {}
+  st.blocked = st.blocked or {}
+  st.all = st.all or { down = 0, up = 0 }
+  st.names = st.names or {}
+  st.quota = st.quota or {}
+  st.schedules = st.schedules or {}
+  st.subs = st.subs or {}
+  st.failover = st.failover or { enabled = false, interval = 5, fails = 2 }
+  st.led_night = st.led_night or { enabled = false, from = "23:00", to = "07:00" }
+  st.pf = st.pf or {}
+  st.track = st.track or { enabled = true }
+  st.next_id = st.next_id or 1
+  return st
+end
+local function saveState(st)
+  os.execute("mkdir -p /etc/kt")
+  writefile(STATE, json.stringify(st))
+end
+local function newId(st) local i = st.next_id; st.next_id = i + 1; return i end
+
+-- ---------- events ----------
+local function logEvent(key, arg)
+  local ev = json.parse(readfile("/tmp/kt_events.json") or "") or {}
+  table.insert(ev, 1, { ts = os.time(), key = key, arg = arg })
+  while #ev > 30 do table.remove(ev) end
+  writefile("/tmp/kt_events.json", json.stringify(ev))
+end
+
+-- ---------- network helpers ----------
+local function neighbors()
+  local map = {}
+  for line in sh("ip neigh show dev br-lan"):gmatch("[^\n]+") do
+    local ip, mac, state = line:match("^(%d+%.%d+%.%d+%.%d+)%s+lladdr%s+(%x%x:%x%x:%x%x:%x%x:%x%x:%x%x)%s+(%S+)")
+    if ip then map[mac:lower()] = { ip = ip, state = state } end
+  end
+  return map
+end
+local function leases()
+  local map = {}
+  for line in (readfile("/tmp/dhcp.leases") or ""):gmatch("[^\n]+") do
+    local _, mac, ip, host = line:match("^(%S+)%s+(%S+)%s+(%S+)%s+(%S+)")
+    if mac then map[mac:lower()] = { ip = ip, host = (host ~= "*" and host or nil) } end
+  end
+  return map
+end
+local function wifiClients()
+  local res = {}
+  for _, d in ipairs({ { "phy0-ap0", "2.4G" }, { "phy1-ap0", "5G" } }) do
+    for line in sh("iwinfo " .. d[1] .. " assoclist"):gmatch("[^\n]+") do
+      local mac, sig = line:match("^(%x%x:%x%x:%x%x:%x%x:%x%x:%x%x)%s+(%-?%d+) dBm")
+      if mac then res[mac:lower()] = { band = d[2], signal = tonumber(sig) } end
+    end
+  end
+  return res
+end
+local function bypassMacs()
+  local set = {}
+  for m in sh("uci -q get openclash.config.lan_ac_black_macs"):gmatch("%S+") do set[m:lower()] = true end
+  return set
+end
+local function staticLeases()
+  local map = {}
+  for sec in sh(U .. " -q show dhcp"):gmatch("dhcp%.(kt_host_%x+)=host") do
+    local mac = trim(sh(U .. " -q get dhcp." .. sec .. ".mac"))
+    local ip = trim(sh(U .. " -q get dhcp." .. sec .. ".ip"))
+    if mac ~= "" then map[mac:lower()] = ip end
+  end
+  return map
+end
+local function nameFor(st, ls, mac)
+  return st.names[mac] or (ls[mac] and ls[mac].host) or ""
+end
+
+-- ---------- time helpers ----------
+local function nowParts()
+  local t = os.date("*t")
+  return t.hour * 60 + t.min, t.wday - 1
+end
+local function inWindow(s, nowm, wday)
+  local f, t = isHM(s.from), isHM(s.to)
+  if not f or not t then return false end
+  local days = {}
+  for _, d in ipairs(s.days or {}) do days[d] = true end
+  if f == t then return false end
+  if f < t then return days[wday] and nowm >= f and nowm < t or false end
+  if nowm >= f then return days[wday] or false end
+  if nowm < t then return days[(wday + 6) % 7] or false end
+  return false
+end
+
+-- ---------- usage accounting ----------
+local function loadUsage() return json.parse(readfile(USAGE_TMP) or readfile(USAGE_FLASH) or "") or {} end
+local function saveUsage(u, flash)
+  local s = json.stringify(u)
+  writefile(USAGE_TMP, s)
+  if flash then os.execute("mkdir -p /etc/kt"); writefile(USAGE_FLASH, s) end
+end
+local function collect()
+  -- nft "reset counters" returns garbage on this 32-bit MIPS kernel, so read absolute values and keep deltas.
+  local out = sh("nft list counters table inet kt")
+  if out == "" then return end
+  local last = json.parse(readfile("/tmp/kt_last.json") or "") or {}
+  local cur = {}
+  local day = os.date("%Y-%m-%d")
+  local u = loadUsage()
+  u[day] = u[day] or {}
+  for name, body in out:gmatch("counter (%S+) {(.-)}") do
+    local dir, key = name:match("^([ud])_(%x+)$")
+    local bytes = tonumber(body:match("bytes (%d+)")) or 0
+    if dir then
+      cur[name] = bytes
+      local prev = last[name] or 0
+      local delta = bytes >= prev and (bytes - prev) or bytes
+      if delta > 0 then
+        local mac = unmk(key)
+        u[day][mac] = u[day][mac] or { d = 0, u = 0 }
+        if dir == "d" then u[day][mac].d = u[day][mac].d + delta else u[day][mac].u = u[day][mac].u + delta end
+      end
+    end
+  end
+  writefile("/tmp/kt_last.json", json.stringify(cur))
+  local keys = {}
+  for d in pairs(u) do keys[#keys + 1] = d end
+  table.sort(keys)
+  while #keys > 62 do u[table.remove(keys, 1)] = nil end
+  saveUsage(u, false)
+end
+local function monthUsage(u, mac)
+  local pre = os.date("%Y-%m")
+  local d, up = 0, 0
+  for day, m in pairs(u) do
+    if day:sub(1, 7) == pre and m[mac] then d = d + (m[mac].d or 0); up = up + (m[mac].u or 0) end
+  end
+  return d, up
+end
+
+-- ---------- blocking (manual, quota, schedule) and nft/tc ----------
+local function computeBlocked(st)
+  local res = {}
+  for mac in pairs(st.blocked) do res[mac] = "manual" end
+  local u = loadUsage()
+  for mac, gb in pairs(st.quota) do
+    if (tonumber(gb) or 0) > 0 then
+      local d, up = monthUsage(u, mac)
+      if d + up >= gb * 1073741824 then res[mac] = res[mac] or "quota" end
+    end
+  end
+  local nowm, wd = nowParts()
+  for _, s in ipairs(st.schedules) do
+    if s.kind == "block" and s.enabled and isMac(s.mac) and inWindow(s, nowm, wd) then res[s.mac] = res[s.mac] or "schedule" end
+  end
+  return res
+end
+
+local function applyNft(st, blocked)
+  sh("nft delete table inet kt")
+  local nb = neighbors()
+  local lines = { "table inet kt {" }
+  local pre, post = {}, {}
+  local bl = {}
+  for mac in pairs(blocked) do bl[#bl + 1] = mac end
+  if #bl > 0 then pre[#pre + 1] = "ether saddr { " .. table.concat(bl, ", ") .. " } drop" end
+  for mac, n in pairs(nb) do
+    if not blocked[mac] then
+      local k = mk(mac)
+      lines[#lines + 1] = " counter u_" .. k .. " { }"
+      lines[#lines + 1] = " counter d_" .. k .. " { }"
+      pre[#pre + 1] = "ether saddr " .. mac .. " counter name u_" .. k
+      post[#post + 1] = "ip daddr " .. n.ip .. " counter name d_" .. k
+    end
+  end
+  lines[#lines + 1] = " chain pre {\n  type filter hook prerouting priority -300; policy accept;\n  " .. table.concat(pre, "\n  ") .. "\n }"
+  lines[#lines + 1] = " chain post {\n  type filter hook postrouting priority 300; policy accept;\n  " .. table.concat(post, "\n  ") .. "\n }"
+  lines[#lines + 1] = "}"
+  writefile("/tmp/kt.nft", table.concat(lines, "\n") .. "\n")
+  sh("nft -f /tmp/kt.nft")
+end
+
+local function applyTc(st)
+  sh("tc qdisc del dev br-lan root; tc qdisc del dev br-lan ingress; tc qdisc del dev ifb0 root")
+  local nb, ls = neighbors(), leases()
+  local devs = {}
+  for mac, l in pairs(st.limits) do
+    local ip = (nb[mac] and nb[mac].ip) or (ls[mac] and ls[mac].ip)
+    if ip and ((l.down or 0) > 0 or (l.up or 0) > 0) then devs[#devs + 1] = { ip = ip, down = l.down or 0, up = l.up or 0 } end
+  end
+  local ad, au = st.all.down or 0, st.all.up or 0
+  if #devs == 0 and ad == 0 and au == 0 then return end
+  local function kbit(mbps) return math.floor(mbps * 1000) end
+  sh("ip link add ifb0 type ifb; ip link set ifb0 up")
+  local cmds = {}
+  local function add(c) cmds[#cmds + 1] = c end
+  add("tc qdisc add dev br-lan root handle 1: htb default 99")
+  add("tc class add dev br-lan parent 1: classid 1:99 htb rate " .. (ad > 0 and kbit(ad) or 1000000) .. "kbit ceil " .. (ad > 0 and kbit(ad) or 1000000) .. "kbit")
+  add("tc qdisc add dev ifb0 root handle 1: htb default 99")
+  add("tc class add dev ifb0 parent 1: classid 1:99 htb rate " .. (au > 0 and kbit(au) or 1000000) .. "kbit ceil " .. (au > 0 and kbit(au) or 1000000) .. "kbit")
+  add("tc qdisc add dev br-lan handle ffff: ingress")
+  add("tc filter add dev br-lan parent ffff: protocol all prio 99 matchall action mirred egress redirect dev ifb0")
+  for i, d in ipairs(devs) do
+    local id = 10 + i
+    if d.down > 0 then
+      add("tc class add dev br-lan parent 1: classid 1:" .. id .. " htb rate " .. kbit(d.down) .. "kbit ceil " .. kbit(d.down) .. "kbit")
+      add("tc filter add dev br-lan parent 1: protocol ip prio 1 u32 match ip dst " .. d.ip .. "/32 flowid 1:" .. id)
+    end
+    if d.up > 0 then
+      add("tc class add dev ifb0 parent 1: classid 1:" .. id .. " htb rate " .. kbit(d.up) .. "kbit ceil " .. kbit(d.up) .. "kbit")
+      add("tc filter add dev ifb0 parent 1: protocol ip prio 1 u32 match ip src " .. d.ip .. "/32 flowid 1:" .. id)
+    end
+  end
+  for _, c in ipairs(cmds) do sh(c) end
+end
+
+local function signature(st, blocked)
+  local nb, parts = neighbors(), {}
+  for mac, n in pairs(nb) do parts[#parts + 1] = mac .. "=" .. n.ip end
+  for mac, r in pairs(blocked) do parts[#parts + 1] = "B" .. mac .. r end
+  for mac, l in pairs(st.limits) do parts[#parts + 1] = "L" .. mac .. (l.down or 0) .. "/" .. (l.up or 0) end
+  parts[#parts + 1] = "A" .. (st.all.down or 0) .. "/" .. (st.all.up or 0)
+  table.sort(parts)
+  return table.concat(parts, ",")
+end
+local function refresh(force)
+  local st = loadState()
+  local blocked = computeBlocked(st)
+  local sig = signature(st, blocked)
+  if force or sig ~= (readfile("/tmp/kt_sig2") or "") or sh("nft list table inet kt") == "" then
+    pcall(collect)
+    applyNft(st, blocked)
+    os.remove("/tmp/kt_last.json")
+    applyTc(st)
+    writefile("/tmp/kt_sig2", sig)
+  end
+end
+
+-- ---------- OpenClash helpers ----------
+local function activeConfigPath() return trim(sh("uci -q get openclash.config.config_path")) end
+local function activeName() return (activeConfigPath():match("([^/]+)%.yaml$")) or "" end
+local function running() return trim(sh("pidof clash")) ~= "" end
+local function secret()
+  local y = readfile("/etc/openclash/" .. activeName() .. ".yaml") or readfile(activeConfigPath()) or ""
+  local s = y:match("\nsecret:%s*['\"]?([^'\"\n]*)") or y:match("^secret:%s*['\"]?([^'\"\n]*)") or ""
+  return trim(s)
+end
+local function clash(path, t)
+  return sh("curl -s -m " .. (t or 3) .. " -H " .. q("Authorization: Bearer " .. secret()) .. " " .. q("http://127.0.0.1:9090" .. path))
+end
+local function parseConfig(file)
+  local y = readfile(file) or ""
+  local info = { proxy = "", server = "", port = "", network = "tcp", type = "" }
+  local inProx = false
+  for line in y:gmatch("[^\n]+") do
+    if line:match("^proxies:") then inProx = true
+    elseif inProx and line:match("^%S") then break
+    elseif inProx then
+      local n = line:match("^%s*%-%s*name:%s*(.+)$")
+      if n and info.proxy == "" then info.proxy = trim(n):gsub("^['\"]", ""):gsub("['\"]$", "") end
+      local k, v = line:match("^%s+([%w%-]+):%s*(.-)%s*$")
+      if k == "server" and info.server == "" then info.server = v:gsub("['\"]", "") end
+      if k == "port" and info.port == "" then info.port = v end
+      if k == "network" then info.network = v end
+      if k == "type" and info.type == "" then info.type = v end
+    end
+  end
+  return info
+end
+local function logMark() return tonumber(trim(sh("wc -l < /tmp/openclash.log"))) or 0 end
+local function restartClash() local m = logMark(); bg("/etc/init.d/openclash restart"); return m end
+local function listConfigs()
+  local act = activeName()
+  local out = {}
+  for f in sh("ls /etc/openclash/config/*.yaml"):gmatch("[^\n]+") do
+    local name = f:match("([^/]+)%.yaml$")
+    local i = parseConfig(f)
+    i.name = name
+    i.active = (name == act)
+    out[#out + 1] = i
+  end
+  return out
+end
+local function proxyDelay(info)
+  if info.proxy == "" then return nil end
+  local out = clash("/proxies/" .. info.proxy:gsub("[^%w%-%._]", function(c) return string.format("%%%02X", c:byte()) end) ..
+    "/delay?timeout=4000&url=http%3A%2F%2Fwww.gstatic.com%2Fgenerate_204", 6)
+  return tonumber(out:match('"delay":(%d+)'))
+end
+local function tcpDelay(info)
+  if info.server ~= "" and info.port ~= "" and info.server:match("^[%w%.%-]+$") and info.port:match("^%d+$") then
+    local t = tonumber(trim(sh("curl -s -m 4 -o /dev/null -w '%{time_connect}' telnet://" .. info.server .. ":" .. info.port)))
+    if t and t > 0 then return math.floor(t * 1000) end
+  end
+  return nil
+end
+local function activate(name)
+  local path = "/etc/openclash/config/" .. name .. ".yaml"
+  sh("uci set openclash.config.config_path=" .. q(path) .. "; uci set openclash.config.enable=1; uci commit openclash")
+  return restartClash()
+end
+
+-- vless link -> yaml block
+local function yq(s) return '"' .. tostring(s):gsub("\\", "\\\\"):gsub('"', '\\"') .. '"' end
+local function safeName(s)
+  s = tostring(s):gsub("[^%w%._%-]+", "-"):gsub("^[^%w]+", ""):gsub("%-+$", "")
+  if s == "" then s = "config" end
+  return s:sub(1, 60)
+end
+local function vlessBlock(link)
+  local rest = link:match("^vless://(.+)$")
+  if not rest then return nil end
+  local frag = rest:match("#(.*)$")
+  rest = rest:gsub("#.*$", "")
+  local qs = rest:match("%?(.*)$") or ""
+  rest = rest:gsub("%?.*$", "")
+  local uuid, host, port = rest:match("^([^@]+)@(.+):(%d+)$")
+  if not uuid then return nil end
+  host = host:gsub("^%[", ""):gsub("%]$", "")
+  local p = {}
+  for kv in qs:gmatch("[^&]+") do
+    local k, v = kv:match("^([^=]+)=?(.*)$")
+    if k then p[k] = urldecode(v) end
+  end
+  local name = safeName(urldecode(frag or "") ~= "" and urldecode(frag) or host)
+  local net, sec = p.type or "tcp", p.security or "none"
+  local L = { "  - name: " .. name, "    type: vless", "    server: " .. yq(host), "    port: " .. port, "    uuid: " .. yq(urldecode(uuid)),
+    "    udp: true", "    network: " .. net }
+  if p.encryption and p.encryption ~= "none" then L[#L + 1] = "    encryption: " .. yq(p.encryption) end
+  if p.flow and p.flow ~= "" then L[#L + 1] = "    flow: " .. yq(p.flow) end
+  if sec == "tls" or sec == "reality" then
+    L[#L + 1] = "    tls: true"
+    local sni = p.sni or p.host
+    if sni and sni ~= "" then L[#L + 1] = "    servername: " .. yq(sni) end
+    if p.fp and p.fp ~= "" then L[#L + 1] = "    client-fingerprint: " .. yq(p.fp) end
+    if p.alpn and p.alpn ~= "" then
+      local a = {}
+      for x in p.alpn:gmatch("[^,]+") do a[#a + 1] = yq(x) end
+      L[#L + 1] = "    alpn: [" .. table.concat(a, ", ") .. "]"
+    end
+    if p.allowInsecure == "1" then L[#L + 1] = "    skip-cert-verify: true" end
+    if sec == "reality" then
+      L[#L + 1] = "    reality-opts:"
+      L[#L + 1] = "      public-key: " .. yq(p.pbk or "")
+      if p.sid and p.sid ~= "" then L[#L + 1] = "      short-id: " .. yq(p.sid) end
+    end
+  else L[#L + 1] = "    tls: false" end
+  if net == "ws" then
+    L[#L + 1] = "    ws-opts:"
+    L[#L + 1] = "      path: " .. yq(p.path or "/")
+    if p.host and p.host ~= "" then L[#L + 1] = "      headers:"; L[#L + 1] = "        Host: " .. yq(p.host) end
+  elseif net == "grpc" then
+    L[#L + 1] = "    grpc-opts:"
+    L[#L + 1] = "      grpc-service-name: " .. yq(p.serviceName or "")
+  end
+  return name, table.concat(L, "\n")
+end
+local function writeConfig(name, block, proxyName)
+  local path = "/etc/openclash/config/" .. name .. ".yaml"
+  local src = readfile(activeConfigPath())
+  if not src then
+    local first = listConfigs()[1]
+    src = first and readfile("/etc/openclash/config/" .. first.name .. ".yaml") or ""
+  end
+  local header = src:match("^(.-)\nproxies:") or src:match("^(.-)proxies:") or ""
+  header = header:gsub("\n+$", "")
+  local y = header .. "\n\nproxies:\n" .. block:gsub("\n+$", "") .. "\n\nproxy-groups:\n  - name: Proxy\n    type: select\n    proxies:\n      - " ..
+    proxyName .. "\n      - DIRECT\n\nrules:\n  - MATCH,Proxy\n"
+  writefile(path, y)
+  return path
+end
+
+-- ---------- subscriptions ----------
+local function fetchSub(url)
+  local ua = "-A 'v2rayN/6.0'"
+  local body = sh("curl -sL -m 25 " .. ua .. " " .. q(url))
+  if body == "" and running() then body = sh("curl -sL -m 25 -x http://127.0.0.1:7890 " .. ua .. " " .. q(url)) end
+  return body
+end
+local function decodeSub(body)
+  if body:find("vless://", 1, true) then return body end
+  local b = body:gsub("%s", ""):gsub("%-", "+"):gsub("_", "/")
+  while #b % 4 ~= 0 do b = b .. "=" end
+  writefile("/tmp/kt_sub.b64", b)
+  local out = sh("base64 -d /tmp/kt_sub.b64")
+  os.remove("/tmp/kt_sub.b64")
+  return out
+end
+local function updateSub(st, sub)
+  local body = fetchSub(sub.url)
+  if body == "" then return false, "fetch" end
+  local text = decodeSub(body)
+  local made, files, skipped = 0, {}, 0
+  local old = {}
+  for _, f in ipairs(sub.files or {}) do old[f] = true end
+  for line in text:gmatch("[^\r\n]+") do
+    line = trim(line)
+    if line:match("^vless://") then
+      local name, block = vlessBlock(line)
+      if name then
+        local n, i = name, 1
+        while exists("/etc/openclash/config/" .. n .. ".yaml") and not old[n] and not files[n] do i = i + 1; n = name .. "-" .. i end
+        block = block:gsub("^  %- name: [^\n]*", "  - name: " .. n)
+        if n ~= activeName() then writeConfig(n, block, n); end
+        files[n] = true
+        made = made + 1
+      end
+    elseif line ~= "" then skipped = skipped + 1 end
+  end
+  if made == 0 then return false, "empty" end
+  -- remove stale files from this subscription (never the active one)
+  for f in pairs(old) do
+    if not files[f] and f ~= activeName() then os.remove("/etc/openclash/config/" .. f .. ".yaml") end
+  end
+  local list = {}
+  for f in pairs(files) do list[#list + 1] = f end
+  table.sort(list)
+  sub.files, sub.last, sub.count, sub.skipped = list, os.time(), made, skipped
+  return true
+end
+
+-- ---------- bypass ----------
+local function loadBypass()
+  local out = {}
+  for line in (readfile(BYPASS) or ""):gmatch("[^\n]+") do
+    local t, v = line:match("^(%w+),(.+)$")
+    if t then out[#out + 1] = { type = t, value = v } end
+  end
+  return out
+end
+local function writeBypass(list)
+  os.execute("mkdir -p /etc/kt")
+  if not readfile("/etc/kt/orig_custom_rules.list") then os.execute("cp " .. CUSTOM_RULES .. " /etc/kt/orig_custom_rules.list") end
+  local lines, rules = {}, { "rules:" }
+  for _, e in ipairs(list) do
+    lines[#lines + 1] = e.type .. "," .. e.value
+    if e.type == "domain" then rules[#rules + 1] = "- DOMAIN-SUFFIX," .. e.value .. ",DIRECT"
+    else rules[#rules + 1] = "- IP-CIDR," .. (e.value:find("/") and e.value or (e.value .. "/32")) .. ",DIRECT,no-resolve" end
+  end
+  writefile(BYPASS, table.concat(lines, "\n") .. (#lines > 0 and "\n" or ""))
+  writefile(CUSTOM_RULES, table.concat(rules, "\n") .. "\n")
+  sh("uci set openclash.config.enable_custom_clash_rules=1; uci commit openclash")
+end
+
+-- ---------- LEDs ----------
+local TRIGGERS = { ["default-on"] = true, none = true, netdev = true, heartbeat = true, timer = true }
+local function ledSections()
+  local out, idx = {}, 0
+  local cur
+  for line in sh(U .. " -q export system"):gmatch("[^\n]+") do
+    local ty, nm = line:match("^config%s+(%S+)%s*'?([^']*)'?")
+    if ty then
+      cur = nil
+      if ty == "led" then
+        cur = { id = (nm ~= "" and nm) or ("@led[" .. idx .. "]"), modes = {} }
+        idx = idx + 1
+        out[#out + 1] = cur
+      end
+    elseif cur then
+      local k, v = line:match("^%s+option%s+(%S+)%s+'(.*)'")
+      if k then cur[k] = v end
+      local lk, lv = line:match("^%s+list%s+(%S+)%s+'(.*)'")
+      if lk == "mode" then cur.modes[#cur.modes + 1] = lv end
+    end
+  end
+  return out
+end
+
+-- ---------- timezones ----------
+local ZONES = {
+  ["Africa/Cairo"] = "EET-2EEST,M4.5.5/0,M10.5.4/24", ["Asia/Riyadh"] = "<+03>-3", ["Asia/Dubai"] = "<+04>-4",
+  ["Asia/Kuwait"] = "<+03>-3", ["UTC"] = "UTC0", ["Europe/Berlin"] = "CET-1CEST,M3.5.0,M10.5.0/3",
+  ["Europe/London"] = "GMT0BST,M3.5.0/1,M10.5.0", ["America/New_York"] = "EST5EDT,M3.2.0,M11.1.0",
+}
+
+-- ---------- wifi ----------
+local radios = { { id = "default_radio0", label = "2.4G" }, { id = "default_radio1", label = "5G" } }
+
+
+-- ---------- data history per connection (VPN profile vs direct) ----------
+local PROF_TMP, PROF_FLASH = "/tmp/kt_prof.json", "/etc/kt/profiles.json"
+local function wanCounters()
+  local rx, tx = 0, 0
+  for line in (readfile("/proc/net/dev") or ""):gmatch("[^\n]+") do
+    local ifn, a, b = line:match("^%s*(%S+):%s*(%d+)%s+%d+%s+%d+%s+%d+%s+%d+%s+%d+%s+%d+%s+%d+%s+(%d+)")
+    if ifn == "wan" then rx, tx = tonumber(a), tonumber(b) end
+  end
+  return rx, tx
+end
+local function loadProf() return json.parse(readfile(PROF_TMP) or readfile(PROF_FLASH) or "") or {} end
+local function saveProf(p, flash)
+  local s = json.stringify(p)
+  writefile(PROF_TMP, s)
+  if flash then os.execute("mkdir -p /etc/kt"); writefile(PROF_FLASH, s) end
+end
+local function profTick()
+  local p = loadProf()
+  p.totals, p.days, p.last = p.totals or {}, p.days or {}, p.last or {}
+  p.start = p.start or os.date("%Y-%m-%d")
+  local L = p.last
+  local rx, tx = wanCounters()
+  local run = running()
+  local name = run and activeName() or "direct"
+  local pid = trim(sh("pidof clash"))
+  local cd, cu = 0, 0
+  if run then
+    local c = clash("/connections", 2)
+    cd, cu = tonumber(c:match('"downloadTotal":(%d+)')) or 0, tonumber(c:match('"uploadTotal":(%d+)')) or 0
+  end
+  local function delta(cur, prev) if prev == nil then return 0 end if cur >= prev then return cur - prev end return cur end
+  local wd, wu = delta(rx, L.rx), delta(tx, L.tx)
+  local vd, vu = 0, 0
+  if run then
+    if L.pid ~= pid then vd, vu = (L.pid and cd or 0), (L.pid and cu or 0) else vd, vu = delta(cd, L.cd), delta(cu, L.cu) end
+  end
+  vd, vu = math.min(vd, wd), math.min(vu, wu)
+  local day = os.date("%Y-%m-%d")
+  p.days[day] = p.days[day] or {}
+  local function add(key, d, u)
+    if d <= 0 and u <= 0 then return end
+    p.totals[key] = p.totals[key] or { d = 0, u = 0 }
+    p.totals[key].d, p.totals[key].u = p.totals[key].d + d, p.totals[key].u + u
+    p.days[day][key] = p.days[day][key] or { d = 0, u = 0 }
+    p.days[day][key].d, p.days[day][key].u = p.days[day][key].d + d, p.days[day][key].u + u
+  end
+  if run then add(name, vd, vu) end
+  add("direct", wd - vd, wu - vu)
+  local keys = {}
+  for d in pairs(p.days) do keys[#keys + 1] = d end
+  table.sort(keys)
+  while #keys > 62 do p.days[table.remove(keys, 1)] = nil end
+  local changed = (L.name ~= nil and L.name ~= name)
+  p.last = { rx = rx, tx = tx, cd = cd, cu = cu, pid = pid, name = name }
+  saveProf(p, changed or tonumber(os.date("%M")) % 15 == 0)
+end
+
+-- ---------- per-device activity (live + history) ----------
+local ACT_TMP, ACT_FLASH = "/tmp/kt_act.json", "/etc/kt/activity.json"
+local function loadAct()
+  local a = json.parse(readfile(ACT_TMP) or "") or {}
+  if not a.agg then a.agg = (json.parse(readfile(ACT_FLASH) or "") or {}).agg or {} end
+  a.live, a.recent = a.live or {}, a.recent or {}
+  return a
+end
+local function isPrivate(ip)
+  local a, b = ip:match("^(%d+)%.(%d+)%.")
+  a, b = tonumber(a), tonumber(b)
+  return not a or a == 10 or a == 127 or a == 0 or (a == 192 and b == 168) or (a == 172 and b >= 16 and b <= 31) or (a == 169 and b == 254) or (a == 198 and (b == 18 or b == 19)) or a >= 224
+end
+local function liveConns(st)
+  local ip2mac = {}
+  for mac, n in pairs(neighbors()) do ip2mac[n.ip] = mac end
+  local ls = leases()
+  local out, seenPort = {}, {}
+  local cj = os.getenv("KT_CLASH_JSON") and (readfile(os.getenv("KT_CLASH_JSON")) or "") or clash("/connections", 3)
+  local c = json.parse(cj) or {}
+  for _, k in ipairs(c.connections or {}) do
+    local m = k.metadata or {}
+    local mac = ip2mac[m.sourceIP or ""]
+    if mac then
+      local ch = k.chains or {}
+      local direct = (#ch == 1 and ch[1] == "DIRECT") or ch[1] == "DIRECT"
+      local host = (m.host and m.host ~= "") and m.host or (m.remoteDestination and m.remoteDestination ~= "" and m.remoteDestination) or (m.destinationIP or "")
+      out[#out + 1] = { id = k.id, mac = mac, dev = nameFor(st, ls, mac), host = host, ip = m.destinationIP or m.remoteDestination or "", port = tonumber(m.destinationPort) or 0, net = m.network,
+        up = k.upload or 0, down = k.download or 0, rule = k.rule, via = direct and "direct" or "vpn", chain = ch[1] or "", start = k.start }
+      seenPort[(m.sourceIP or "") .. ":" .. (m.sourcePort or "")] = true
+    end
+  end
+  -- flows that never reached the VPN engine (own DNS, hard-coded IPs)
+  local ct = readfile(os.getenv("KT_CT") or "/proc/net/nf_conntrack") or ""
+  for line in ct:gmatch("[^\n]+") do
+    local proto = line:match("^ipv4%s+%d+%s+(%a+)")
+    if proto == "tcp" or proto == "udp" then
+      local src, dst, sp, dp = line:match("src=(%S+) dst=(%S+) sport=(%d+) dport=(%d+)")
+      if src and ip2mac[src] and not isPrivate(dst) and not seenPort[src .. ":" .. sp] then
+        local b1, b2 = line:match("bytes=(%d+).-bytes=(%d+)")
+        local mac = ip2mac[src]
+        out[#out + 1] = { id = "ct:" .. src .. sp .. dst .. dp .. proto, mac = mac, dev = nameFor(st, ls, mac), host = dst, ip = dst, port = tonumber(dp), net = proto,
+          up = tonumber(b1) or 0, down = tonumber(b2) or 0, rule = "", via = "outside", chain = "" }
+      end
+    end
+  end
+  table.sort(out, function(a, b) return (a.up + a.down) > (b.up + b.down) end)
+  return out
+end
+local function sampleActivity(st)
+  local a = loadAct()
+  local now = os.time()
+  local day = os.date("%Y-%m-%d")
+  local cur = {}
+  for _, k in ipairs(liveConns(st)) do cur[k.id] = k end
+  for id, old in pairs(a.live) do
+    if not cur[id] then
+      -- connection closed: finalize into history
+      table.insert(a.recent, 1, old)
+      a.agg[day] = a.agg[day] or {}
+      local dv = a.agg[day][old.mac] or {}
+      a.agg[day][old.mac] = dv
+      local key = old.host ~= "" and old.host or old.ip
+      dv[key] = dv[key] or { n = 0, d = 0, u = 0 }
+      dv[key].n, dv[key].d, dv[key].u = dv[key].n + 1, dv[key].d + (old.down or 0), dv[key].u + (old.up or 0)
+    end
+  end
+  while #a.recent > 400 do table.remove(a.recent) end
+  local nl = {}
+  for id, k in pairs(cur) do
+    local o = a.live[id]
+    k.t = o and o.t or now
+    nl[id] = { t = k.t, mac = k.mac, host = k.host, ip = k.ip, port = k.port, net = k.net, up = k.up, down = k.down, rule = k.rule, via = k.via, chain = k.chain }
+  end
+  a.live = nl
+  -- trim per-device-day to the 150 biggest hosts, keep 14 days
+  for d, devs in pairs(a.agg) do
+    for mac, hosts in pairs(devs) do
+      local n = 0
+      for _ in pairs(hosts) do n = n + 1 end
+      if n > 150 then
+        local arr = {}
+        for h, v in pairs(hosts) do arr[#arr + 1] = { h, v.d + v.u } end
+        table.sort(arr, function(x, y) return x[2] > y[2] end)
+        for i = 151, #arr do hosts[arr[i][1]] = nil end
+      end
+    end
+  end
+  local days = {}
+  for d in pairs(a.agg) do days[#days + 1] = d end
+  table.sort(days)
+  while #days > 14 do a.agg[table.remove(days, 1)] = nil end
+  writefile(ACT_TMP, json.stringify(a))
+end
+local function saveActFlash()
+  local a = loadAct()
+  os.execute("mkdir -p /etc/kt")
+  writefile(ACT_FLASH, json.stringify({ agg = a.agg }))
+end
+
+
+-- ---------- updater (private GitHub repo, read-only token kept in /etc/kt/gh_token) ----------
+local function installedVersion() return trim(readfile("/www/kt/VERSION") or "0.0.0") end
+local function verNum(v)
+  local a, b, c = tostring(v):match("^(%d+)%.(%d+)%.(%d+)$")
+  if not a then return nil end
+  return tonumber(a) * 1000000 + tonumber(b) * 1000 + tonumber(c)
+end
+local function ghToken() return trim(readfile(TOKEN_FILE) or "") end
+local function ghCurl(extra, url)
+  return "curl -sL -m 40 -H " .. q("Authorization: Bearer " .. ghToken()) .. " -H 'X-GitHub-Api-Version: 2022-11-28' " .. extra .. " " .. q(url)
+end
+local function ghApi(path, accept)
+  local url = "https://api.github.com" .. path
+  local function try(proxy)
+    local out = sh(ghCurl((proxy and "-x http://127.0.0.1:7890 " or "") .. "-H " .. q("Accept: " .. (accept or "application/vnd.github+json")) .. " -w '\\n%{http_code}'", url))
+    local body, code = out:match("^(.*)\n(%d+)$")
+    return body or "", tonumber(code) or 0
+  end
+  local body, code = try(false)
+  if code == 0 and running() then body, code = try(true) end
+  return body, code
+end
+local function checkUpdate()
+  if ghToken() == "" then return { ok = false, error = "no_token" } end
+  local ver, code = ghApi("/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/contents/VERSION?ref=main", "application/vnd.github.raw")
+  if code == 401 or code == 403 then return { ok = false, error = "bad_token" } end
+  if code == 404 then return { ok = false, error = "no_access" } end
+  ver = trim(ver)
+  if code ~= 200 or not verNum(ver) then return { ok = false, error = "net" } end
+  local notes = ""
+  local cl, c2 = ghApi("/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/contents/CHANGELOG.md?ref=main", "application/vnd.github.raw")
+  if c2 == 200 then
+    local first = cl:match("(## [^\n]*\n.-)\n## ") or cl:match("(## [^\n]*\n.*)")
+    notes = first and first:sub(1, 1500) or ""
+  end
+  local inst = installedVersion()
+  local r = { ok = true, installed = inst, latest = ver, newer = (verNum(ver) or 0) > (verNum(inst) or 0), notes = notes, ts = os.time() }
+  writefile(UPD_CACHE, json.stringify(r))
+  return r
+end
+local function installUpdate()
+  if ghToken() == "" then return { ok = false, error = "no_token" } end
+  os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz; mkdir -p /tmp/kt_upd")
+  local url = "https://api.github.com/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/tarball/main"
+  sh(ghCurl("-o /tmp/kt_upd.tgz", url))
+  if trim(sh("tar tzf /tmp/kt_upd.tgz | head -1")) == "" and running() then sh(ghCurl("-x http://127.0.0.1:7890 -o /tmp/kt_upd.tgz", url)) end
+  if trim(sh("tar tzf /tmp/kt_upd.tgz | head -1")) == "" then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "net" } end
+  sh("tar xzf /tmp/kt_upd.tgz -C /tmp/kt_upd")
+  local dir = trim(sh("ls -d /tmp/kt_upd/*/ | head -1")):gsub("/$", "")
+  if dir == "" then return { ok = false, error = "bad_pkg" } end
+  local newver = trim(readfile(dir .. "/VERSION") or "")
+  local cgi, page = readfile(dir .. "/www/cgi-bin/kt"), readfile(dir .. "/www/kt/index.html")
+  if not verNum(newver) or not cgi or not page or not page:find("</html>", 1, true) then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "bad_pkg" } end
+  if trim(sh("lua -e 'print(loadfile(\"" .. dir .. "/www/cgi-bin/kt\") and \"ok\" or \"bad\")'")) ~= "ok" then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "bad_pkg" } end
+  os.execute("mkdir -p /etc/kt; tar czf /etc/kt/prev.tgz -C / www/kt www/cgi-bin/kt etc/init.d/kt www/index.html 2>/dev/null")
+  os.execute("cp -f " .. dir .. "/www/kt/* /www/kt/ 2>/dev/null")
+  os.execute("cp -f " .. dir .. "/VERSION /www/kt/VERSION")
+  if exists(dir .. "/www/index.html") then os.execute("cp -f " .. dir .. "/www/index.html /www/index.html") end
+  if exists(dir .. "/etc/init.d/kt") then os.execute("cp -f " .. dir .. "/etc/init.d/kt /etc/init.d/kt; chmod 755 /etc/init.d/kt") end
+  os.execute("cp -f " .. dir .. "/www/cgi-bin/kt /www/cgi-bin/kt.new && chmod 755 /www/cgi-bin/kt.new && mv -f /www/cgi-bin/kt.new /www/cgi-bin/kt")
+  os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz")
+  os.remove(UPD_CACHE)
+  return { ok = true, version = newver }
+end
+
+-- ---------- scheduled work (cron, every minute) ----------
+local function schedulesTick(st)
+  local nowm, wd = nowParts()
+  -- wifi off windows
+  local want = false
+  for _, s in ipairs(st.schedules) do
+    if s.kind == "wifi_off" and s.enabled and inWindow(s, nowm, wd) then want = true end
+  end
+  local isoff = exists("/tmp/kt_wifi_off")
+  if want and not isoff then writefile("/tmp/kt_wifi_off", "1"); logEvent("ev_wifi_off"); bg("wifi down")
+  elseif not want and isoff then os.remove("/tmp/kt_wifi_off"); logEvent("ev_wifi_on"); bg("wifi up") end
+  -- timed actions
+  local fired = json.parse(readfile("/tmp/kt_fired.json") or "") or {}
+  local pfired = json.parse(readfile("/etc/kt/fired.json") or "") or {}
+  local today = os.date("%Y%m%d")
+  for _, s in ipairs(st.schedules) do
+    if (s.kind == "vpn_restart" or s.kind == "reboot") and s.enabled and isHM(s.at) == nowm then
+      local days = {}
+      for _, d in ipairs(s.days or {}) do days[d] = true end
+      local key = s.id .. ":" .. today
+      if days[wd] and not fired[key] and not pfired[key] then
+        if s.kind == "vpn_restart" then
+          fired[key] = true; writefile("/tmp/kt_fired.json", json.stringify(fired))
+          logEvent("ev_vpn_restart"); restartClash()
+        else
+          pfired = { [key] = true }
+          os.execute("mkdir -p /etc/kt"); writefile("/etc/kt/fired.json", json.stringify(pfired))
+          logEvent("ev_reboot"); bg("sleep 2; reboot")
+        end
+      end
+    end
+  end
+end
+
+local function failoverTick(st)
+  local f = st.failover
+  if not f.enabled or not running() then return end
+  local nowm = nowParts()
+  if nowm % math.max(1, tonumber(f.interval) or 5) ~= 0 then return end
+  if trim(sh("ping -c1 -W2 1.1.1.1 | grep -c '1 packets received'")) ~= "1" then return end -- WAN down, nothing to switch
+  local act = activeName()
+  local info = parseConfig(activeConfigPath())
+  if proxyDelay(info) then writefile("/tmp/kt_fails", "0"); return end
+  local fails = (tonumber(readfile("/tmp/kt_fails") or "0") or 0) + 1
+  writefile("/tmp/kt_fails", tostring(fails))
+  if fails < (tonumber(f.fails) or 2) then return end
+  local best, bestms
+  for _, c in ipairs(listConfigs()) do
+    if c.name ~= act then
+      local ms = tcpDelay(c)
+      if ms and (not bestms or ms < bestms) then best, bestms = c.name, ms end
+    end
+  end
+  writefile("/tmp/kt_fails", "0")
+  if best then logEvent("ev_failover", best); activate(best) else logEvent("ev_failover_none") end
+end
+
+local function subsTick(st)
+  local changed = false
+  for _, sub in ipairs(st.subs) do
+    local hours = tonumber(sub.hours) or 0
+    if hours > 0 and (os.time() - (sub.last or 0)) >= hours * 3600 then
+      local ok = updateSub(st, sub)
+      sub.last = os.time()
+      logEvent(ok and "ev_sub_ok" or "ev_sub_fail", sub.name)
+      changed = true
+    end
+  end
+  if changed then saveState(st) end
+end
+
+local function ledNightTick(st)
+  local n = st.led_night
+  local marker = "/tmp/kt_led_off"
+  local want = false
+  if n.enabled then
+    local f, t = isHM(n.from), isHM(n.to)
+    local nowm = nowParts()
+    if f and t and f ~= t then
+      if f < t then want = nowm >= f and nowm < t else want = nowm >= f or nowm < t end
+    end
+  end
+  if want and not exists(marker) then
+    writefile(marker, "1")
+    for led in sh("ls /sys/class/leds"):gmatch("%S+") do
+      if not led:match("^mt76") then
+        sh("echo none > /sys/class/leds/" .. led .. "/trigger; echo 0 > /sys/class/leds/" .. led .. "/brightness")
+      end
+    end
+  elseif not want and exists(marker) then
+    os.remove(marker)
+    sh("/etc/init.d/led restart")
+  end
+end
+
+local function tick()
+  local st = loadState()
+  pcall(collect)
+  pcall(refresh, false)
+  pcall(schedulesTick, st)
+  pcall(failoverTick, st)
+  pcall(subsTick, st)
+  pcall(ledNightTick, st)
+  pcall(profTick)
+  if ghToken() ~= "" and tonumber(os.date("%H")) % 6 == 0 and tonumber(os.date("%M")) == 7 then pcall(checkUpdate) end
+  local min = tonumber(os.date("%M"))
+  if min % 30 == 0 then saveUsage(loadUsage(), true); if st.track.enabled then pcall(saveActFlash) end end
+  if st.track.enabled then
+    -- sample connections every 5 seconds for the rest of this minute
+    for _ = 1, 8 do
+      pcall(sampleActivity, st)
+      os.execute("sleep 5")
+    end
+  end
+end
+
+if arg and arg[1] == "apply" then refresh(true); os.exit(0) end
+if arg and arg[1] == "tick" then tick(); os.exit(0) end
+
+-- ---------- request plumbing ----------
+local function reply(t)
+  io.write("Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n")
+  io.write(json.stringify(t))
+  os.exit(0)
+end
+
+local len = tonumber(os.getenv("CONTENT_LENGTH") or "0") or 0
+local body = len > 0 and io.read(math.min(len, 8388608)) or ""
+local req = json.parse(body) or {}
+local act = req.action
+
+local AUTH = "/etc/kt/auth"
+local SESS = "/tmp/kt_sessions"
+local function hash(salt, pw) return (sh("printf %s " .. q(salt .. pw) .. " | sha256sum"):match("^(%x+)")) end
+local function newToken()
+  return (trim(sh("cat /proc/sys/kernel/random/uuid")) .. trim(sh("cat /proc/sys/kernel/random/uuid"))):gsub("-", "")
+end
+local function issue()
+  local t = newToken()
+  local keep = {}
+  for line in (readfile(SESS) or ""):gmatch("[^\n]+") do
+    local tk, ex = line:match("^(%x+) (%d+)$")
+    if tk and tonumber(ex) > os.time() then keep[#keep + 1] = line end
+  end
+  keep[#keep + 1] = t .. " " .. (os.time() + 86400)
+  writefile(SESS, table.concat(keep, "\n") .. "\n")
+  return t
+end
+local function hasAuth() return readfile(AUTH) ~= nil end
+
+if act == "need_setup" then reply({ ok = true, setup = not hasAuth() }) end
+if act == "setup" then
+  local pw = tostring(req.password or "")
+  if hasAuth() or #pw < 6 or #pw > 64 then reply({ ok = false, error = hasAuth() and "exists" or "short" }) end
+  local salt = trim(sh("cat /proc/sys/kernel/random/uuid"))
+  os.execute("mkdir -p /etc/kt")
+  writefile(AUTH, salt .. " " .. hash(salt, pw) .. "\n")
+  os.execute("chmod 600 " .. AUTH)
+  reply({ ok = true, sid = issue() })
+end
+if act == "login" then
+  local salt, h = (readfile(AUTH) or ""):match("^(%S+) (%x+)")
+  if salt and hash(salt, tostring(req.password or "")) == h then reply({ ok = true, sid = issue() }) end
+  os.execute("sleep 1")
+  reply({ ok = false, error = "bad_password" })
+end
+local function authed(sid)
+  if type(sid) ~= "string" or not sid:match("^%x+$") then return false end
+  for line in (readfile(SESS) or ""):gmatch("[^\n]+") do
+    local tk, ex = line:match("^(%x+) (%d+)$")
+    if tk == sid and tonumber(ex) > os.time() then return true end
+  end
+  return false
+end
+if not authed(req.sid) then reply({ ok = false, error = "auth" }) end
+
+-- ================= actions =================
+if act == "status" then
+  local mem = readfile("/proc/meminfo") or ""
+  local total = tonumber(mem:match("MemTotal:%s+(%d+)")) or 0
+  local avail = tonumber(mem:match("MemAvailable:%s+(%d+)")) or 0
+  local up = tonumber((readfile("/proc/uptime") or "0"):match("^(%d+)")) or 0
+  local rx, tx = 0, 0
+  for line in (readfile("/proc/net/dev") or ""):gmatch("[^\n]+") do
+    local ifn, a, b = line:match("^%s*(%S+):%s*(%d+)%s+%d+%s+%d+%s+%d+%s+%d+%s+%d+%s+%d+%s+%d+%s+(%d+)")
+    if ifn == "wan" then rx, tx = tonumber(a), tonumber(b) end
+  end
+  local run = running()
+  local used = 0
+  if run then
+    local c = clash("/connections", 2)
+    used = (tonumber(c:match('"downloadTotal":(%d+)')) or 0) + (tonumber(c:match('"uploadTotal":(%d+)')) or 0)
+  end
+  local cfg = parseConfig(activeConfigPath())
+  local dev = 0
+  for _ in pairs(neighbors()) do dev = dev + 1 end
+  local ipinfo = json.parse(readfile("/tmp/kt_ip.json") or "") or {}
+  reply({ ok = true, running = run, config = activeName(), proxy = cfg.proxy, ram_used = math.floor((total - avail) / 1024),
+    ram_total = math.floor(total / 1024), uptime = up, rx = rx, tx = tx, used = used, ts = os.time(), devices = dev,
+    ip = ipinfo.query, country = ipinfo.country, isp = ipinfo.isp, version = installedVersion(),
+    update = (json.parse(readfile(UPD_CACHE) or "") or {}).newer and (json.parse(readfile(UPD_CACHE) or "") or {}).latest or nil })
+
+elseif act == "ip" then
+  local out = sh("curl -s -m 8 -x http://127.0.0.1:7890 'http://ip-api.com/json?fields=query,country,isp,status'")
+  local r = json.parse(out)
+  if r and r.status == "success" then writefile("/tmp/kt_ip.json", out); reply({ ok = true, ip = r.query, country = r.country, isp = r.isp }) end
+  reply({ ok = false })
+
+elseif act == "ip_check" then
+  local function look(proxy)
+    local out = sh("curl -s -m 8 " .. (proxy and "-x http://127.0.0.1:7890 " or "") .. "'http://ip-api.com/json?fields=query,country,isp,status'")
+    local r = json.parse(out)
+    if r and r.status == "success" then return { ip = r.query, country = r.country, isp = r.isp } end
+    return nil
+  end
+  local d, v = look(false), look(true)
+  reply({ ok = true, direct = d, vpn = v, same = (d and v and d.ip == v.ip) or false })
+
+elseif act == "start" then
+  sh("uci set openclash.config.enable=1; uci commit openclash"); reply({ ok = true, mark = restartClash() })
+elseif act == "stop" then
+  local m = logMark()
+  sh("uci set openclash.config.enable=0; uci commit openclash"); bg("/etc/init.d/openclash stop"); reply({ ok = true, mark = m })
+
+elseif act == "configs" then
+  reply({ ok = true, configs = listConfigs() })
+
+elseif act == "test" then
+  if not isName(req.name) then reply({ ok = false }) end
+  local i = parseConfig("/etc/openclash/config/" .. req.name .. ".yaml")
+  local ms
+  if req.name == activeName() and running() then ms = proxyDelay(i) else ms = tcpDelay(i) end
+  reply({ ok = true, ms = ms })
+
+elseif act == "activate" then
+  if not isName(req.name) or not readfile("/etc/openclash/config/" .. req.name .. ".yaml") then reply({ ok = false }) end
+  reply({ ok = true, mark = activate(req.name) })
+
+elseif act == "delete" then
+  if not isName(req.name) or req.name == activeName() then reply({ ok = false, error = "active" }) end
+  os.remove("/etc/openclash/config/" .. req.name .. ".yaml")
+  reply({ ok = true })
+
+elseif act == "copy" then
+  if not isName(req.name) then reply({ ok = false }) end
+  local n, k = req.name .. "-copy", 1
+  while readfile("/etc/openclash/config/" .. n .. ".yaml") do k = k + 1; n = req.name .. "-copy" .. k end
+  sh("cp " .. q("/etc/openclash/config/" .. req.name .. ".yaml") .. " " .. q("/etc/openclash/config/" .. n .. ".yaml"))
+  reply({ ok = true, name = n })
+
+elseif act == "add" then
+  if not isName(req.name) or type(req.proxy) ~= "string" or not isName(req.proxy_name) then reply({ ok = false, error = "name" }) end
+  for line in req.proxy:gmatch("[^\n]+") do if not line:match("^%s") then reply({ ok = false, error = "yaml" }) end end
+  if readfile("/etc/openclash/config/" .. req.name .. ".yaml") then reply({ ok = false, error = "exists" }) end
+  writeConfig(req.name, req.proxy, req.proxy_name)
+  local m
+  if req.activate then m = activate(req.name) end
+  reply({ ok = true, mark = m })
+
+elseif act == "devices" then
+  local st = loadState()
+  local nb, ls, wf, byp, stat = neighbors(), leases(), wifiClients(), bypassMacs(), staticLeases()
+  local blocked = computeBlocked(st)
+  local usage = loadUsage()
+  local today = os.date("%Y-%m-%d")
+  local list = {}
+  for mac, n in pairs(nb) do
+    if not blocked[mac] and (wf[mac] or n.state == "REACHABLE" or n.state == "DELAY" or n.state == "PROBE" or n.state == "STALE") then
+      local w = wf[mac]
+      local l = st.limits[mac] or {}
+      local t = usage[today] and usage[today][mac] or { d = 0, u = 0 }
+      local md, mu = monthUsage(usage, mac)
+      list[#list + 1] = { mac = mac, ip = n.ip, name = nameFor(st, ls, mac), alias = st.names[mac], band = w and w.band or "LAN", signal = w and w.signal or nil,
+        online = (w ~= nil) or n.state == "REACHABLE", vpn = not byp[mac], blocked = false, down = l.down or 0, up = l.up or 0,
+        static = stat[mac], today = t, month = { d = md, u = mu }, quota = st.quota[mac] or 0 }
+    end
+  end
+  local seen = {}
+  for _, d in ipairs(list) do seen[d.mac] = true end
+  for mac, why in pairs(blocked) do
+    if not seen[mac] or true then
+      local isNb = nb[mac]
+      local md, mu = monthUsage(usage, mac)
+      local entry = { mac = mac, ip = (isNb and isNb.ip) or (ls[mac] and ls[mac].ip) or "", name = nameFor(st, ls, mac) ~= "" and nameFor(st, ls, mac) or (st.blocked[mac] or ""),
+        alias = st.names[mac], band = "", online = false, vpn = not byp[mac], blocked = true, reason = why, month = { d = md, u = mu }, quota = st.quota[mac] or 0 }
+      list[#list + 1] = entry
+    end
+  end
+  table.sort(list, function(a, b) if a.blocked ~= b.blocked then return not a.blocked end return (a.name .. a.mac) < (b.name .. b.mac) end)
+  refresh(false)
+  reply({ ok = true, devices = list, all = st.all })
+
+elseif act == "rename" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  local st = loadState()
+  local n = trim(tostring(req.name or "")):gsub("[%c<>\"']", ""):sub(1, 40)
+  st.names[req.mac:lower()] = (n ~= "") and n or nil
+  saveState(st); reply({ ok = true })
+
+elseif act == "block" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  local mac = req.mac:lower()
+  local st = loadState()
+  if req.on then
+    local ls = leases()
+    st.blocked[mac] = nameFor(st, ls, mac) ~= "" and nameFor(st, ls, mac) or mac
+  else st.blocked[mac] = nil end
+  saveState(st); refresh(true); reply({ ok = true })
+
+elseif act == "vpn" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  local mac = req.mac:lower()
+  sh("uci set openclash.config.lan_ac_mode=0; uci del_list openclash.config.lan_ac_black_macs=" .. q(mac))
+  if not req.on then sh("uci add_list openclash.config.lan_ac_black_macs=" .. q(mac)) end
+  sh("uci commit openclash")
+  local m
+  if running() then m = restartClash() end
+  reply({ ok = true, mark = m })
+
+elseif act == "limit" then
+  local d, u = tonumber(req.down) or 0, tonumber(req.up) or 0
+  if d < 0 or u < 0 or d > 10000 or u > 10000 then reply({ ok = false }) end
+  local st = loadState()
+  if req.target == "all" then st.all = { down = d, up = u }
+  elseif isMac(req.target) then
+    local mac = req.target:lower()
+    if d == 0 and u == 0 then st.limits[mac] = nil else st.limits[mac] = { down = d, up = u } end
+  else reply({ ok = false }) end
+  saveState(st); refresh(true); reply({ ok = true })
+
+elseif act == "quota" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  local gb = tonumber(req.gb) or 0
+  if gb < 0 or gb > 100000 then reply({ ok = false }) end
+  local st = loadState()
+  st.quota[req.mac:lower()] = gb > 0 and gb or nil
+  saveState(st); refresh(true); reply({ ok = true })
+
+elseif act == "usage" then
+  local st, ls, u = loadState(), leases(), loadUsage()
+  local days = {}
+  for i = 13, 0, -1 do days[#days + 1] = os.date("%Y-%m-%d", os.time() - i * 86400) end
+  local totals, per = {}, {}
+  for _, day in ipairs(days) do
+    local d, up = 0, 0
+    for mac, m in pairs(u[day] or {}) do
+      d = d + (m.d or 0); up = up + (m.u or 0)
+      per[mac] = per[mac] or { mac = mac, today = { d = 0, u = 0 }, week = { d = 0, u = 0 } }
+    end
+    totals[#totals + 1] = { day = day, d = d, u = up }
+  end
+  local weekFrom = os.date("%Y-%m-%d", os.time() - 6 * 86400)
+  local today = os.date("%Y-%m-%d")
+  for mac, row in pairs(per) do
+    row.name = nameFor(st, ls, mac)
+    for day, m in pairs(u) do
+      if m[mac] then
+        if day == today then row.today = { d = m[mac].d or 0, u = m[mac].u or 0 } end
+        if day >= weekFrom then row.week.d = row.week.d + (m[mac].d or 0); row.week.u = row.week.u + (m[mac].u or 0) end
+      end
+    end
+    row.month = {}
+    row.month.d, row.month.u = monthUsage(u, mac)
+    row.quota = st.quota[mac] or 0
+  end
+  local arr = {}
+  for _, r in pairs(per) do arr[#arr + 1] = r end
+  table.sort(arr, function(a, b) return (a.month.d + a.month.u) > (b.month.d + b.month.u) end)
+  reply({ ok = true, days = totals, devices = arr })
+
+elseif act == "live" then
+  local st = loadState()
+  local list = liveConns(st)
+  local total = #list
+  while #list > 120 do table.remove(list) end
+  reply({ ok = true, conns = list, total = total, track = st.track.enabled })
+
+elseif act == "act_hist" then
+  local st, ls = loadState(), leases()
+  local a = loadAct()
+  local nd = math.max(1, math.min(14, tonumber(req.days) or 1))
+  local from = os.date("%Y-%m-%d", os.time() - (nd - 1) * 86400)
+  local agg = {}
+  for day, devs in pairs(a.agg) do
+    if day >= from then
+      for mac, hosts in pairs(devs) do
+        if not req.mac or req.mac == mac then
+          for h, v in pairs(hosts) do
+            local k = h .. "|" .. (req.mac and "" or mac)
+            agg[k] = agg[k] or { host = h, mac = (not req.mac) and mac or nil, n = 0, d = 0, u = 0 }
+            agg[k].n, agg[k].d, agg[k].u = agg[k].n + v.n, agg[k].d + v.d, agg[k].u + v.u
+          end
+        end
+      end
+    end
+  end
+  local top = {}
+  for _, v in pairs(agg) do top[#top + 1] = v; if v.mac then v.dev = nameFor(st, ls, v.mac) end end
+  table.sort(top, function(x, y) return (x.d + x.u) > (y.d + y.u) end)
+  while #top > 40 do table.remove(top) end
+  local recent = {}
+  for _, r in ipairs(a.recent) do
+    if not req.mac or r.mac == req.mac then
+      r.dev = nameFor(st, ls, r.mac); recent[#recent + 1] = r
+      if #recent >= 100 then break end
+    end
+  end
+  reply({ ok = true, top = top, recent = recent, enabled = st.track.enabled })
+
+elseif act == "track_set" then
+  local st = loadState()
+  st.track.enabled = req.enabled and true or false
+  saveState(st)
+  if not st.track.enabled then pcall(saveActFlash) end
+  reply({ ok = true })
+
+elseif act == "track_clear" then
+  os.remove(ACT_TMP); os.remove(ACT_FLASH)
+  reply({ ok = true })
+
+elseif act == "history" then
+  local p = loadProf()
+  local totals, days = p.totals or {}, p.days or {}
+  local today, pre = os.date("%Y-%m-%d"), os.date("%Y-%m")
+  local list = {}
+  local names = {}
+  for n in pairs(totals) do names[#names + 1] = n end
+  table.sort(names, function(x, y) return (totals[x].d + totals[x].u) > (totals[y].d + totals[y].u) end)
+  local series = {}
+  for i = 29, 0, -1 do series[#series + 1] = os.date("%Y-%m-%d", os.time() - i * 86400) end
+  local all = { d = 0, u = 0 }
+  local tday = { d = 0, u = 0 }
+  for _, n in ipairs(names) do
+    local row = { name = n, total = totals[n], today = { d = 0, u = 0 }, month = { d = 0, u = 0 }, series = {} }
+    for _, day in ipairs(series) do
+      local v = days[day] and days[day][n] or { d = 0, u = 0 }
+      row.series[#row.series + 1] = (v.d or 0) + (v.u or 0)
+      if day == today then row.today = { d = v.d or 0, u = v.u or 0 } end
+    end
+    for day, m in pairs(days) do
+      if day:sub(1, 7) == pre and m[n] then row.month.d = row.month.d + m[n].d; row.month.u = row.month.u + m[n].u end
+    end
+    all.d, all.u = all.d + totals[n].d, all.u + totals[n].u
+    tday.d, tday.u = tday.d + row.today.d, tday.u + row.today.u
+    list[#list + 1] = row
+  end
+  reply({ ok = true, profiles = list, since = p.start, all = all, today = tday, active = running() and activeName() or "direct" })
+
+elseif act == "vpn_progress" then
+  local mark = tonumber(req.mark) or 0
+  local total = logMark()
+  if mark > total then mark = 0 end
+  local text = sh("tail -n +" .. (mark + 1) .. " /tmp/openclash.log")
+  local phase, step, stopDone, startDone, err, seenAny = "idle", 0, false, false, nil, false
+  for line in text:gmatch("[^\n]+") do
+    line = line:gsub("^%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d ", "")
+    if line:find("Stoping...", 1, true) then phase, step, stopDone, startDone, seenAny = "stop", 0, false, false, true
+    elseif line:find("Already Stop!", 1, true) then stopDone = true
+    elseif line:find("Start Running...", 1, true) then phase, step, startDone, seenAny = "start", 0, false, true
+    elseif line:match("^Step %d+:") then step = tonumber(line:match("^Step (%d+):"))
+    elseif line:find("Start Successful!", 1, true) then startDone = true
+    elseif line:match("[Ee]rror") or line:match("[Ff]ailed") or line:match("Core Start") then err = line:sub(1, 160) end
+  end
+  local run = running()
+  local pct = 0
+  if phase == "stop" then pct = math.floor(step / 6 * 30) elseif phase == "start" then pct = 30 + math.floor(step / 7 * 65) end
+  if stopDone then pct = math.max(pct, 30) end
+  if startDone then pct = 96 end
+  local want = req.kind
+  local done = false
+  local ms
+  if want == "stop" then done = stopDone and not run
+  else done = startDone and run end
+  if done and want ~= "stop" then
+    local info = parseConfig(activeConfigPath())
+    ms = proxyDelay(info)
+    pct = 100
+  elseif done then pct = 100 end
+  reply({ ok = true, phase = phase, step = step, pct = pct, done = done, err = err, running = run, ms = ms, started = seenAny, config = activeName() })
+
+elseif act == "bypass_list" then
+  reply({ ok = true, list = loadBypass() })
+
+elseif act == "bypass_add" then
+  local v = trim(req.value):lower()
+  local t
+  if v:match("^%d+%.%d+%.%d+%.%d+/?%d*$") and isIp((v:gsub("/%d+$", ""))) then
+    local m = v:match("/(%d+)$")
+    if m and tonumber(m) > 32 then reply({ ok = false, error = "value" }) end
+    t = "ip"
+  elseif v:match("^[%w%-]+%.[%w%.%-]+$") and #v < 100 and not v:match("%.%.") then t = "domain"
+  else reply({ ok = false, error = "value" }) end
+  local list = loadBypass()
+  for _, e in ipairs(list) do if e.value == v then reply({ ok = true }) end end
+  list[#list + 1] = { type = t, value = v }
+  writeBypass(list)
+  local m
+  if running() then m = restartClash() end
+  reply({ ok = true, mark = m })
+
+elseif act == "bypass_del" then
+  local list, out = loadBypass(), {}
+  for _, e in ipairs(list) do if e.value ~= req.value then out[#out + 1] = e end end
+  writeBypass(out)
+  local m
+  if running() then m = restartClash() end
+  reply({ ok = true, mark = m })
+
+-- ----- schedules -----
+elseif act == "sched_list" then
+  local st = loadState()
+  local ls = leases()
+  for _, s in ipairs(st.schedules) do if s.mac then s.dev = nameFor(st, ls, s.mac) end end
+  reply({ ok = true, schedules = st.schedules, now = os.date("%H:%M"), tz = trim(sh(U .. " -q get system.@system[0].zonename")) })
+
+elseif act == "sched_add" then
+  local kinds = { wifi_off = "w", block = "w", vpn_restart = "a", reboot = "a" }
+  local k = kinds[req.kind]
+  if not k then reply({ ok = false, error = "kind" }) end
+  local days = {}
+  for _, d in ipairs(type(req.days) == "table" and req.days or {}) do
+    d = tonumber(d)
+    if d and d >= 0 and d <= 6 then days[#days + 1] = math.floor(d) end
+  end
+  if #days == 0 then reply({ ok = false, error = "days" }) end
+  local s = { kind = req.kind, enabled = true, days = days }
+  if k == "w" then
+    if not isHM(req.from) or not isHM(req.to) or req.from == req.to then reply({ ok = false, error = "time" }) end
+    s.from, s.to = req.from, req.to
+  else
+    if not isHM(req.at) then reply({ ok = false, error = "time" }) end
+    s.at = req.at
+  end
+  if req.kind == "block" then
+    if not isMac(req.mac) then reply({ ok = false, error = "mac" }) end
+    s.mac = req.mac:lower()
+  end
+  local st = loadState()
+  s.id = newId(st)
+  st.schedules[#st.schedules + 1] = s
+  saveState(st); refresh(true); reply({ ok = true })
+
+elseif act == "sched_del" or act == "sched_toggle" then
+  local st = loadState()
+  local out = {}
+  for _, s in ipairs(st.schedules) do
+    if s.id == req.id then
+      if act == "sched_toggle" then s.enabled = not s.enabled; out[#out + 1] = s end
+    else out[#out + 1] = s end
+  end
+  st.schedules = out
+  saveState(st); refresh(true); reply({ ok = true })
+
+-- ----- failover and subscriptions -----
+elseif act == "auto_get" then
+  local st = loadState()
+  local subs = {}
+  for _, s in ipairs(st.subs) do subs[#subs + 1] = { id = s.id, name = s.name, url = s.url, hours = s.hours, last = s.last, count = s.count } end
+  reply({ ok = true, failover = st.failover, subs = subs, events = json.parse(readfile("/tmp/kt_events.json") or "") or {} })
+
+elseif act == "failover_set" then
+  local st = loadState()
+  local iv, fl = tonumber(req.interval) or 5, tonumber(req.fails) or 2
+  st.failover = { enabled = req.enabled and true or false, interval = math.max(1, math.min(60, math.floor(iv))), fails = math.max(1, math.min(10, math.floor(fl))) }
+  saveState(st); reply({ ok = true })
+
+elseif act == "sub_add" then
+  local url = trim(req.url)
+  if not url:match("^https?://[%w%-%._~:/%?#%[%]@!%$&'%(%)%*%+,;=%%]+$") or #url > 600 then reply({ ok = false, error = "url" }) end
+  local name = trim(tostring(req.name or "")):gsub("[%c<>\"']", ""):sub(1, 40)
+  if name == "" then name = url:match("^https?://([^/:]+)") or "sub" end
+  local st = loadState()
+  local sub = { id = newId(st), name = name, url = url, hours = tonumber(req.hours) or 24, files = {} }
+  local ok, err = updateSub(st, sub)
+  if not ok then reply({ ok = false, error = err }) end
+  st.subs[#st.subs + 1] = sub
+  saveState(st); reply({ ok = true, count = sub.count })
+
+elseif act == "sub_update" then
+  local st = loadState()
+  for _, sub in ipairs(st.subs) do
+    if sub.id == req.id then
+      local ok, err = updateSub(st, sub)
+      saveState(st)
+      reply({ ok = ok, error = err, count = sub.count })
+    end
+  end
+  reply({ ok = false })
+
+elseif act == "sub_del" then
+  local st, out = loadState(), {}
+  for _, sub in ipairs(st.subs) do
+    if sub.id == req.id then
+      if req.remove_configs then
+        for _, f in ipairs(sub.files or {}) do if f ~= activeName() then os.remove("/etc/openclash/config/" .. f .. ".yaml") end end
+      end
+    else out[#out + 1] = sub end
+  end
+  st.subs = out
+  saveState(st); reply({ ok = true })
+
+-- ----- LEDs -----
+elseif act == "led_list" then
+  local live = {}
+  for led in sh("ls /sys/class/leds"):gmatch("%S+") do
+    live[#live + 1] = { sysfs = led, on = trim(readfile("/sys/class/leds/" .. led .. "/brightness") or "0") ~= "0",
+      trigger = ((readfile("/sys/class/leds/" .. led .. "/trigger") or ""):match("%[([^%]]+)%]")) or "" }
+  end
+  local devs = {}
+  for d in sh("ls /sys/class/net"):gmatch("%S+") do if d ~= "lo" and not d:match("^ifb") then devs[#devs + 1] = d end end
+  reply({ ok = true, leds = ledSections(), live = live, devs = devs, night = loadState().led_night })
+
+elseif act == "led_set" then
+  local id = tostring(req.id or "")
+  if not (id:match("^[%w_]+$") or id:match("^@led%[%d+%]$")) then reply({ ok = false }) end
+  local found = false
+  for _, l in ipairs(ledSections()) do if l.id == id then found = true end end
+  if not found or not TRIGGERS[req.trigger] then reply({ ok = false }) end
+  local c = U .. " set system." .. id .. ".trigger=" .. q(req.trigger) .. ";"
+  if req.trigger == "netdev" then
+    local dev = tostring(req.dev or "")
+    if not dev:match("^[%w%._%-]+$") or not exists("/sys/class/net/" .. dev) then reply({ ok = false, error = "dev" }) end
+    c = c .. U .. " set system." .. id .. ".dev=" .. q(dev) .. "; " .. U .. " -q delete system." .. id .. ".mode;"
+    local added = false
+    for _, m in ipairs(type(req.modes) == "table" and req.modes or {}) do
+      if m == "link" or m == "tx" or m == "rx" then c = c .. U .. " add_list system." .. id .. ".mode=" .. m .. ";"; added = true end
+    end
+    if not added then c = c .. U .. " add_list system." .. id .. ".mode=link;" end
+  end
+  sh(c .. U .. " commit system")
+  if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/led restart") end
+  reply({ ok = true })
+
+elseif act == "led_test" then
+  local led = tostring(req.sysfs or "")
+  if not led:match("^[%w_:%.%-]+$") or not exists("/sys/class/leds/" .. led) then reply({ ok = false }) end
+  local p = "/sys/class/leds/" .. led
+  bg("echo none > " .. p .. "/trigger; for i in 1 2 3 4 5; do echo 1 > " .. p .. "/brightness; sleep 0.5; echo 0 > " .. p .. "/brightness; sleep 0.5; done; /etc/init.d/led restart")
+  reply({ ok = true })
+
+elseif act == "led_night" then
+  local st = loadState()
+  if not isHM(req.from) or not isHM(req.to) then reply({ ok = false, error = "time" }) end
+  st.led_night = { enabled = req.enabled and true or false, from = req.from, to = req.to }
+  saveState(st); reply({ ok = true })
+
+-- ----- wifi, guest, qr -----
+elseif act == "wifi_get" then
+  local out = {}
+  for _, r in ipairs(radios) do
+    out[#out + 1] = { label = r.label, ssid = trim(sh("uci -q get wireless." .. r.id .. ".ssid")),
+      open = trim(sh("uci -q get wireless." .. r.id .. ".encryption")) == "none" }
+  end
+  reply({ ok = true, wifi = out })
+
+elseif act == "wifi_qr" then
+  local out = {}
+  for _, r in ipairs(radios) do
+    local enc = trim(sh("uci -q get wireless." .. r.id .. ".encryption"))
+    out[#out + 1] = { label = r.label, ssid = trim(sh("uci -q get wireless." .. r.id .. ".ssid")), open = enc == "none", password = trim(sh("uci -q get wireless." .. r.id .. ".key")) }
+  end
+  for _, g in ipairs({ { "kt_guest24", "Guest 2.4G" } }) do
+    if trim(sh(U .. " -q get wireless." .. g[1] .. ".ssid")) ~= "" and trim(sh(U .. " -q get wireless." .. g[1] .. ".disabled")) ~= "1" then
+      local enc = trim(sh(U .. " -q get wireless." .. g[1] .. ".encryption"))
+      out[#out + 1] = { label = "Guest", ssid = trim(sh(U .. " -q get wireless." .. g[1] .. ".ssid")), open = enc == "none", password = trim(sh(U .. " -q get wireless." .. g[1] .. ".key")) }
+    end
+  end
+  reply({ ok = true, wifi = out })
+
+elseif act == "wifi_set" then
+  if type(req.wifi) ~= "table" then reply({ ok = false }) end
+  for i, r in ipairs(radios) do
+    local w = req.wifi[i]
+    if w then
+      local ssid = tostring(w.ssid or "")
+      if #ssid < 1 or #ssid > 32 then reply({ ok = false, error = "ssid" }) end
+      local pw = tostring(w.password or "")
+      if pw ~= "" and (#pw < 8 or #pw > 63) then reply({ ok = false, error = "password" }) end
+      local c = "uci set wireless." .. r.id .. ".ssid=" .. q(ssid) .. ";"
+      if w.open then c = c .. "uci set wireless." .. r.id .. ".encryption=none; uci -q delete wireless." .. r.id .. ".key;"
+      elseif pw ~= "" then c = c .. "uci set wireless." .. r.id .. ".encryption=psk2; uci set wireless." .. r.id .. ".key=" .. q(pw) .. ";" end
+      sh(c)
+    end
+  end
+  sh("uci commit wireless")
+  bg("sleep 1; wifi reload")
+  reply({ ok = true })
+
+elseif act == "guest_get" then
+  local ssid = trim(sh(U .. " -q get wireless.kt_guest24.ssid"))
+  reply({ ok = true, configured = ssid ~= "", enabled = ssid ~= "" and trim(sh(U .. " -q get wireless.kt_guest24.disabled")) ~= "1", ssid = ssid,
+    open = trim(sh(U .. " -q get wireless.kt_guest24.encryption")) == "none" })
+
+elseif act == "guest_set" then
+  local ssid, pw = tostring(req.ssid or ""), tostring(req.password or "")
+  local configured = trim(sh(U .. " -q get wireless.kt_guest24.ssid")) ~= ""
+  if not req.enabled then
+    if configured then sh(U .. " set wireless.kt_guest24.disabled=1; " .. U .. " set wireless.kt_guest5.disabled=1; " .. U .. " commit wireless") end
+    if not os.getenv("KT_UCI_DIR") then bg("sleep 1; wifi reload") end
+    reply({ ok = true })
+  end
+  if #ssid < 1 or #ssid > 32 then reply({ ok = false, error = "ssid" }) end
+  if pw ~= "" and (#pw < 8 or #pw > 63) then reply({ ok = false, error = "password" }) end
+  if not configured and not req.open and pw == "" then reply({ ok = false, error = "password" }) end
+  local c = {}
+  local function add(x) c[#c + 1] = U .. " " .. x end
+  if not configured then
+    add("set network.kt_guest=interface"); add("set network.kt_guest.proto=static"); add("set network.kt_guest.ipaddr=192.168.50.1"); add("set network.kt_guest.netmask=255.255.255.0")
+    add("set dhcp.kt_guest=dhcp"); add("set dhcp.kt_guest.interface=kt_guest"); add("set dhcp.kt_guest.start=20"); add("set dhcp.kt_guest.limit=100"); add("set dhcp.kt_guest.leasetime=1h")
+    add("set firewall.kt_guest=zone"); add("set firewall.kt_guest.name=kt_guest"); add("add_list firewall.kt_guest.network=kt_guest")
+    add("set firewall.kt_guest.input=REJECT"); add("set firewall.kt_guest.output=ACCEPT"); add("set firewall.kt_guest.forward=REJECT")
+    add("set firewall.kt_guest_wan=forwarding"); add("set firewall.kt_guest_wan.src=kt_guest"); add("set firewall.kt_guest_wan.dest=wan")
+    add("set firewall.kt_guest_dhcp=rule"); add("set firewall.kt_guest_dhcp.name=KT-Guest-DHCP"); add("set firewall.kt_guest_dhcp.src=kt_guest")
+    add("set firewall.kt_guest_dhcp.proto=udp"); add("set firewall.kt_guest_dhcp.dest_port=67-68"); add("set firewall.kt_guest_dhcp.target=ACCEPT")
+    add("set firewall.kt_guest_dns=rule"); add("set firewall.kt_guest_dns.name=KT-Guest-DNS"); add("set firewall.kt_guest_dns.src=kt_guest")
+    add("add_list firewall.kt_guest_dns.proto=tcp"); add("add_list firewall.kt_guest_dns.proto=udp"); add("set firewall.kt_guest_dns.dest_port=53"); add("set firewall.kt_guest_dns.target=ACCEPT")
+  end
+  for _, g in ipairs({ { "kt_guest24", "radio0" }, { "kt_guest5", "radio1" } }) do
+    local s = "wireless." .. g[1]
+    add("set " .. s .. "=wifi-iface"); add("set " .. s .. ".device=" .. g[2]); add("set " .. s .. ".mode=ap"); add("set " .. s .. ".network=kt_guest")
+    add("set " .. s .. ".ssid=" .. q(ssid)); add("set " .. s .. ".isolate=1"); add("set " .. s .. ".disabled=0")
+    if req.open then add("set " .. s .. ".encryption=none"); add("-q delete " .. s .. ".key")
+    elseif pw ~= "" then add("set " .. s .. ".encryption=psk2"); add("set " .. s .. ".key=" .. q(pw)) end
+  end
+  for _, x in ipairs({ "network", "dhcp", "firewall", "wireless" }) do add("commit " .. x) end
+  sh(table.concat(c, "; "))
+  if not os.getenv("KT_UCI_DIR") then bg("sleep 1; /etc/init.d/network reload; /etc/init.d/dnsmasq restart; /etc/init.d/firewall reload; wifi reload") end
+  reply({ ok = true })
+
+-- ----- static IPs, port forwards, wake on lan -----
+elseif act == "static_set" then
+  if not isMac(req.mac) or not isIp(req.ip) then reply({ ok = false, error = "value" }) end
+  local lan = trim(sh(U .. " -q get network.lan.ipaddr"))
+  if lan:match("^(%d+%.%d+%.%d+%.)") ~= req.ip:match("^(%d+%.%d+%.%d+%.)") or req.ip == lan or req.ip:match("%.0$") or req.ip:match("%.255$") then reply({ ok = false, error = "range" }) end
+  local sec = "dhcp.kt_host_" .. mk(req.mac:lower())
+  local st = loadState()
+  local nm = nameFor(st, leases(), req.mac:lower())
+  sh(U .. " set " .. sec .. "=host; " .. U .. " set " .. sec .. ".mac=" .. q(req.mac:lower()) .. "; " .. U .. " set " .. sec .. ".ip=" .. q(req.ip) ..
+    (nm ~= "" and ("; " .. U .. " set " .. sec .. ".name=" .. q((nm:gsub("[^%w%-]", "-")))) or "") .. "; " .. U .. " commit dhcp")
+  if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/dnsmasq restart") end
+  reply({ ok = true })
+
+elseif act == "static_del" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  sh(U .. " -q delete dhcp.kt_host_" .. mk(req.mac:lower()) .. "; " .. U .. " commit dhcp")
+  if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/dnsmasq restart") end
+  reply({ ok = true })
+
+elseif act == "pf_list" then
+  reply({ ok = true, list = loadState().pf })
+
+elseif act == "pf_add" then
+  local proto = req.proto
+  local ext, port = tonumber(req.ext), tonumber(req.port)
+  if (proto ~= "tcp" and proto ~= "udp" and proto ~= "tcp udp") or not isIp(req.ip) or not ext or not port or ext < 1 or ext > 65535 or port < 1 or port > 65535 then
+    reply({ ok = false, error = "value" })
+  end
+  local st = loadState()
+  local id = newId(st)
+  local sec = "firewall.kt_pf_" .. id
+  local nm = trim(tostring(req.name or "")):gsub("[%c<>\"']", ""):sub(1, 30)
+  sh(U .. " set " .. sec .. "=redirect; " .. U .. " set " .. sec .. ".name=" .. q("KT " .. nm) .. "; " .. U .. " set " .. sec .. ".src=wan; " .. U .. " set " .. sec .. ".dest=lan; " ..
+    U .. " set " .. sec .. ".target=DNAT; " .. U .. " set " .. sec .. ".proto=" .. q(proto) .. "; " .. U .. " set " .. sec .. ".src_dport=" .. math.floor(ext) .. "; " ..
+    U .. " set " .. sec .. ".dest_ip=" .. q(req.ip) .. "; " .. U .. " set " .. sec .. ".dest_port=" .. math.floor(port) .. "; " .. U .. " commit firewall")
+  st.pf[#st.pf + 1] = { id = id, name = nm, proto = proto, ext = math.floor(ext), ip = req.ip, port = math.floor(port) }
+  saveState(st)
+  if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/firewall reload") end
+  reply({ ok = true })
+
+elseif act == "pf_del" then
+  local st, out = loadState(), {}
+  for _, p in ipairs(st.pf) do
+    if p.id == req.id then sh(U .. " -q delete firewall.kt_pf_" .. p.id .. "; " .. U .. " commit firewall") else out[#out + 1] = p end
+  end
+  st.pf = out
+  saveState(st)
+  if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/firewall reload") end
+  reply({ ok = true })
+
+elseif act == "wol" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  local okn, nixio = pcall(require, "nixio")
+  if not okn then reply({ ok = false, error = "nixio" }) end
+  local bytes = {}
+  for h in req.mac:gmatch("%x%x") do bytes[#bytes + 1] = string.char(tonumber(h, 16)) end
+  local mac = table.concat(bytes)
+  local pkt = string.rep("\255", 6) .. string.rep(mac, 16)
+  local s = nixio.socket("inet", "dgram")
+  s:setopt("socket", "broadcast", 1)
+  s:sendto(pkt, "192.168.2.255", 9)
+  s:close()
+  reply({ ok = true })
+
+-- ----- system -----
+elseif act == "perf_get" then
+  local function rd(f) return trim(readfile(f) or "") end
+  reply({ ok = true, wan_speed = tonumber(rd("/sys/class/net/wan/speed")), wan_duplex = rd("/sys/class/net/wan/duplex"), wan_up = rd("/sys/class/net/wan/carrier") == "1",
+    country = trim(sh(U .. " -q get wireless.radio0.country")), htmode24 = trim(sh(U .. " -q get wireless.radio0.htmode")), htmode5 = trim(sh(U .. " -q get wireless.radio1.htmode")) })
+
+elseif act == "perf_apply" then
+  sh(U .. " set wireless.radio0.country=EG; " .. U .. " set wireless.radio1.country=EG; " .. U .. " set wireless.radio0.htmode=HT20; " .. U .. " commit wireless")
+  if not os.getenv("KT_UCI_DIR") then bg("sleep 1; wifi reload") end
+  reply({ ok = true })
+
+elseif act == "update_info" then
+  local c = json.parse(readfile(UPD_CACHE) or "") or {}
+  reply({ ok = true, installed = installedVersion(), configured = ghToken() ~= "", repo = GH_OWNER .. "/" .. GH_REPO, latest = c.latest, newer = c.newer or false, notes = c.notes, checked = c.ts, has_prev = exists("/etc/kt/prev.tgz") })
+
+elseif act == "update_token" then
+  if req.clear then os.remove(TOKEN_FILE); os.remove(UPD_CACHE); reply({ ok = true }) end
+  local tok = trim(req.token)
+  if not tok:match("^[%w_]+$") or #tok < 20 or #tok > 255 then reply({ ok = false, error = "token" }) end
+  os.execute("mkdir -p /etc/kt"); writefile(TOKEN_FILE, tok .. "\n"); os.execute("chmod 600 " .. TOKEN_FILE)
+  local r = checkUpdate()
+  if not r.ok then os.remove(TOKEN_FILE); reply({ ok = false, error = r.error }) end
+  local hdr = sh(ghCurl("-I", "https://api.github.com/user"))
+  r.broad = hdr:lower():find("x%-oauth%-scopes: *[%w]") ~= nil
+  reply(r)
+
+elseif act == "update_check" then
+  reply(checkUpdate())
+
+elseif act == "update_install" then
+  pcall(saveUsage, loadUsage(), true); pcall(saveProf, loadProf(), true)
+  reply(installUpdate())
+
+elseif act == "update_rollback" then
+  if not exists("/etc/kt/prev.tgz") then reply({ ok = false, error = "none" }) end
+  for line in sh("tar tzf /etc/kt/prev.tgz"):gmatch("[^\n]+") do
+    if not (line:match("^www/") or line:match("^etc/init.d/kt$")) or line:find("..", 1, true) then reply({ ok = false, error = "bad_pkg" }) end
+  end
+  os.execute("tar xzf /etc/kt/prev.tgz -C /")
+  os.remove(UPD_CACHE)
+  reply({ ok = true, version = installedVersion() })
+
+elseif act == "host_get" then
+  local name = trim(sh(U .. " -q get dhcp.kt_orbit.name"))
+  reply({ ok = true, enabled = name ~= "", name = name ~= "" and name or "orbit.home", ip = trim(sh(U .. " -q get network.lan.ipaddr")) })
+
+elseif act == "host_set" then
+  if not req.enabled then
+    sh(U .. " -q delete dhcp.kt_orbit; " .. U .. " commit dhcp")
+  else
+    local n = tostring(req.name or ""):lower()
+    if not n:match("^[a-z0-9%-]+%.[a-z0-9%-%.]+$") or #n > 60 or n:find("..", 1, true) or n:match("%-%.") then reply({ ok = false, error = "name" }) end
+    local ip = trim(sh(U .. " -q get network.lan.ipaddr"))
+    sh(U .. " set dhcp.kt_orbit=domain; " .. U .. " set dhcp.kt_orbit.name=" .. q(n) .. "; " .. U .. " set dhcp.kt_orbit.ip=" .. q(ip) .. "; " .. U .. " commit dhcp")
+  end
+  if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/dnsmasq reload") end
+  reply({ ok = true })
+
+elseif act == "sys_info" then
+  local shadow = sh("awk -F: '/^root:/{print $2}' /etc/shadow")
+  local lanip = trim(sh("uci -q get network.lan.ipaddr"))
+  reply({ ok = true, version = installedVersion(), model = trim(readfile("/tmp/sysinfo/model") or ""), release = (readfile("/etc/openwrt_release") or ""):match("DISTRIB_DESCRIPTION='([^']*)'") or "",
+    kernel = trim(sh("uname -r")), time = os.date("%Y-%m-%d %H:%M"), tz = trim(sh(U .. " -q get system.@system[0].zonename")),
+    root_pw_empty = trim(shadow) == "", lan_ip = lanip, clash_ver = (clash("/version", 2):match('"version":"([^"]*)"')) or "" })
+
+elseif act == "tz_set" then
+  local z = ZONES[tostring(req.zone)]
+  if not z then reply({ ok = false }) end
+  sh(U .. " set system.@system[0].zonename=" .. q(req.zone) .. "; " .. U .. " set system.@system[0].timezone=" .. q(z) .. "; " .. U .. " commit system")
+  if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/system reload") end
+  reply({ ok = true })
+
+elseif act == "pw_change" then
+  local salt, h = (readfile(AUTH) or ""):match("^(%S+) (%x+)")
+  local np = tostring(req.new or "")
+  if not salt or hash(salt, tostring(req.old or "")) ~= h then os.execute("sleep 1"); reply({ ok = false, error = "bad_password" }) end
+  if #np < 6 or #np > 64 then reply({ ok = false, error = "short" }) end
+  local ns = trim(sh("cat /proc/sys/kernel/random/uuid"))
+  writefile(AUTH, ns .. " " .. hash(ns, np) .. "\n")
+  writefile(SESS, "")
+  reply({ ok = true, sid = issue() })
+
+elseif act == "update_geo" then
+  bg("/usr/share/openclash/openclash_geoip.sh; /usr/share/openclash/openclash_geosite.sh; /usr/share/openclash/openclash_chnroute.sh")
+  reply({ ok = true })
+
+elseif act == "backup" then
+  local name = "KT708-backup-" .. os.date("%Y%m%d-%H%M") .. ".tar.gz"
+  os.execute("mkdir -p /etc/kt; cp -f " .. USAGE_TMP .. " " .. USAGE_FLASH .. " 2>/dev/null")
+  os.execute("tar czf /tmp/kt_backup.tgz -C / etc/config etc/openclash/config etc/openclash/custom etc/kt etc/crontabs etc/dropbear 2>/dev/null")
+  local d = readfile("/tmp/kt_backup.tgz") or ""
+  os.remove("/tmp/kt_backup.tgz")
+  io.write("Content-Type: application/gzip\r\nContent-Disposition: attachment; filename=\"" .. name .. "\"\r\nCache-Control: no-store\r\nContent-Length: " .. #d .. "\r\n\r\n")
+  io.write(d)
+  os.exit(0)
+
+elseif act == "restore" then
+  local b64 = tostring(req.data or ""):gsub("%s", "")
+  if #b64 < 100 or not b64:match("^[%w%+/=]+$") then reply({ ok = false, error = "file" }) end
+  writefile("/tmp/kt_restore.b64", b64)
+  os.execute("base64 -d /tmp/kt_restore.b64 > /tmp/kt_restore.tgz 2>/dev/null; rm -f /tmp/kt_restore.b64")
+  local listing = sh("tar tzf /tmp/kt_restore.tgz")
+  local n = 0
+  for line in listing:gmatch("[^\n]+") do
+    n = n + 1
+    local okp = line:match("^etc/config/") or line:match("^etc/openclash/config/") or line:match("^etc/openclash/custom/") or line:match("^etc/kt/")
+      or line:match("^etc/crontabs/") or line:match("^etc/dropbear/")
+    if not okp or line:find("..", 1, true) or line:sub(1, 1) == "/" then os.remove("/tmp/kt_restore.tgz"); reply({ ok = false, error = "content" }) end
+  end
+  if n == 0 then os.remove("/tmp/kt_restore.tgz"); reply({ ok = false, error = "file" }) end
+  os.execute("tar czf /etc/kt/before_restore.tgz -C / etc/config etc/openclash/config etc/openclash/custom etc/crontabs etc/dropbear 2>/dev/null")
+  os.execute("tar xzf /tmp/kt_restore.tgz -C /")
+  os.remove("/tmp/kt_restore.tgz")
+  reply({ ok = true, files = n })
+
+elseif act == "reboot" then
+  bg("sleep 2; reboot"); reply({ ok = true })
+end
+
+reply({ ok = false, error = "unknown_action" })

@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<!-- Orbit. Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved. -->
+<html lang="en" dir="ltr" data-theme="midnight" data-accent="blue">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="color-scheme" content="dark light">
+<title>Orbit</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orbit">
+<script>
+(function(){try{
+  var th=localStorage.kt_theme||'midnight',ac=localStorage.kt_accent||'blue',r=document.documentElement;
+  if(th==='auto')th=matchMedia('(prefers-color-scheme: light)').matches?'light':'midnight';
+  r.dataset.theme=th;r.dataset.accent=ac;
+}catch(e){}})();
+</script>
+<style>
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Arabic","Segoe UI Variable Text","Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
+  --r1:10px;--r2:14px;--r3:20px;
+  --ok:#30d158;--warn:#ff9f0a;--bad:#ff453a;
+  --accent:#0a84ff;--on-accent:#fff;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+[data-theme=midnight]{--bg:#000;--card:#1c1c1e;--card2:#2c2c2e;--line:rgba(255,255,255,.09);--tx:#fff;--tx2:#a1a1a6;--tx3:#6e6e73;--bar:rgba(0,0,0,.72);--shadow:0 1px 0 rgba(255,255,255,.03) inset;color-scheme:dark}
+[data-theme=graphite]{--bg:#1c1c1e;--card:#2c2c2e;--card2:#3a3a3c;--line:rgba(255,255,255,.1);--tx:#f5f5f7;--tx2:#aeaeb2;--tx3:#8e8e93;--bar:rgba(28,28,30,.75);--shadow:none;color-scheme:dark}
+[data-theme=light]{--bg:#f2f2f7;--card:#fff;--card2:#f2f2f7;--line:rgba(60,60,67,.14);--tx:#000;--tx2:#6c6c70;--tx3:#8e8e93;--bar:rgba(242,242,247,.78);--shadow:0 1px 2px rgba(0,0,0,.04);color-scheme:light}
+[data-theme=sand]{--bg:#f4efe6;--card:#fffdf8;--card2:#efe8da;--line:rgba(60,45,20,.13);--tx:#2a2419;--tx2:#7a6e5a;--tx3:#9a8f7c;--bar:rgba(244,239,230,.8);--shadow:0 1px 2px rgba(60,45,20,.05);color-scheme:light}
+[data-theme=ocean]{--bg:#06111d;--card:#0d2133;--card2:#16324b;--line:rgba(140,200,255,.12);--tx:#eaf4ff;--tx2:#8fb0cf;--tx3:#5f819f;--bar:rgba(6,17,29,.75);--shadow:none;color-scheme:dark}
+[data-theme=aurora]{--bg:#0b0b14;--card:rgba(32,32,48,.55);--card2:rgba(255,255,255,.07);--line:rgba(255,255,255,.12);--tx:#fff;--tx2:#b4b4c6;--tx3:#7c7c92;--bar:rgba(11,11,20,.6);--shadow:none;color-scheme:dark}
+[data-theme=aurora] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(600px 420px at 12% 8%,rgba(10,132,255,.38),transparent 70%),radial-gradient(560px 420px at 92% 18%,rgba(191,90,242,.32),transparent 70%),radial-gradient(640px 460px at 60% 100%,rgba(48,209,88,.22),transparent 70%)}
+[data-theme=aurora] .card,[data-theme=aurora] .list,[data-theme=aurora] nav.side{backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
+[data-accent=blue]{--accent:#0a84ff;--on-accent:#fff}
+[data-accent=green]{--accent:#30d158;--on-accent:#04210e}
+[data-accent=orange]{--accent:#ff9f0a;--on-accent:#2a1800}
+[data-accent=pink]{--accent:#ff375f;--on-accent:#fff}
+[data-accent=purple]{--accent:#bf5af2;--on-accent:#fff}
+[data-accent=teal]{--accent:#40c8e0;--on-accent:#03232a}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+button,[role=button],.chip,.sw,select{touch-action:manipulation}
+body{overscroll-behavior-y:none}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;display:inline-block}
+.ltr{direction:ltr;unicode-bidi:isolate;text-align:start}
+.mu{color:var(--tx2)}.mu3{color:var(--tx3)}.sm{font-size:13px}.xs{font-size:12px}
+
+/* shell */
+header.top{position:sticky;top:0;z-index:20;background:var(--bar);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-bottom:1px solid var(--line)}
+header.top .in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:17px;font-weight:650;margin:0;letter-spacing:-.01em;flex:1}
+.shell{max-width:1080px;margin:0 auto;padding:18px 16px 96px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+nav.side{position:sticky;top:68px;background:var(--card);border-radius:var(--r2);padding:8px;box-shadow:var(--shadow)}
+nav.side button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:10px 12px;border-radius:10px;cursor:pointer;color:var(--tx);font-size:15px;text-align:start;transition:background .15s var(--ease)}
+nav.side button svg{width:20px;height:20px;color:var(--accent);flex:none}
+nav.side button:hover{background:var(--card2)}
+nav.side button[aria-current=page]{background:color-mix(in srgb,var(--accent) 16%,transparent);font-weight:600}
+nav.side .badge{margin-inline-start:auto;font-size:12px;color:var(--tx2)}
+main{min-width:0}
+.page-title{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.025em;margin:2px 0 18px}
+.view{animation:rise .35s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* surfaces */
+.card{background:var(--card);border-radius:var(--r3);padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card>h2,.sec-h{font-size:13px;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px}
+[dir=rtl] .card>h2,[dir=rtl] .sec-h{letter-spacing:0;text-transform:none;font-size:14px}
+.sec-h{margin:22px 4px 8px}
+.list{background:var(--card);border-radius:var(--r2);overflow:hidden;margin-bottom:16px;box-shadow:var(--shadow)}
+.card .list,.sheet .list{background:var(--card2);box-shadow:none;margin-bottom:0}
+.li{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:52px;position:relative}
+.li+.li::before{content:"";position:absolute;top:0;inset-inline:16px 0;height:1px;background:var(--line)}
+.li.tap{cursor:pointer;transition:background .12s}
+.li.tap:hover{background:color-mix(in srgb,var(--tx) 5%,transparent)}
+.li .grow{flex:1;min-width:0}
+.li .t{font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .s{color:var(--tx2);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.empty{padding:26px 16px;text-align:center;color:var(--tx3)}
+.chev{width:16px;height:16px;color:var(--tx3);flex:none}[dir=rtl] .chev{transform:scaleX(-1)}
+
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:0 14px;height:36px;min-width:36px;cursor:pointer;font-weight:600;font-size:14px;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);touch-action:manipulation;transition:transform .12s var(--ease),opacity .15s,background .15s}
+.btn:hover{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.btn:active{transform:scale(.97)}
+.btn.fill{background:var(--accent);color:var(--on-accent)}.btn.fill:hover{background:color-mix(in srgb,var(--accent) 88%,#fff)}
+.btn.plain{background:var(--card2);color:var(--tx)}.btn.plain:hover{background:color-mix(in srgb,var(--card2) 85%,var(--tx))}
+.card .btn.plain{background:var(--card2)}
+.list .btn.plain{background:color-mix(in srgb,var(--tx) 9%,transparent)}
+.btn.dang{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.btn.sm{height:30px;padding:0 11px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.45;pointer-events:none}
+.btn.busy::after{content:"";width:12px;height:12px;border:2px solid currentColor;border-inline-end-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn svg{width:16px;height:16px}
+.icon-btn{width:36px;padding:0}
+input[type=text],input[type=password],input[type=number],input[type=time],input[type=search],select,textarea{width:100%;background:var(--card2);border:1px solid transparent;border-radius:10px;padding:10px 12px;font-size:16px;outline:none;transition:border-color .15s}
+.card .list input,.card .list select,.sheet input,.sheet select,.sheet textarea{background:color-mix(in srgb,var(--tx) 8%,transparent)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{min-height:92px;font-family:var(--mono);font-size:14px;direction:ltr;text-align:left;resize:vertical}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--tx2) 50%),linear-gradient(135deg,var(--tx2) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-inline-end:34px}
+[dir=rtl] select{background-position:18px 50%,13px 50%}
+label.f{display:block;font-size:13px;color:var(--tx2);margin:14px 2px 6px}
+.fr{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fr>*{flex:1;min-width:120px}.fr>.btn{flex:none}
+.sw{position:relative;width:51px;height:31px;border-radius:16px;border:0;background:color-mix(in srgb,var(--tx) 22%,transparent);cursor:pointer;flex:none;transition:background .2s;padding:0}
+.sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transition:transform .2s var(--ease)}
+.sw[aria-checked=true]{background:var(--ok)}
+.sw[aria-checked=true]::after{transform:translateX(20px)}
+[dir=rtl] .sw[aria-checked=true]::after{transform:translateX(-20px)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;background:var(--card2);color:var(--tx2);white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.pill.ac{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--tx3);display:inline-block;flex:none}.dot.on{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:0;border-radius:999px;padding:6px 12px;background:var(--card2);color:var(--tx);cursor:pointer;font-size:13px;font-weight:550}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.bar{height:6px;border-radius:3px;background:color-mix(in srgb,var(--tx) 14%,transparent);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .4s var(--ease)}
+.bar.hot>i{background:var(--bad)}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r2);background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--tx);margin-bottom:16px}
+.banner b{color:var(--warn)}
+
+/* hero */
+.hero{padding:22px}
+.hero .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hero .state{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.hero .rates{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.rate .l{font-size:12px;color:var(--tx2);display:flex;align-items:center;gap:6px}
+.rate .l svg{width:14px;height:14px;flex:none}
+.rate .v{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+.rate .v small{font-size:14px;font-weight:600;color:var(--tx2);margin-inline-start:4px}
+.spark{display:block;width:100%;height:84px;margin-top:10px}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.mini>*{background:var(--card2);border-radius:12px;padding:10px 12px;border:0;text-align:start;width:100%;display:block}
+.mini>button{cursor:pointer;transition:background .15s,transform .12s var(--ease)}.mini>button:hover{background:color-mix(in srgb,var(--tx) 10%,var(--card2))}.mini>button:active{transform:scale(.98)}
+.rates[data-act]{cursor:pointer;border-radius:12px}
+.mini .l{font-size:12px;color:var(--tx2)}.mini .v{font-weight:650;font-size:15px}
+.hero .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(3px);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{background:var(--card);width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:var(--r3) var(--r3) 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom));animation:up .3s var(--ease);box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet .grab{width:38px;height:5px;border-radius:3px;background:var(--tx3);opacity:.5;margin:-8px auto 12px}
+.sheet h3{margin:0 0 4px;font-size:20px;letter-spacing:-.02em}
+@media(min-width:700px){.scrim{align-items:center}.sheet{border-radius:var(--r3);max-height:84vh}.sheet .grab{display:none}}
+.swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.swatch{border:2px solid transparent;border-radius:14px;padding:0;overflow:hidden;cursor:pointer;background:none;text-align:start}
+.swatch[aria-pressed=true]{border-color:var(--accent)}
+.swatch .pv{height:54px;display:flex;align-items:flex-end;gap:5px;padding:8px}
+.swatch .pv i{display:block;border-radius:5px;height:20px;flex:1}
+.swatch span{display:block;padding:6px 10px;font-size:13px;font-weight:600;background:var(--card2);color:var(--tx)}
+.acc{display:flex;gap:12px;flex-wrap:wrap}
+.acc button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0;outline-offset:2px}
+.acc button[aria-pressed=true]{border-color:var(--tx)}
+.qrbox{background:#fff;border-radius:16px;padding:14px;width:min(260px,100%);margin:14px auto}
+.qrbox svg{display:block;width:100%;height:auto}
+
+/* toast */
+#toast{position:fixed;inset-inline:0;bottom:calc(86px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none;z-index:60}
+#toast span{background:color-mix(in srgb,var(--tx) 92%,transparent);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .25s var(--ease)}
+#toast.show span{opacity:1;transform:none}
+
+/* login */
+#login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#login .box{width:min(380px,100%)}
+#login h2{font-size:30px;letter-spacing:-.03em;margin:0 0 6px}
+
+/* conns */
+.cn .t{font-family:var(--mono);font-size:13px}
+table.mini-t{width:100%;border-collapse:collapse}
+
+@media(max-width:860px){
+  .shell{grid-template-columns:1fr;padding-bottom:110px}
+  nav.side{position:fixed;inset-inline:0;bottom:0;top:auto;z-index:30;display:flex;border-radius:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--bar);backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-top:1px solid var(--line);box-shadow:none}
+  nav.side button{flex-direction:column;gap:2px;padding:6px 2px;font-size:10.5px;text-align:center;flex:1;min-width:0;justify-content:center;border-radius:10px}
+  nav.side button span.lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  nav.side button{font-size:11px}nav.side button svg{width:24px;height:24px}
+  nav.side .badge{display:none}
+  .page-title{font-size:28px}
+  .mini{grid-template-columns:1fr 1fr}
+  .rate .v{font-size:26px}
+}
+@media(max-width:520px){.li:has(.acts){flex-wrap:wrap}.li .acts{width:100%;justify-content:flex-start;padding-inline-start:21px}}
+.rate .v{direction:ltr;text-align:left}[dir=rtl] .rate .v{text-align:right}
+@media(pointer:coarse){
+  .btn{height:44px;min-width:44px}.btn.sm{height:40px;padding:0 14px}.icon-btn{width:44px}
+  .chip{padding:10px 14px}.sw{width:56px;height:34px}.sw::after{width:30px;height:30px}.sw[aria-checked=true]::after{transform:translateX(22px)}[dir=rtl] .sw[aria-checked=true]::after{transform:translateX(-22px)}
+  .li{min-height:56px}nav.side button{min-height:48px}
+  input[type=text],input[type=password],input[type=number],input[type=time],select,textarea{min-height:46px}
+}
+@media(max-width:520px){
+  .shell{padding:12px 12px 120px;gap:12px}
+  header.top .in{padding:8px 12px}
+  .card{padding:16px;border-radius:18px}.hero{padding:18px}
+  .hero .state{font-size:20px}
+  .page-title{font-size:30px;margin-bottom:14px}
+  .fr>input,.fr>select,.fr>div{flex:1 1 100%;min-width:0}
+  .fr>.btn{flex:1 1 auto}
+  .li{padding:12px 14px;gap:10px}
+  .li+.li::before{inset-inline:14px 0}
+  .hero .actions .btn{flex:1 1 auto}
+  .sheet{padding:18px 16px calc(24px + env(safe-area-inset-bottom));max-height:92dvh}
+  .swatches{grid-template-columns:repeat(2,1fr)}
+  .mini{gap:8px}.mini>*{padding:10px}
+  .li .t{white-space:normal;overflow-wrap:anywhere}
+  #toast{inset-inline:12px}#toast span{text-align:center}
+}
+@media(max-width:360px){.page-title{font-size:26px}.rate .v{font-size:22px}.mini{grid-template-columns:1fr 1fr}}
+#login{min-height:100dvh}
+.more-row{display:flex;align-items:center;gap:14px}.more-row svg{width:22px;height:22px;color:var(--accent);flex:none}
+
+.foot{max-width:1080px;margin:0 auto;padding:6px 16px 40px;text-align:center;color:var(--tx3);font-size:12.5px}
+.foot a{color:var(--tx2);font-weight:600}.foot a:hover{color:var(--accent)}
+@media(max-width:860px){.foot{padding-bottom:110px}}
+.gauge{position:relative;width:min(280px,72vw);aspect-ratio:1;margin:8px auto 4px}
+.gauge svg{width:100%;height:100%;overflow:visible}
+.gauge .trk{stroke:color-mix(in srgb,var(--tx) 12%,transparent)}
+.gauge .prg{transition:stroke-dasharray .3s var(--ease)}
+.gauge .gv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:6px}
+.gauge .gn{font-size:56px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;direction:ltr}
+.gauge .gu{color:var(--tx2);font-size:14px;font-weight:600;margin-top:2px}
+.gauge .gp{color:var(--accent);font-size:13px;font-weight:600;margin-top:10px;min-height:19px}
+.gauge .sat{opacity:0;transition:opacity .3s}.gauge.run .sat{opacity:1}
+.gauge .halo{opacity:0;transition:opacity .4s}.gauge.run .halo{opacity:.55}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.tiles>div{background:var(--card2);border-radius:12px;padding:10px 12px;border:1px solid transparent;transition:border-color .2s}
+.tiles>div.on{border-color:var(--accent)}
+.tiles .l{font-size:12px;color:var(--tx2)}.tiles .v{font-size:20px;font-weight:700;letter-spacing:-.02em}.tiles .v small{font-size:12px;color:var(--tx2);font-weight:600;margin-inline-start:3px}
+.upd-notes{white-space:pre-wrap;font-size:13px;color:var(--tx2);background:var(--card2);border-radius:12px;padding:12px;margin-top:12px;max-height:180px;overflow:auto}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="login" hidden><div class="box">
+  <img src="icon.svg" width="64" height="64" alt="Orbit" style="border-radius:16px;margin-bottom:14px"><h2 id="lgT"></h2><p class="mu" id="lgH" style="margin:0 0 16px"></p>
+  <input id="pw" type="password" autocomplete="current-password" aria-labelledby="lgH">
+  <div class="fr" style="margin-top:14px"><button class="btn fill" id="lgBtn" style="flex:1;height:44px"></button><button class="btn plain" id="lg0" style="height:44px"></button></div>
+  <div id="lgErr" class="sm" style="color:var(--bad);margin-top:10px" role="alert"></div>
+  <div class="foot" style="padding:28px 0 0;text-align:start"><span>© 2026 Omar Gabr (UnlimitedEra)</span> · <span data-i="rights"></span> · <a href="https://github.com/unlimitedera" target="_blank" rel="noopener noreferrer">GitHub</a></div>
+</div></div>
+
+<div id="app" hidden>
+  <header class="top"><div class="in">
+    <img src="icon.svg" width="28" height="28" alt="" style="border-radius:7px"><h1 data-i="title"></h1><span class="dot" id="hdot"></span>
+    <button class="btn plain sm" id="langBtn" aria-label="Language"></button>
+    <button class="btn plain icon-btn sm" id="themeBtn" data-act="appearance" aria-label="Appearance"></button>
+  </div></header>
+  <div class="shell">
+    <nav class="side" id="nav" aria-label="Sections"></nav>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <footer class="foot"><span>© 2026 <b>Omar Gabr (UnlimitedEra)</b></span> · <span data-i="rights"></span> · <a href="https://github.com/unlimitedera" target="_blank" rel="noopener noreferrer">GitHub</a></footer>
+</div>
+<div id="toast" aria-live="polite"><span></span></div>
+
+<script>
+/* ============ i18n ============ */
+const T={
+en:{
+title:"Orbit",switch_conn:"Switch connection",turn_on:"Turn on VPN",choose_conn:"Choose a connection",check_ip:"Check IP",ip_is:"Your IP through the VPN",ip_fail:"Could not check the IP",
+p_stop:"Stopping the previous connection",p_s1:"Reading the server settings",p_s2:"Checking components",p_s3:"Preparing the configuration",p_s4:"Starting the VPN engine",p_s5:"Setting up DNS",p_s6:"Applying firewall rules",p_s7:"Starting background services",p_test:"Testing the connection",
+p_on:"Connected",p_off:"VPN is off. Traffic goes direct.",p_hide:"Hide",p_slow:"This is taking longer than usual. It may still finish.",p_fail:"Something went wrong",p_lat:"Response time",switching_to:"Switching to",turning_off:"Turning the VPN off",turning_on:"Turning the VPN on",applying:"Applying changes",
+today_data:"Today",data_by:"Data by connection",since:"Since",total:"Total",hist_t:"Data history",hist_note:"Counted on the router since the day this was installed. VPN figures are estimates.",via_direct:"Direct",via_vpn:"VPN",via_outside:"Outside the VPN",no_hist:"Data history starts building now",
+act_help:"What your devices are doing now, and what they did earlier.",now:"Now",history:"History",all_dev:"All devices",top_sites:"Top sites",recent_req:"Recent requests",requests:"requests",today_l:"Today",days7:"7 days",no_conn_hint:"No device is using the internet through this router right now.",
+track:"Detailed tracking",track_s:"Saves which sites each device connects to. Stored only on this router. Checked every 5 seconds, so very short connections can be missed.",track_clear:"Clear history",cleared:"Cleared",track_off:"Tracking is off",open_act:"Activity",
+addr_t:"Address",addr_s:"Open this panel with a short name instead of the IP.",addr_on:"Use a custom address",addr_name:"Address",addr_bad:"Use letters, numbers and dots, like orbit.home",addr_note:"Works for devices that use this router for DNS. Browsers with secure DNS turned on may skip it.",
+rights:"All rights reserved.",about_t:"About",about_by:"Created by",about_gh:"GitHub profile",about_ver:"Version",about_lic:"Private software. Copying, changing or sharing it needs written permission from the author.",
+st_t:"Speed test",st_quick:"Quick",st_full:"Full",st_start:"Start test",st_again:"Test again",st_stop:"Stop",st_ping:"Latency",st_down:"Download",st_up:"Upload",st_jit:"Jitter",st_ph_ping:"Measuring latency",st_ph_down:"Testing download",st_ph_up:"Testing upload",st_done:"Test complete",
+st_via:"Tested from this device through",st_direct:"Tested from this device, direct",st_data:"Uses about",st_fail:"The test server could not be reached from this device.",st_hist:"Recent tests",st_unit:"Mbps",st_cancel:"Test stopped",
+perf_t:"Performance",perf_wan:"Internet port speed",perf_wan_bad:"The WAN port runs at 100 Mbps. That caps every download near 94 Mbps. Try another cable or another port on the upstream router.",perf_wan_ok:"The WAN port runs at full speed.",
+perf_wifi:"WiFi region",perf_wifi_bad:"WiFi is set to the China region and the 2.4 GHz band uses a width it cannot keep. Apply the recommended settings for steadier WiFi.",perf_wifi_ok:"WiFi settings look right.",perf_apply:"Apply recommended WiFi settings",perf_confirm:"Set the WiFi region to Egypt and 2.4 GHz to 20 MHz? WiFi disconnects for a few seconds.",
+upd_t:"Updates",upd_installed:"Installed",upd_latest:"Latest",upd_ok:"You have the latest version",upd_new:"Update available",upd_check:"Check now",upd_install:"Install update",upd_rollback:"Roll back",upd_confirm:"Install version",upd_done:"Updated to",upd_reload:"Reloading the panel",
+upd_rb_confirm:"Go back to the previous version?",upd_connect:"Connect GitHub",upd_token:"Read-only access token",upd_disc:"Disconnect",upd_help:"The code lives in a private repository, so the router needs a read-only token. Create one at GitHub, Settings, Developer settings, Fine-grained tokens. Choose only the Orbit repository and give it Contents: Read-only.",
+upd_make:"Create token on GitHub",upd_broad:"This token can do more than read. Replace it with a read-only token limited to the Orbit repository.",upd_connected:"GitHub connected",upd_e_no_token:"Connect a token first",upd_e_bad_token:"GitHub rejected this token",upd_e_no_access:"The token cannot see the Orbit repository",upd_e_net:"Could not reach GitHub",upd_e_bad_pkg:"The downloaded update failed its checks and was not installed",upd_e_token:"That does not look like a GitHub token",
+upd_checked:"Checked",upd_banner:"Update available",
+login_t:"Sign in",login_h:"Panel password",login:"Sign in",bad_pw:"Wrong password",setup_t:"Welcome",setup_h:"Choose a password for this panel (6 characters or more)",setup_b:"Save password",short_pw:"Password is too short",
+nav_home:"Home",nav_devices:"Devices",nav_live:"Activity",nav_bypass:"Exceptions",nav_sched:"Schedules",nav_wifi:"WiFi",nav_system:"System",
+connected:"Connected",disconnected:"VPN is off",via:"through",download:"Download",upload:"Upload",used:"Data used",devices:"Devices",ram:"RAM",uptime:"Uptime",exit_ip:"Exit IP",
+start:"Start",stop:"Stop VPN",update_ip:"Check IP",router_page:"Router page",restarting:"Applying. The VPN restarts for a few seconds.",done:"Done",failed:"Failed",saved:"Saved",
+servers:"Servers",test:"Test",test_all:"Test all",copy:"Copy",del:"Delete",activate:"Activate",active:"Active",direct:"Direct",direct_sub:"No VPN, direct connection",
+add_cfg:"Add a server",paste:"Paste a vless:// link",cfg_name:"Name (optional)",save_act:"Save and activate",save_only:"Save only",bad_link:"This is not a valid vless link",exists:"A server with this name exists",confirm_del:"Delete this server?",
+auto:"Automatic",failover:"Switch server if it stops working",failover_s:"Checks the active server and switches to the fastest working one.",every:"Check every",min:"min",subs:"Subscriptions",sub_add:"Add subscription",sub_url:"Subscription link",sub_name:"Name (optional)",
+sub_hours:"Update",manual:"Manually",hours6:"Every 6 hours",hours12:"Every 12 hours",hours24:"Every day",sub_update:"Update now",sub_count:"servers",sub_none:"No subscriptions yet",sub_bad:"Link is not valid",sub_fetch:"Could not download the subscription",sub_empty:"No vless servers found in it",
+events:"Recent events",ev_none:"Nothing yet",ev_failover:"Switched server to",ev_failover_none:"Server failed, no working alternative",ev_wifi_off:"WiFi turned off by schedule",ev_wifi_on:"WiFi turned on by schedule",ev_vpn_restart:"VPN restarted by schedule",ev_reboot:"Router rebooted by schedule",ev_sub_ok:"Subscription updated",ev_sub_fail:"Subscription update failed",
+this_month:"This month",last14:"Last 14 days",last30:"Last 30 days",today:"Today",week:"7 days",month:"Month",no_usage:"Usage appears here after a few minutes",
+dev_title:"Connected devices",no_dev:"No devices",blocked:"Blocked",vpn_on:"Through VPN",vpn_off:"Skips VPN",block:"Block",unblock:"Unblock",limit:"Speed limit",
+name:"Name",rename:"Rename",speed:"Speed limit",dl_mbps:"Download (Mbps)",ul_mbps:"Upload (Mbps)",zero_free:"0 means no limit",save:"Save",
+quota:"Monthly data limit (GB)",quota_s:"The device is blocked when it reaches the limit. Set 0 for none.",static_ip:"Fixed IP address",set:"Set",remove:"Remove",wake:"Wake up",wake_ok:"Wake signal sent",
+why_manual:"Blocked by you",why_quota:"Data limit reached",why_schedule:"Blocked by schedule",
+net_limit:"Whole network speed",confirm_block:"Block this device? It loses internet and router access.",
+live_t:"Live traffic",top_conn:"Active connections",conn_n:"connections",no_conn:"No active connections",to_direct:"Send direct",
+bypass_t:"Exceptions",bypass_note:"These sites and IPs skip the VPN and connect directly.",bypass_ph:"google.com or 1.2.3.4",add_exc:"Add exception",none_yet:"No exceptions yet",bad_value:"Enter a valid domain or IP",
+sch_t:"Schedules",sch_add:"New schedule",sch_none:"No schedules yet",sch_kind:"Action",k_wifi_off:"Turn WiFi off",k_block:"Block a device",k_vpn_restart:"Restart the VPN",k_reboot:"Reboot the router",
+from:"From",to:"To",at:"At",days:"Days",every_day:"Every day",d0:"Sun",d1:"Mon",d2:"Tue",d3:"Wed",d4:"Thu",d5:"Fri",d6:"Sat",device:"Device",pick_dev:"Choose a device",
+router_time:"Router time",tz_hint:"The router clock is not set to your time zone. Set it in System first.",sch_bad:"Check the times, days and device",
+wifi_t:"WiFi",ssid24:"2.4 GHz name",ssid5:"5 GHz name",pw24:"2.4 GHz password",pw5:"5 GHz password",keep_pw:"Leave empty to keep the current one",min8:"At least 8 characters",open_net:"Open network (no password)",
+save_wifi:"Save and apply",wifi_note:"Applying WiFi disconnects devices for a few seconds.",bad_ssid:"The name must be 1 to 32 characters",bad_pass:"The password must be 8 to 63 characters",
+qr_t:"Join with QR",qr_h:"Scan with a phone camera to join",pw_label:"Password",
+guest_t:"Guest WiFi",guest_s:"A separate network. Guests reach the internet but not your devices.",guest_on:"Enabled",guest_name:"Network name",guest_pass:"Password",
+sys_about:"About",model:"Model",release:"Firmware",kernel:"Kernel",core:"VPN core",clock:"Clock",lan_ip:"Router address",
+sec_t:"Security",root_warn:"The router has no admin password.",root_warn_s:"Anyone on your network can open the router page. Set one in the router page, under System, Administration.",
+pw_change:"Change panel password",pw_old:"Current password",pw_new:"New password",pw_done:"Password changed",
+ipc_t:"IP check",ipc_run:"Check now",ipc_direct:"Without VPN",ipc_vpn:"With VPN",ipc_same:"Both show the same IP. The VPN is not applied to the router itself.",ipc_ok:"The VPN hides your real IP.",
+led_t:"LEDs",led_s:"Only the LEDs the firmware defines appear here.",led_trigger:"Shows",tr_none:"Off",tr_default_on:"Always on",tr_netdev:"Network activity",tr_heartbeat:"Heartbeat",tr_timer:"Blinking",
+led_dev:"Interface",m_link:"Link",m_tx:"Send",m_rx:"Receive",blink:"Blink to find",night:"Night mode",night_s:"Turns the LEDs off between these times.",
+tz_t:"Time zone",tz_set:"Set time zone",
+pf_t:"Port forwarding",pf_name:"Name",pf_proto:"Protocol",pf_ext:"Outside port",pf_ip:"Device IP",pf_port:"Inside port",pf_add:"Add rule",pf_none:"No rules yet",pf_bad:"Check the ports and IP",
+bk_t:"Backup and restore",bk_s:"Saves settings, servers and this panel. It does not include firmware.",bk_get:"Download backup",bk_restore:"Restore from file",bk_confirm:"Restore this backup? Current settings are replaced. A reboot is needed to apply.",bk_bad:"This file is not a valid backup",bk_ok:"Restored. Reboot to apply.",
+up_t:"Updates",up_geo:"Update geo databases",up_s:"Runs in the background.",
+reboot_t:"Reboot",reboot_s:"Takes about 90 seconds.",reboot:"Reboot router",confirm_reboot:"Reboot the router now?",
+look:"Appearance",theme:"Theme",accent:"Accent",th_midnight:"Midnight",th_graphite:"Graphite",th_light:"Light",th_sand:"Sand",th_ocean:"Ocean",th_aurora:"Aurora",th_auto:"Auto",
+more:"More",cancel:"Cancel",ok:"OK",logout:"Sign out",close:"Close",loading:"Loading",
+},
+ar:{
+title:"Orbit",switch_conn:"تبديل الاتصال",turn_on:"تشغيل الـ VPN",choose_conn:"اختر اتصال",check_ip:"فحص IP",ip_is:"الـ IP الخاص بك عبر الـ VPN",ip_fail:"تعذر فحص الـ IP",
+p_stop:"إيقاف الاتصال السابق",p_s1:"قراءة إعدادات السيرفر",p_s2:"فحص المكونات",p_s3:"تجهيز الإعدادات",p_s4:"تشغيل محرك الـ VPN",p_s5:"ضبط الـ DNS",p_s6:"تطبيق قواعد الجدار الناري",p_s7:"تشغيل الخدمات الخلفية",p_test:"اختبار الاتصال",
+p_on:"متصل",p_off:"الـ VPN مقفول. الترافيك بيروح مباشر.",p_hide:"إخفاء",p_slow:"ده بياخد وقت أطول من المعتاد. ممكن لسه يخلص.",p_fail:"حصلت مشكلة",p_lat:"زمن الاستجابة",switching_to:"التبديل إلى",turning_off:"إيقاف الـ VPN",turning_on:"تشغيل الـ VPN",applying:"تطبيق التغييرات",
+today_data:"اليوم",data_by:"البيانات حسب الاتصال",since:"منذ",total:"الإجمالي",hist_t:"سجل البيانات",hist_note:"محسوب على الراوتر من يوم تثبيت الميزة. أرقام الـ VPN تقديرية.",via_direct:"مباشر",via_vpn:"VPN",via_outside:"خارج الـ VPN",no_hist:"سجل البيانات بيبدأ يتكون الآن",
+act_help:"إيه اللي أجهزتك بتعمله دلوقتي، وإيه اللي عملته قبل كده.",now:"الآن",history:"السجل",all_dev:"كل الأجهزة",top_sites:"أكثر المواقع",recent_req:"آخر الطلبات",requests:"طلب",today_l:"اليوم",days7:"7 أيام",no_conn_hint:"مفيش جهاز بيستخدم الإنترنت من الراوتر ده دلوقتي.",
+track:"التتبع التفصيلي",track_s:"بيحفظ المواقع اللي كل جهاز بيتصل بيها. بيتخزن على الراوتر بس. بيفحص كل 5 ثواني، فالاتصالات القصيرة جداً ممكن تفوته.",track_clear:"مسح السجل",cleared:"تم المسح",track_off:"التتبع مقفول",open_act:"النشاط",
+addr_t:"العنوان",addr_s:"افتح اللوحة باسم قصير بدل الـ IP.",addr_on:"استخدام عنوان مخصص",addr_name:"العنوان",addr_bad:"استخدم حروف وأرقام ونقاط، مثل orbit.home",addr_note:"يعمل مع الأجهزة اللي بتستخدم الراوتر كـ DNS. المتصفحات اللي فيها DNS آمن ممكن تتجاهله.",
+rights:"جميع الحقوق محفوظة.",about_t:"عن التطبيق",about_by:"من تصميم وتطوير",about_gh:"حسابي على GitHub",about_ver:"الإصدار",about_lic:"برنامج خاص. النسخ أو التعديل أو المشاركة يحتاج إذن كتابي من المؤلف.",
+st_t:"اختبار السرعة",st_quick:"سريع",st_full:"كامل",st_start:"ابدأ الاختبار",st_again:"اختبر مرة أخرى",st_stop:"إيقاف",st_ping:"زمن الاستجابة",st_down:"التحميل",st_up:"الرفع",st_jit:"التذبذب",st_ph_ping:"قياس زمن الاستجابة",st_ph_down:"اختبار التحميل",st_ph_up:"اختبار الرفع",st_done:"اكتمل الاختبار",
+st_via:"الاختبار من هذا الجهاز عبر",st_direct:"الاختبار من هذا الجهاز، مباشر",st_data:"يستهلك حوالي",st_fail:"تعذر الوصول لسيرفر الاختبار من هذا الجهاز.",st_hist:"آخر الاختبارات",st_unit:"Mbps",st_cancel:"تم إيقاف الاختبار",
+perf_t:"الأداء",perf_wan:"سرعة منفذ الإنترنت",perf_wan_bad:"منفذ الـ WAN شغال على 100 Mbps. ده بيحدد أي تحميل عند حوالي 94 Mbps. جرب كابل تاني أو منفذ تاني في الراوتر الأساسي.",perf_wan_ok:"منفذ الـ WAN شغال بأقصى سرعة.",
+perf_wifi:"منطقة الواي فاي",perf_wifi_bad:"الواي فاي مضبوط على منطقة الصين وعرض نطاق 2.4 GHz مش بيقدر يثبت عليه. طبّق الإعدادات الموصى بيها لواي فاي أثبت.",perf_wifi_ok:"إعدادات الواي فاي سليمة.",perf_apply:"تطبيق إعدادات الواي فاي الموصى بيها",perf_confirm:"ضبط منطقة الواي فاي على مصر ونطاق 2.4 GHz على 20 MHz؟ الواي فاي هيفصل لثواني.",
+upd_t:"التحديثات",upd_installed:"المثبت",upd_latest:"الأحدث",upd_ok:"أنت على أحدث إصدار",upd_new:"يوجد تحديث",upd_check:"افحص الآن",upd_install:"تثبيت التحديث",upd_rollback:"الرجوع للإصدار السابق",upd_confirm:"تثبيت الإصدار",upd_done:"تم التحديث إلى",upd_reload:"جاري إعادة تحميل اللوحة",
+upd_rb_confirm:"الرجوع للإصدار السابق؟",upd_connect:"ربط GitHub",upd_token:"توكن قراءة فقط",upd_disc:"فصل",upd_help:"الكود موجود في مستودع خاص، فالراوتر محتاج توكن للقراءة فقط. اعمل واحد من GitHub، الإعدادات، Developer settings، Fine-grained tokens. اختر مستودع Orbit بس وادّيه صلاحية Contents: Read-only.",
+upd_make:"إنشاء توكن على GitHub",upd_broad:"التوكن ده يقدر يعمل أكتر من القراءة. بدّله بتوكن قراءة فقط ومحدود بمستودع Orbit.",upd_connected:"تم ربط GitHub",upd_e_no_token:"اربط توكن الأول",upd_e_bad_token:"GitHub رفض التوكن ده",upd_e_no_access:"التوكن مش شايف مستودع Orbit",upd_e_net:"تعذر الوصول لـ GitHub",upd_e_bad_pkg:"التحديث المحمّل فشل في الفحص ولم يتم تثبيته",upd_e_token:"ده مش شكل توكن GitHub",
+upd_checked:"آخر فحص",upd_banner:"يوجد تحديث",
+login_t:"تسجيل الدخول",login_h:"باسورد اللوحة",login:"دخول",bad_pw:"الباسورد غلط",setup_t:"أهلاً بك",setup_h:"اختر باسورد لهذه اللوحة (6 حروف أو أكثر)",setup_b:"حفظ الباسورد",short_pw:"الباسورد قصير",
+nav_home:"الرئيسية",nav_devices:"الأجهزة",nav_live:"النشاط",nav_bypass:"الاستثناءات",nav_sched:"الجداول",nav_wifi:"الواي فاي",nav_system:"النظام",
+connected:"متصل",disconnected:"الـ VPN مقفول",via:"عبر",download:"التحميل",upload:"الرفع",used:"البيانات المستخدمة",devices:"الأجهزة",ram:"الرامات",uptime:"مدة التشغيل",exit_ip:"عنوان الخروج",
+start:"تشغيل",stop:"إيقاف الـ VPN",update_ip:"فحص IP",router_page:"صفحة الراوتر",restarting:"جاري التطبيق، الـ VPN هيعيد التشغيل ثواني.",done:"تم",failed:"فشل",saved:"تم الحفظ",
+servers:"السيرفرات",test:"فحص",test_all:"فحص الكل",copy:"نسخ",del:"حذف",activate:"تفعيل",active:"مفعّل",direct:"مباشر",direct_sub:"بدون VPN، اتصال مباشر",
+add_cfg:"إضافة سيرفر",paste:"الصق رابط vless://",cfg_name:"الاسم (اختياري)",save_act:"حفظ وتفعيل",save_only:"حفظ فقط",bad_link:"ده مش رابط vless صالح",exists:"يوجد سيرفر بنفس الاسم",confirm_del:"حذف هذا السيرفر؟",
+auto:"تلقائي",failover:"تبديل السيرفر لو وقف",failover_s:"يفحص السيرفر المفعّل ويبدّل لأسرع سيرفر شغال.",every:"افحص كل",min:"دقيقة",subs:"الاشتراكات",sub_add:"إضافة اشتراك",sub_url:"رابط الاشتراك",sub_name:"الاسم (اختياري)",
+sub_hours:"التحديث",manual:"يدوياً",hours6:"كل 6 ساعات",hours12:"كل 12 ساعة",hours24:"كل يوم",sub_update:"تحديث الآن",sub_count:"سيرفر",sub_none:"لا توجد اشتراكات",sub_bad:"الرابط غير صالح",sub_fetch:"تعذر تحميل الاشتراك",sub_empty:"لا يوجد سيرفرات vless فيه",
+events:"آخر الأحداث",ev_none:"لا يوجد شيء بعد",ev_failover:"تم تبديل السيرفر إلى",ev_failover_none:"السيرفر وقف ولا يوجد بديل شغال",ev_wifi_off:"تم إيقاف الواي فاي حسب الجدول",ev_wifi_on:"تم تشغيل الواي فاي حسب الجدول",ev_vpn_restart:"تمت إعادة تشغيل الـ VPN حسب الجدول",ev_reboot:"تمت إعادة تشغيل الراوتر حسب الجدول",ev_sub_ok:"تم تحديث الاشتراك",ev_sub_fail:"فشل تحديث الاشتراك",
+this_month:"هذا الشهر",last14:"آخر 14 يوم",last30:"آخر 30 يوم",today:"اليوم",week:"7 أيام",month:"الشهر",no_usage:"الاستهلاك بيظهر هنا بعد دقائق",
+dev_title:"الأجهزة المتصلة",no_dev:"لا توجد أجهزة",blocked:"محظور",vpn_on:"عبر الـ VPN",vpn_off:"يتخطى الـ VPN",block:"حظر",unblock:"فك الحظر",limit:"تحديد السرعة",
+name:"الاسم",rename:"تغيير الاسم",speed:"تحديد السرعة",dl_mbps:"التحميل (Mbps)",ul_mbps:"الرفع (Mbps)",zero_free:"0 يعني بدون حد",save:"حفظ",
+quota:"حد البيانات الشهري (GB)",quota_s:"الجهاز بيتحظر لما يوصل للحد. اكتب 0 لإلغائه.",static_ip:"عنوان IP ثابت",set:"تعيين",remove:"إزالة",wake:"إيقاظ",wake_ok:"تم إرسال إشارة الإيقاظ",
+why_manual:"محظور بواسطتك",why_quota:"وصل لحد البيانات",why_schedule:"محظور بالجدول",
+net_limit:"سرعة الشبكة كلها",confirm_block:"حظر هذا الجهاز؟ هيفقد الإنترنت والدخول للراوتر.",
+live_t:"الترافيك المباشر",top_conn:"الاتصالات النشطة",conn_n:"اتصال",no_conn:"لا توجد اتصالات نشطة",to_direct:"تحويل لمباشر",
+bypass_t:"الاستثناءات",bypass_note:"المواقع والـ IP دي بتتخطى الـ VPN وتتصل مباشرة.",bypass_ph:"google.com أو 1.2.3.4",add_exc:"إضافة استثناء",none_yet:"لا توجد استثناءات حالياً",bad_value:"اكتب دومين أو IP صحيح",
+sch_t:"الجداول",sch_add:"جدول جديد",sch_none:"لا توجد جداول",sch_kind:"الإجراء",k_wifi_off:"إيقاف الواي فاي",k_block:"حظر جهاز",k_vpn_restart:"إعادة تشغيل الـ VPN",k_reboot:"إعادة تشغيل الراوتر",
+from:"من",to:"إلى",at:"في",days:"الأيام",every_day:"كل يوم",d0:"الأحد",d1:"الاثنين",d2:"الثلاثاء",d3:"الأربعاء",d4:"الخميس",d5:"الجمعة",d6:"السبت",device:"الجهاز",pick_dev:"اختر جهاز",
+router_time:"وقت الراوتر",tz_hint:"ساعة الراوتر مش على توقيتك. اضبط المنطقة الزمنية من النظام أولاً.",sch_bad:"راجع الأوقات والأيام والجهاز",
+wifi_t:"الواي فاي",ssid24:"اسم شبكة 2.4G",ssid5:"اسم شبكة 5G",pw24:"باسورد 2.4G",pw5:"باسورد 5G",keep_pw:"اتركه فارغاً للإبقاء على الحالي",min8:"8 حروف على الأقل",open_net:"شبكة مفتوحة (بدون باسورد)",
+save_wifi:"حفظ وتطبيق",wifi_note:"تطبيق الواي فاي هيفصل الأجهزة لثواني.",bad_ssid:"اسم الشبكة من 1 إلى 32 حرف",bad_pass:"الباسورد من 8 إلى 63 حرف",
+qr_t:"الدخول بـ QR",qr_h:"امسحه بكاميرا الموبايل للاتصال",pw_label:"الباسورد",
+guest_t:"واي فاي الضيوف",guest_s:"شبكة منفصلة. الضيوف يوصلوا للإنترنت لكن مش لأجهزتك.",guest_on:"مفعّل",guest_name:"اسم الشبكة",guest_pass:"الباسورد",
+sys_about:"عن الجهاز",model:"الموديل",release:"الفيرموير",kernel:"الكيرنل",core:"نواة الـ VPN",clock:"الساعة",lan_ip:"عنوان الراوتر",
+sec_t:"الأمان",root_warn:"الراوتر مفيهوش باسورد للإدارة.",root_warn_s:"أي حد على شبكتك يقدر يفتح صفحة الراوتر. اعمل باسورد من صفحة الراوتر، من النظام ثم الإدارة.",
+pw_change:"تغيير باسورد اللوحة",pw_old:"الباسورد الحالي",pw_new:"الباسورد الجديد",pw_done:"تم تغيير الباسورد",
+ipc_t:"فحص الـ IP",ipc_run:"افحص الآن",ipc_direct:"بدون VPN",ipc_vpn:"مع VPN",ipc_same:"الاتنين نفس الـ IP. الـ VPN مش مطبق على الراوتر نفسه.",ipc_ok:"الـ VPN مخفي الـ IP الحقيقي.",
+led_t:"الليدات",led_s:"بتظهر هنا الليدات المعرّفة في الفيرموير فقط.",led_trigger:"يعرض",tr_none:"مقفول",tr_default_on:"شغال دائماً",tr_netdev:"نشاط الشبكة",tr_heartbeat:"نبض",tr_timer:"وميض",
+led_dev:"الواجهة",m_link:"الاتصال",m_tx:"إرسال",m_rx:"استقبال",blink:"وميض للتعرف عليه",night:"الوضع الليلي",night_s:"يطفي الليدات بين هذه الأوقات.",
+tz_t:"المنطقة الزمنية",tz_set:"ضبط المنطقة الزمنية",
+pf_t:"فتح البورتات",pf_name:"الاسم",pf_proto:"البروتوكول",pf_ext:"البورت الخارجي",pf_ip:"IP الجهاز",pf_port:"البورت الداخلي",pf_add:"إضافة قاعدة",pf_none:"لا توجد قواعد",pf_bad:"راجع البورتات والـ IP",
+bk_t:"النسخ الاحتياطي والاستعادة",bk_s:"يحفظ الإعدادات والسيرفرات وهذه اللوحة. لا يشمل الفيرموير.",bk_get:"تحميل نسخة احتياطية",bk_restore:"استعادة من ملف",bk_confirm:"استعادة هذه النسخة؟ الإعدادات الحالية هتتبدل. محتاج إعادة تشغيل للتطبيق.",bk_bad:"الملف ده مش نسخة احتياطية صالحة",bk_ok:"تمت الاستعادة. أعد تشغيل الراوتر للتطبيق.",
+up_t:"التحديثات",up_geo:"تحديث قواعد الـ geo",up_s:"بيشتغل في الخلفية.",
+reboot_t:"إعادة التشغيل",reboot_s:"تستغرق حوالي 90 ثانية.",reboot:"إعادة تشغيل الراوتر",confirm_reboot:"إعادة تشغيل الراوتر الآن؟",
+look:"المظهر",theme:"الثيم",accent:"اللون",th_midnight:"منتصف الليل",th_graphite:"جرافيت",th_light:"فاتح",th_sand:"رملي",th_ocean:"محيط",th_aurora:"شفق",th_auto:"تلقائي",
+more:"المزيد",cancel:"إلغاء",ok:"موافق",logout:"تسجيل الخروج",close:"إغلاق",loading:"جاري التحميل",
+}};
+let lang=localStorage.ktlang||((navigator.language||'').startsWith('ar')?'ar':'en');
+const t=k=>(T[lang][k]??T.en[k]??k);
+
+/* ============ helpers ============ */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IC={
+ home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ devices:'<rect x="2.5" y="5" width="13" height="10" rx="2"/><path d="M6 19h6M9 15v4"/><rect x="17.5" y="8" width="4" height="9" rx="1.2"/>',
+ live:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ wifi:'<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/>',
+ sliders:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+ palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.3-1-1.6-1-2.8 0-1 .8-1.7 1.9-1.7H17a4 4 0 0 0 4-4C21 6.3 17 3 12 3z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7.2" r="1" fill="currentColor"/><circle cx="14.5" cy="7.2" r="1" fill="currentColor"/>',
+ chev:'<path d="M9 6l6 6-6 6"/>',
+ arrowd:'<path d="M12 5v14M6 13l6 6 6-6"/>',arrowu:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+};
+const ic=(n,c='')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+function fmtBytes(b){b=+b||0;if(b>=1073741824)return(b/1073741824).toFixed(2)+' GB';if(b>=1048576)return(b/1048576).toFixed(1)+' MB';if(b>=1024)return(b/1024).toFixed(0)+' KB';return b+' B'}
+function fmtRate(b){b=+b||0;if(b>=1048576)return[(b/1048576).toFixed(1),'MB/s'];if(b>=1024)return[(b/1024).toFixed(1),'KB/s'];return[b.toFixed(0),'B/s']}
+function fmtDur(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return(d?d+'d ':'')+h+'h '+m+'m'}
+let toastT;function toast(m){const e=$('#toast');e.firstElementChild.textContent=m;e.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('show'),2600)}
+let sid=localStorage.ktsid||'';
+async function api(action,data={}){
+  try{const r=await fetch('/cgi-bin/kt',{method:'POST',body:JSON.stringify({action,sid,...data})});
+    const j=await r.json();if(j.error==='auth'&&action!=='login'){showLogin();}return j}
+  catch(e){return{ok:false,error:'net'}}
+}
+async function busy(btn,fn){
+  if(btn){btn.disabled=true;btn.classList.add('busy')}
+  const t0=Date.now();let r;
+  try{r=await fn()}finally{const w=Math.max(0,350-(Date.now()-t0));await new Promise(o=>setTimeout(o,w));if(btn&&btn.isConnected){btn.disabled=false;btn.classList.remove('busy')}}
+  return r;
+}
+
+/* sheets */
+let sheetPrev=null;
+function sheet(html,mount){
+  closeSheet();sheetPrev=document.activeElement;
+  const s=document.createElement('div');s.className='scrim';s.id='scrim';
+  s.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+  s.addEventListener('mousedown',e=>{if(e.target===s)closeSheet()});
+  document.body.appendChild(s);
+  const f=$('input,select,textarea,button',s.firstElementChild);if(f&&!/Mobi/.test(navigator.userAgent))f.focus();
+  mount&&mount(s.firstElementChild);return s.firstElementChild;
+}
+function closeSheet(){const s=$('#scrim');if(s){s.remove();sheetPrev&&sheetPrev.focus&&sheetPrev.isConnected&&sheetPrev.focus()}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function confirmSheet(msg,label,danger=true){
+  return new Promise(res=>{
+    sheet(`<h3>${esc(msg)}</h3><div class="fr" style="margin-top:18px"><button class="btn plain" data-v="0">${t('cancel')}</button><button class="btn ${danger?'dang':'fill'}" data-v="1">${esc(label)}</button></div>`,
+      el=>$$('button',el).forEach(b=>b.onclick=()=>{closeSheet();res(b.dataset.v==='1')}));
+  });
+}
+
+/* ============ theme ============ */
+const THEMES=[['midnight','#000','#1c1c1e','#2c2c2e'],['graphite','#1c1c1e','#2c2c2e','#3a3a3c'],['light','#f2f2f7','#fff','#e5e5ea'],['sand','#f4efe6','#fffdf8','#efe8da'],['ocean','#06111d','#0d2133','#16324b'],['aurora','#0b0b14','#2a2a48','#5b3d8f'],['auto','#000','#fff','#8e8e93']];
+const ACC=[['blue','#0a84ff'],['green','#30d158'],['orange','#ff9f0a'],['pink','#ff375f'],['purple','#bf5af2'],['teal','#40c8e0']];
+function setTheme(v){localStorage.kt_theme=v;let r=v;if(v==='auto')r=matchMedia('(prefers-color-scheme: light)').matches?'light':'midnight';document.documentElement.dataset.theme=r}
+function setAccent(v){localStorage.kt_accent=v;document.documentElement.dataset.accent=v}
+matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if((localStorage.kt_theme||'midnight')==='auto')setTheme('auto')});
+function appearance(){
+  const cur=localStorage.kt_theme||'midnight',ca=localStorage.kt_accent||'blue';
+  sheet(`<h3>${t('look')}</h3><div class="sec-h" style="margin-inline:0">${t('theme')}</div><div class="swatches" id="sw">${THEMES.map(([k,a,b,c])=>`<button class="swatch" data-k="${k}" aria-pressed="${cur===k}"><div class="pv" style="background:${a}"><i style="background:${b}"></i><i style="background:${c}"></i></div><span>${t('th_'+k)}</span></button>`).join('')}</div>
+  <div class="sec-h" style="margin-inline:0">${t('accent')}</div><div class="acc" id="ac">${ACC.map(([k,c])=>`<button data-k="${k}" style="background:${c}" aria-label="${k}" aria-pressed="${ca===k}"></button>`).join('')}</div>
+  <div class="fr" style="margin-top:20px"><button class="btn fill" id="shDone" style="flex:1">${t('close')}</button></div>`,el=>{
+    $$('#sw button',el).forEach(b=>b.onclick=()=>{setTheme(b.dataset.k);$$('#sw button',el).forEach(x=>x.setAttribute('aria-pressed',x===b))});
+    $$('#ac button',el).forEach(b=>b.onclick=()=>{setAccent(b.dataset.k);$$('#ac button',el).forEach(x=>x.setAttribute('aria-pressed',x===b))});
+    $('#shDone',el).onclick=closeSheet;
+  });
+}
+
+/* ============ shell ============ */
+const TABS=[['home','home','nav_home'],['devices','devices','nav_devices'],['live','live','nav_live'],['bypass','shield','nav_bypass'],['sched','clock','nav_sched'],['wifi','wifi','nav_wifi'],['system','sliders','nav_system']];
+let tab=(location.hash||'#home').slice(1);if(!TABS.some(x=>x[0]===tab))tab='home';
+const C={hist:{dl:Array(60).fill(0),ul:Array(60).fill(0)},prev:null,st:null};
+const MQ=matchMedia('(max-width:860px)');
+const PRIMARY=['home','devices','live','wifi'];
+function renderNav(){
+  if(MQ.matches){
+    const more=TABS.filter(x=>!PRIMARY.includes(x[0]));const inMore=more.some(x=>x[0]===tab);
+    $('#nav').innerHTML=TABS.filter(x=>PRIMARY.includes(x[0])).map(([k,i,l])=>`<button data-act="tab" data-k="${k}" ${tab===k?'aria-current="page"':''}>${ic(i)}<span class="lbl">${t(l)}</span></button>`).join('')+
+      `<button data-act="more" ${inMore?'aria-current="page"':''} aria-haspopup="dialog">${ic('sliders')}<span class="lbl">${t('more')}</span></button>`;
+    return;
+  }
+  $('#nav').innerHTML=TABS.map(([k,i,l])=>`<button data-act="tab" data-k="${k}" ${tab===k?'aria-current="page"':''}>${ic(i)}<span class="lbl">${t(l)}</span>${k==='devices'&&C.devN!=null?`<span class="badge num">${C.devN}</span>`:''}${k==='bypass'&&C.byN!=null?`<span class="badge num">${C.byN}</span>`:''}</button>`).join('');
+}
+function applyLang(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  $$('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+  $('#langBtn').textContent=lang==='ar'?'English':'العربية';$('#themeBtn').innerHTML=ic('palette');
+  $('#lg0').textContent=lang==='ar'?'English':'العربية';
+  renderNav();if(!$('#app').hidden)show();else loginTexts();
+}
+function toggleLang(){lang=lang==='ar'?'en':'ar';localStorage.ktlang=lang;closeSheet();applyLang()}
+$('#langBtn').onclick=toggleLang;$('#lg0').onclick=toggleLang;
+function go(k){tab=k;location.hash=k;renderNav();show();window.scrollTo({top:0})}
+addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(k!==tab&&TABS.some(x=>x[0]===k)){tab=k;renderNav();show()}});
+
+/* login */
+let setupMode=false;
+function loginTexts(){$('#lgT').textContent=t(setupMode?'setup_t':'login_t');$('#lgH').textContent=t(setupMode?'setup_h':'login_h');$('#lgBtn').textContent=t(setupMode?'setup_b':'login')}
+async function showLogin(){sid='';localStorage.removeItem('ktsid');clearInterval(poll.t);closeSheet();$('#app').hidden=true;$('#login').hidden=false;
+  const r=await api('need_setup');setupMode=!!r.setup;loginTexts();$('#pw').focus()}
+async function doLogin(){
+  const r=await api(setupMode?'setup':'login',{password:$('#pw').value});
+  if(r.ok){sid=r.sid;localStorage.ktsid=sid;$('#pw').value='';$('#lgErr').textContent='';boot()}
+  else $('#lgErr').textContent=t(r.error==='short'?'short_pw':'bad_pw');
+}
+$('#lgBtn').onclick=doLogin;$('#pw').onkeydown=e=>{if(e.key==='Enter')doLogin()};
+
+/* delegated actions */
+const A={};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){e.preventDefault();A[b.dataset.act](b,e)}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('.li.tap[data-act]')){e.preventDefault();e.target.click()}});
+A.tab=b=>go(b.dataset.k);A.appearance=appearance;
+A.more=()=>{const more=TABS.filter(x=>!PRIMARY.includes(x[0]));
+  sheet(`<h3>${t('more')}</h3><div class="list" style="margin-top:12px">${more.map(([k,i,l])=>`<div class="li tap" role="button" tabindex="0" data-act="morego" data-k="${k}"><div class="more-row grow">${ic(i)}<span class="t">${t(l)}</span></div>${k==='bypass'&&C.byN!=null?`<span class="mu num">${C.byN}</span>`:''}${ic('chev','chev')}</div>`).join('')}</div><div class="fr" style="margin-top:14px"><button class="btn plain" data-act="shclose" style="flex:1">${t('close')}</button></div>`)};
+A.morego=b=>{closeSheet();go(b.dataset.k)};
+MQ.addEventListener&&MQ.addEventListener('change',()=>renderNav());
+
+/* ============ status polling ============ */
+async function poll(){
+  const s=await api('status');if(!s.ok)return;
+  if(C.prev&&s.ts>C.prev.ts){const dt=s.ts-C.prev.ts;
+    const dl=Math.max(0,(s.rx-C.prev.rx)/dt),ul=Math.max(0,(s.tx-C.prev.tx)/dt);
+    C.hist.dl.push(dl);C.hist.ul.push(ul);C.hist.dl.shift();C.hist.ul.shift();C.rate={dl,ul}}
+  C.prev=s;C.st=s;C.devN=s.devices;
+  $('#hdot').className='dot '+(s.running?'on':'');
+  if(tab==='home')paintHero();if(tab==='live')paintLiveGraph();
+  renderNav();
+}
+function spark(el,series,colors,h=84){
+  const w=600,max=Math.max(1,...series.flat()),N=series[0].length;
+  let out=`<defs>${colors.map((c,i)=>`<linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient>`).join('')}</defs>`;
+  series.forEach((s,i)=>{
+    const pts=s.map((v,j)=>[j/(N-1)*w,h-3-(v/max)*(h-10)]);
+    const line=pts.map((p,j)=>(j?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+    out+=`<path d="${line} L${w} ${h} L0 ${h}Z" fill="url(#g${i})"/><path d="${line}" fill="none" stroke="${colors[i]}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+  });
+  el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.setAttribute('preserveAspectRatio','none');el.innerHTML=out;
+}
+const CD='#0a84ff',CU='#30d158';
+function paintHero(){
+  const s=C.st;if(!s||!$('#hero'))return;
+  const [dv,du]=fmtRate(C.rate?C.rate.dl:0),[uv,uu]=fmtRate(C.rate?C.rate.ul:0);
+  $('#hState').textContent=s.running?t('connected'):t('disconnected');
+  $('#hState').style.color=s.running?'':'var(--tx2)';
+  $('#hSub').innerHTML=s.running?`${t('via')} <b>${esc(s.proxy||s.config)}</b>`:'';
+  $('#hDot').className='dot '+(s.running?'on':'');
+  $('#rDl').innerHTML=`<span class="num">${dv}</span><small>${du}</small>`;$('#rUl').innerHTML=`<span class="num">${uv}</span><small>${uu}</small>`;
+  const td=C.hs?(C.hs.today.d+C.hs.today.u):0;
+  $('#mUsed').textContent=fmtBytes(td);$('#mDev').textContent=s.devices;$('#mRam').textContent=s.ram_used+'/'+s.ram_total+' MB';$('#mUp').textContent=fmtDur(s.uptime);
+  if(s.ip)$('#hIp').textContent=s.ip+' · '+(s.country||'')+(s.isp?' · '+s.isp:'');
+  const tg=$('#hToggle');tg.className='btn fill';tg.textContent=s.running?t('switch_conn'):t('turn_on');
+  spark($('#hSpark'),[C.hist.dl,C.hist.ul],[CD,CU]);
+  const ub=$('#updBanner');if(ub)ub.innerHTML=s.update?`<div class="banner" style="cursor:pointer" data-act="gotab" data-k="system" role="button" tabindex="0"><div><b>${t('upd_banner')}: ${esc(s.update)}</b></div></div>`:'';
+}
+async function loadHs(){const r=await api('history');if(r.ok){C.hs=r;if(tab==='home'){paintHero();paintProfiles()}}}
+
+/* ============ views ============ */
+function show(){
+  const V={home:vHome,devices:vDevices,live:vLive,bypass:vBypass,sched:vSched,wifi:vWifi,system:vSystem}[tab];
+  clearInterval(show.t);$('#main').innerHTML=`<div class="view"></div>`;V($('#main .view'));
+}
+const title=(k)=>`<h2 class="page-title">${t(k)}</h2>`;
+
+/* ---- Home ---- */
+function vHome(el){
+  el.innerHTML=`<div class="card hero" id="hero">
+    <div class="top"><span class="dot" id="hDot"></span><span class="state" id="hState"></span><span class="mu" id="hSub"></span></div>
+    <button class="ltr" id="hIp" data-act="ip" style="margin-top:4px;border:0;background:none;padding:0;color:var(--tx2);font-size:13px;cursor:pointer;text-align:start" title="${t('check_ip')}">&nbsp;</button>
+    <div class="rates" data-act="gotab" data-k="live" role="button" tabindex="0"><div class="rate"><div class="l" style="color:${CD}">${ic('arrowd','')}${t('download')}</div><div class="v" id="rDl">-</div></div>
+    <div class="rate"><div class="l" style="color:${CU}">${ic('arrowu','')}${t('upload')}</div><div class="v" id="rUl">-</div></div></div>
+    <svg class="spark" id="hSpark" role="img" aria-label="${t('live_t')}"></svg>
+    <div class="mini"><button data-act="hist"><div class="l">${t('today_data')}</div><div class="v num" id="mUsed">-</div></button><button data-act="gotab" data-k="devices"><div class="l">${t('devices')}</div><div class="v num" id="mDev">-</div></button><button data-act="gotab" data-k="system"><div class="l">${t('ram')}</div><div class="v num" id="mRam">-</div></button><button data-act="gotab" data-k="system"><div class="l">${t('uptime')}</div><div class="v num" id="mUp">-</div></button></div>
+    <div class="actions"><button class="btn fill" id="hToggle" data-act="switch"></button><button class="btn plain" id="hChk" data-act="ip">${t('update_ip')}</button><button class="btn plain" data-act="speed">${t('st_t')}</button><a class="btn plain" href="/cgi-bin/luci/">${t('router_page')}</a></div></div>
+  <div id="updBanner"></div>
+  <div class="sec-h">${t('servers')}</div><div class="list" id="cfgList"></div>
+  <div class="fr" style="margin:-4px 0 16px"><button class="btn plain" data-act="testall">${t('test_all')}</button></div>
+  <div class="sec-h">${t('data_by')}</div><div class="list" id="profList"><div class="empty">${t('loading')}...</div></div>
+  <div class="card"><h2>${t('add_cfg')}</h2><textarea id="newLink" placeholder="${t('paste')}" spellcheck="false" aria-label="${t('paste')}"></textarea>
+    <div class="fr" style="margin-top:12px"><input type="text" id="newName" placeholder="${t('cfg_name')}" aria-label="${t('cfg_name')}"><button class="btn fill" data-act="addcfg" data-a="1">${t('save_act')}</button><button class="btn plain" data-act="addcfg" data-a="0">${t('save_only')}</button></div></div>
+  <div class="sec-h">${t('auto')}</div><div id="autoBox"></div>`;
+  paintHero();loadCfgs();loadAuto();loadHs();show.t=setInterval(loadHs,30000);
+}
+A.gotab=b=>go(b.dataset.k);
+A.ip=async b=>{const h=$('#hChk');const r=await busy(h||b,()=>api('ip'));
+  if(r.ok){const m=r.ip+' · '+r.country+(r.isp?' · '+r.isp:'');if($('#hIp'))$('#hIp').textContent=m;toast(t('ip_is')+': '+r.ip+' ('+r.country+')')}else toast(t('ip_fail'))};
+/* connection switcher and progress */
+A.switch=()=>{
+  const cf=C.cfgs||[],on=C.st&&C.st.running;
+  sheet(`<h3>${t('choose_conn')}</h3><div class="list" style="margin-top:12px" id="swList">${cf.map(c=>`<div class="li tap" role="button" tabindex="0" data-act="swpick" data-n="${esc(c.name)}"><div class="grow"><div class="t">${esc(c.name)}</div><div class="s ltr">${esc(c.server)}:${esc(c.port)} · ${esc(c.network)}</div></div>${c.active&&on?`<span class="pill ok">${t('active')}</span>`:`<span class="pill ac">${t('activate')}</span>`}</div>`).join('')}
+    <div class="li tap" role="button" tabindex="0" data-act="swdirect"><div class="grow"><div class="t">${t('direct')}</div><div class="s">${t('direct_sub')}</div></div>${on?`<span class="pill ac">${t('activate')}</span>`:`<span class="pill ok">${t('active')}</span>`}</div></div>
+    <div class="fr" style="margin-top:16px"><button class="btn plain" data-act="shclose" style="flex:1">${t('close')}</button></div>`);
+};
+A.swpick=async b=>{const n=b.dataset.n;const c=(C.cfgs||[]).find(x=>x.name===n);if(c&&c.active&&C.st&&C.st.running){closeSheet();return}
+  closeSheet();const r=await api('activate',{name:n});if(r.ok)watchVpn('start',t('switching_to')+' '+n,r.mark);else toast(t('failed'))};
+A.swdirect=async()=>{if(!(C.st&&C.st.running)){closeSheet();return}closeSheet();const r=await api('stop');if(r.ok)watchVpn('stop',t('turning_off'),r.mark);else toast(t('failed'))};
+let watchId=0;
+async function watchVpn(kind,label,mark){
+  if(mark==null)return;
+  const my=++watchId;
+  const stepsStart=['p_stop','p_s1','p_s2','p_s3','p_s4','p_s5','p_s6','p_s7','p_test'];
+  const steps=kind==='stop'?['p_stop']:stepsStart;
+  const el=sheet(`<h3>${esc(label)}</h3><div class="mu sm" id="pgSub" style="margin-top:2px">${t('applying')}</div>
+    <div class="bar" style="margin:16px 0 14px;height:8px"><i id="pgBar" style="width:4%"></i></div>
+    <div id="pgSteps">${steps.map((k,i)=>`<div class="li" style="padding:6px 0;min-height:0;gap:10px" data-i="${i}"><span class="dot"></span><span class="mu">${t(k)}</span></div>`).join('')}</div>
+    <div id="pgEnd" style="margin-top:14px"></div>
+    <div class="fr" style="margin-top:18px"><button class="btn plain" data-act="shclose" style="flex:1" id="pgClose">${t('p_hide')}</button></div>`);
+  const t0=Date.now();let finished=false;
+  const paint=(idx,pct,sub)=>{$$('#pgSteps .li',el).forEach((r,i)=>{const d=$('.dot',r);d.className='dot'+(i<idx?' on':'');r.firstElementChild.style.background=i===idx?'var(--accent)':'';r.lastElementChild.style.color=i<=idx?'var(--tx)':''});
+    const b=$('#pgBar',el);if(b)b.style.width=Math.max(4,pct)+'%';if(sub&&$('#pgSub',el))$('#pgSub',el).textContent=sub};
+  while(my===watchId&&el.isConnected&&!finished){
+    await new Promise(o=>setTimeout(o,1000));
+    if(!el.isConnected)break;
+    const r=await api('vpn_progress',{mark,kind});
+    if(!r.ok)continue;
+    let idx=0;
+    if(kind!=='stop'){if(r.phase==='stop')idx=0;else if(r.phase==='start')idx=Math.min(7,Math.max(1,r.step));if(r.pct>=96)idx=8}
+    const cur=steps[idx];
+    paint(r.done?steps.length:idx,r.pct,r.done?'':t(cur));
+    if(r.done){
+      finished=true;
+      $('#pgBar',el).style.width='100%';
+      if(kind==='stop'){$('#pgEnd',el).innerHTML=`<div class="pill ok">${t('p_off')}</div>`}
+      else{$('#pgEnd',el).innerHTML=`<div class="pill ok" style="font-size:14px">${t('p_on')}${r.ms?' · '+t('p_lat')+' '+r.ms+' ms':''}</div><div class="mu sm ltr" id="pgIp" style="margin-top:8px">...</div>`;
+        (async()=>{for(let i=0;i<4&&el.isConnected;i++){const x=await api('ip');if(x.ok){if($('#pgIp',el))$('#pgIp',el).textContent=x.ip+' · '+x.country;break}await new Promise(o=>setTimeout(o,2000))}
+          if(!r.ms&&el.isConnected&&r.config){const m=await api('test',{name:r.config});if(m.ms&&$('#pgEnd .pill',el))$('#pgEnd .pill',el).textContent+=' · '+t('p_lat')+' '+m.ms+' ms'}
+          if($('#pgIp',el)&&$('#pgIp',el).textContent==='...')$('#pgIp',el).textContent=''})()}
+      $('#pgSub',el).textContent='';$('#pgClose',el).textContent=t('close');$('#pgClose',el).className='btn fill';
+      poll();loadCfgs();
+    }else if(r.err&&Date.now()-t0>25000){$('#pgEnd',el).innerHTML=`<div class="pill bad">${t('p_fail')}</div><div class="mu xs ltr" style="margin-top:6px">${esc(r.err)}</div>`}
+    else if(Date.now()-t0>90000){$('#pgEnd',el).innerHTML=`<div class="pill warn">${t('p_slow')}</div>`}
+  }
+}
+/* data history */
+function paintProfiles(){
+  const el=$('#profList');if(!el||!C.hs)return;
+  const nm=n=>n==='direct'?t('direct'):n;
+  el.innerHTML=C.hs.profiles.map(p=>`<div class="li tap" role="button" tabindex="0" data-act="hist" data-n="${esc(p.name)}"><span class="dot ${p.name===C.hs.active?'on':''}"></span><div class="grow"><div class="t">${esc(nm(p.name))}</div><div class="s num">${t('today_l')}: ${fmtBytes(p.today.d+p.today.u)}</div></div><span class="mu num" style="text-align:end">${fmtBytes(p.total.d+p.total.u)}</span>${ic('chev','chev')}</div>`).join('')||`<div class="empty">${t('no_hist')}</div>`;
+}
+A.hist=b=>{
+  const hs=C.hs;if(!hs)return;const pick=b.dataset.n||(hs.profiles[0]&&hs.profiles[0].name);
+  const nm=n=>n==='direct'?t('direct'):n;
+  const draw=el=>{const p=hs.profiles.find(x=>x.name===cur)||hs.profiles[0];
+    $('#hsBody',el).innerHTML=p?`<div class="rates" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0"><div class="rate"><div class="l" style="color:${CD}">${ic('arrowd')}${t('download')}</div><div class="v num">${fmtBytes(p.total.d)}</div></div><div class="rate"><div class="l" style="color:${CU}">${ic('arrowu')}${t('upload')}</div><div class="v num">${fmtBytes(p.total.u)}</div></div></div>
+      <div class="list">${[['today_l',p.today],['month',p.month],['total',p.total]].map(([k,v])=>`<div class="li"><div class="grow mu">${t(k)}</div><div class="num">${fmtBytes(v.d+v.u)}</div></div>`).join('')}</div>
+      <div style="display:flex;gap:3px;align-items:flex-end;height:60px;margin-top:16px" role="img">${(()=>{const m=Math.max(1,...p.series);return p.series.map(v=>`<i style="flex:1;border-radius:3px 3px 0 0;background:var(--accent);height:${Math.max(2,v/m*100)}%;opacity:${v?1:.25}"></i>`).join('')})()}</div><div class="xs mu3" style="margin-top:6px">${t('last30')}</div>`:`<div class="empty">${t('no_hist')}</div>`};
+  let cur=pick;
+  sheet(`<h3>${t('hist_t')}</h3><div class="chips" id="hsTabs" style="margin-top:12px">${hs.profiles.map(p=>`<button class="chip" data-n="${esc(p.name)}" aria-pressed="${p.name===cur}">${esc(nm(p.name))}</button>`).join('')}</div><div id="hsBody"></div>
+    <p class="mu xs" style="margin-top:14px">${t('hist_note')} ${t('since')} <span class="num">${esc(hs.since||'')}</span></p><div class="fr"><button class="btn fill" data-act="shclose" style="flex:1">${t('close')}</button></div>`,el=>{
+    $$('#hsTabs .chip',el).forEach(c=>c.onclick=()=>{cur=c.dataset.n;$$('#hsTabs .chip',el).forEach(x=>x.setAttribute('aria-pressed',x===c));draw(el)});draw(el)});
+};
+
+async function loadCfgs(){const r=await api('configs');if(r.ok){C.cfgs=r.configs;paintCfgs()}}
+function paintCfgs(){
+  const el=$('#cfgList');if(!el)return;
+  el.innerHTML=(C.cfgs||[]).map(c=>`<div class="li"><span class="dot ${c.active?'on':''}"></span><div class="grow"><div class="t">${esc(c.name)}</div><div class="s ltr">${esc(c.server)}:${esc(c.port)} · ${esc(c.network)}</div></div>
+    <span class="pill" id="ms-${esc(c.name)}" hidden></span>
+    <div class="acts"><button class="btn sm plain" data-act="cfgtest" data-n="${esc(c.name)}">${t('test')}</button><button class="btn sm plain" data-act="cfgcopy" data-n="${esc(c.name)}">${t('copy')}</button>
+    ${c.active?`<span class="pill ok">${t('active')}</span>`:`<button class="btn sm" data-act="cfgact" data-n="${esc(c.name)}">${t('activate')}</button><button class="btn sm dang" data-act="cfgdel" data-n="${esc(c.name)}">${t('del')}</button>`}</div></div>`).join('')||`<div class="empty">-</div>`;
+  el.insertAdjacentHTML('beforeend',`<div class="li"><span class="dot"></span><div class="grow"><div class="t">${t('direct')}</div><div class="s">${t('direct_sub')}</div></div>${C.st&&!C.st.running?`<span class="pill ok">${t('active')}</span>`:`<button class="btn sm" data-act="stopvpn">${t('activate')}</button>`}</div>`);
+}
+A.stopvpn=async b=>{const r=await busy(b,()=>api('stop'));if(r.ok)watchVpn('stop',t('turning_off'),r.mark)};
+A.cfgtest=b=>testCfg(b.dataset.n);
+A.testall=()=>(C.cfgs||[]).forEach(c=>testCfg(c.name));
+async function testCfg(n){
+  const e=document.getElementById('ms-'+n);if(!e)return;e.hidden=false;e.className='pill';e.textContent='...';
+  const r=await api('test',{name:n});
+  if(r.ms){e.textContent=r.ms+' ms';e.className='pill '+(r.ms<250?'ok':r.ms<600?'warn':'bad')}else{e.textContent='✕';e.className='pill bad'}
+}
+A.cfgcopy=async b=>{await api('copy',{name:b.dataset.n});loadCfgs()};
+A.cfgact=async b=>{const n=b.dataset.n;const r=await busy(b,()=>api('activate',{name:n}));if(r.ok)watchVpn('start',t('switching_to')+' '+n,r.mark);else toast(t('failed'))};
+A.cfgdel=async b=>{if(await confirmSheet(t('confirm_del'),t('del'))){await api('delete',{name:b.dataset.n});loadCfgs()}};
+
+/* vless parser for manual add */
+const yq=v=>JSON.stringify(String(v));
+function parseVless(link){
+  link=link.trim();if(!/^vless:\/\//i.test(link))throw 0;
+  const u=new URL(link),p=u.searchParams;if(!u.username||!u.hostname||!u.port)throw 0;
+  const nm=decodeURIComponent(u.hash.slice(1))||u.hostname,net=p.get('type')||'tcp',sec=p.get('security')||'none';
+  const L=['  - name: @@NAME@@','    type: vless','    server: '+yq(u.hostname),'    port: '+u.port,'    uuid: '+yq(decodeURIComponent(u.username)),'    udp: true','    network: '+net];
+  if(p.get('encryption')&&p.get('encryption')!=='none')L.push('    encryption: '+yq(p.get('encryption')));
+  if(p.get('flow'))L.push('    flow: '+yq(p.get('flow')));
+  if(sec==='tls'||sec==='reality'){L.push('    tls: true');const sni=p.get('sni')||p.get('host');if(sni)L.push('    servername: '+yq(sni));
+    if(p.get('fp'))L.push('    client-fingerprint: '+yq(p.get('fp')));
+    if(p.get('alpn'))L.push('    alpn: ['+p.get('alpn').split(',').map(yq).join(', ')+']');
+    if(p.get('allowInsecure')==='1')L.push('    skip-cert-verify: true');
+    if(sec==='reality'){L.push('    reality-opts:','      public-key: '+yq(p.get('pbk')||''));if(p.get('sid'))L.push('      short-id: '+yq(p.get('sid')))}
+  }else L.push('    tls: false');
+  if(net==='ws'){L.push('    ws-opts:','      path: '+yq(p.get('path')||'/'));if(p.get('host'))L.push('      headers:','        Host: '+yq(p.get('host')))}
+  else if(net==='grpc')L.push('    grpc-opts:','      grpc-service-name: '+yq(p.get('serviceName')||''));
+  return{nm,lines:L};
+}
+const safe=s=>(s.replace(/[^\w.\-]+/g,'-').replace(/^[^A-Za-z0-9]+/,'').replace(/-+$/,'')||'config').slice(0,60);
+A.addcfg=async b=>{
+  let p;try{p=parseVless($('#newLink').value)}catch(e){return toast(t('bad_link'))}
+  const nm=safe($('#newName').value||p.nm);p.lines[0]=p.lines[0].replace('@@NAME@@',nm);const act=b.dataset.a==='1';
+  const r=await busy(b,()=>api('add',{name:nm,proxy_name:nm,proxy:p.lines.join('\n'),activate:act}));
+  if(r.ok){if(act&&r.mark!=null)watchVpn('start',t('switching_to')+' '+nm,r.mark);else toast(t('saved'));$('#newLink').value='';$('#newName').value='';loadCfgs()}else toast(r.error==='exists'?t('exists'):t('failed'));
+};
+
+/* auto: failover, subscriptions, events */
+async function loadAuto(){
+  const r=await api('auto_get');const el=$('#autoBox');if(!r.ok||!el)return;const f=r.failover;
+  const evText=e=>t(e.key)+(e.arg?' '+e.arg:'');
+  const when=ts=>new Date(ts*1000).toLocaleString(lang==='ar'?'ar-EG-u-nu-latn':undefined,{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'});
+  el.innerHTML=`<div class="list"><div class="li"><div class="grow"><div class="t">${t('failover')}</div><div class="s" style="white-space:normal">${t('failover_s')}</div></div><button class="sw" role="switch" aria-checked="${!!f.enabled}" data-act="fo" aria-label="${t('failover')}"></button></div>
+    <div class="li"><div class="grow">${t('every')}</div><select id="foI" style="width:auto" aria-label="${t('every')}">${[1,2,5,10,15,30].map(n=>`<option value="${n}" ${n==f.interval?'selected':''}>${n} ${t('min')}</option>`).join('')}</select></div></div>
+  <div class="sec-h">${t('subs')}</div><div class="list">${(r.subs.length?r.subs.map(s=>`<div class="li"><div class="grow"><div class="t">${esc(s.name)}</div><div class="s">${s.count||0} ${t('sub_count')} · ${s.hours?t('hours'+s.hours)||s.hours+'h':t('manual')}</div></div><div class="acts"><button class="btn sm" data-act="subup" data-id="${s.id}">${t('sub_update')}</button><button class="btn sm dang" data-act="subdel" data-id="${s.id}">${t('del')}</button></div></div>`).join(''):`<div class="empty">${t('sub_none')}</div>`)}</div>
+  <div class="fr" style="margin:-4px 0 16px"><button class="btn plain" data-act="subnew">${ic('plus')}${t('sub_add')}</button></div>
+  <div class="sec-h">${t('events')}</div><div class="list">${r.events.length?r.events.slice(0,8).map(e=>`<div class="li"><div class="grow"><div class="t" style="white-space:normal;font-weight:500">${esc(evText(e))}</div></div><span class="mu xs num">${when(e.ts)}</span></div>`).join(''):`<div class="empty">${t('ev_none')}</div>`}</div>`;
+  $('#foI').onchange=()=>saveFo();
+  C.fo=f;
+}
+async function saveFo(on){const f=C.fo||{};if(on!==undefined)f.enabled=on;const r=await api('failover_set',{enabled:f.enabled,interval:+$('#foI').value,fails:2});if(r.ok)toast(t('saved'));loadAuto()}
+A.fo=b=>saveFo(b.getAttribute('aria-checked')!=='true');
+A.subnew=()=>sheet(`<h3>${t('sub_add')}</h3><label class="f">${t('sub_url')}</label><input type="text" id="suU" class="ltr" inputmode="url" spellcheck="false"><label class="f">${t('sub_name')}</label><input type="text" id="suN"><label class="f">${t('sub_hours')}</label><select id="suH"><option value="0">${t('manual')}</option><option value="6">${t('hours6')}</option><option value="12">${t('hours12')}</option><option value="24" selected>${t('hours24')}</option></select>
+  <div class="fr" style="margin-top:18px"><button class="btn plain" data-act="shclose">${t('cancel')}</button><button class="btn fill" id="suGo">${t('sub_add')}</button></div>`,el=>{
+  $('#suGo',el).onclick=async e=>{const r=await busy(e.currentTarget,()=>api('sub_add',{url:$('#suU',el).value,name:$('#suN',el).value,hours:+$('#suH',el).value}));
+    if(r.ok){closeSheet();toast(t('saved'));loadAuto();loadCfgs()}else toast(r.error==='url'?t('sub_bad'):r.error==='fetch'?t('sub_fetch'):r.error==='empty'?t('sub_empty'):t('failed'))}});
+A.shclose=closeSheet;
+A.subup=async b=>{const r=await busy(b,()=>api('sub_update',{id:+b.dataset.id}));toast(r.ok?t('done'):(r.error==='fetch'?t('sub_fetch'):t('failed')));loadAuto();loadCfgs()};
+A.subdel=async b=>{if(await confirmSheet(t('confirm_del'),t('del'))){await api('sub_del',{id:+b.dataset.id,remove_configs:true});loadAuto();loadCfgs()}};
+
+/* ---- Devices ---- */
+async function vDevices(el){
+  el.innerHTML=title('nav_devices')+`<div class="card"><h2>${t('this_month')}</h2><div class="rates" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="rate"><div class="l" style="color:${CD}">${ic('arrowd')}${t('download')}</div><div class="v" id="uD">-</div></div><div class="rate"><div class="l" style="color:${CU}">${ic('arrowu')}${t('upload')}</div><div class="v" id="uU">-</div></div></div>
+    <div id="uBars" style="margin-top:14px"></div></div>
+    <div class="sec-h">${t('dev_title')}</div><div class="list" id="devList"><div class="empty">${t('loading')}...</div></div>
+    <div class="sec-h">${t('net_limit')}</div><div class="card" id="netLim"></div>`;
+  loadDevs();loadUsage();show.t=setInterval(()=>{if(!$('#scrim'))loadDevs()},8000);
+}
+async function loadUsage(){
+  const r=await api('usage');if(!r.ok||!$('#uBars'))return;
+  let d=0,u=0;r.devices.forEach(x=>{d+=x.month.d;u+=x.month.u});
+  $('#uD').textContent=fmtBytes(d);$('#uU').textContent=fmtBytes(u);
+  const max=Math.max(1,...r.days.map(x=>x.d+x.u));
+  const any=r.days.some(x=>x.d+x.u>0);
+  $('#uBars').innerHTML=any?`<div style="display:flex;gap:4px;align-items:flex-end;height:64px" role="img" aria-label="${t('last14')}">${r.days.map(x=>`<div title="${x.day}: ${fmtBytes(x.d+x.u)}" style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><i style="display:block;border-radius:3px 3px 0 0;background:${CD};height:${Math.max(2,x.d/max*100)}%"></i><i style="display:block;background:${CU};height:${Math.max(0,x.u/max*100)}%"></i></div>`).join('')}</div><div class="xs mu3" style="margin-top:6px">${t('last14')}</div>`:`<div class="mu sm">${t('no_usage')}</div>`;
+}
+async function loadDevs(){
+  const r=await api('devices');if(!r.ok||tab!=='devices'||!$('#devList'))return;
+  C.devs=r.devices;C.all=r.all;C.devN=r.devices.filter(d=>!d.blocked).length;renderNav();
+  $('#devList').innerHTML=r.devices.map(d=>{const nm=d.name||d.mac;
+    return `<div class="li tap" role="button" tabindex="0" data-act="dev" data-m="${d.mac}"><div style="position:relative;width:38px;height:38px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font-weight:700;color:var(--accent);flex:none">${esc(nm[0].toUpperCase())}<span class="dot ${d.online?'on':''}" style="position:absolute;inset-inline-end:-1px;bottom:-1px;border:2px solid var(--card)"></span></div>
+    <div class="grow"><div class="t">${esc(nm)}</div><div class="s ltr">${esc(d.ip)}${d.band?' · '+d.band:''}${d.signal?' · '+d.signal+' dBm':''}</div></div>
+    ${d.blocked?`<span class="pill bad">${t('blocked')}</span>`:`${d.down||d.up?`<span class="pill ac num">↓${d.down||'∞'} ↑${d.up||'∞'}</span>`:''}<span class="mu xs num" style="text-align:end">↓ ${fmtBytes(d.today?.d)}<br>↑ ${fmtBytes(d.today?.u)}</span>`}${ic('chev','chev')}</div>`}).join('')||`<div class="empty">${t('no_dev')}</div>`;
+  const a=r.all||{};$('#netLim').innerHTML=`<div class="fr"><div><label class="f" style="margin-top:0">${t('dl_mbps')}</label><input type="number" id="nlD" min="0" step="0.1" value="${a.down||''}" inputmode="decimal"></div><div><label class="f" style="margin-top:0">${t('ul_mbps')}</label><input type="number" id="nlU" min="0" step="0.1" value="${a.up||''}" inputmode="decimal"></div><button class="btn fill" data-act="netlim" style="align-self:flex-end">${t('save')}</button></div><div class="xs mu3" style="margin-top:8px">${t('zero_free')}</div>`;
+}
+A.netlim=async b=>{const r=await busy(b,()=>api('limit',{target:'all',down:+$('#nlD').value||0,up:+$('#nlU').value||0}));toast(r.ok?t('saved'):t('failed'))};
+A.dev=b=>openDevice(b.dataset.m);
+function openDevice(mac){
+  const d=(C.devs||[]).find(x=>x.mac===mac);if(!d)return;const nm=d.name||d.mac;
+  const mon=(d.month?.d||0)+(d.month?.u||0),q=d.quota||0,pct=q?Math.min(100,mon/(q*1073741824)*100):0;
+  sheet(`<h3>${esc(nm)}</h3><div class="mu sm ltr" style="margin-bottom:14px">${esc(d.ip)} · ${esc(d.mac)}${d.band?' · '+d.band:''}${d.signal?' · '+d.signal+' dBm':''}</div>
+  ${d.blocked?`<div class="banner"><div><b>${t('blocked')}</b><div class="sm">${t('why_'+(d.reason||'manual'))}</div></div></div>`:''}
+  <div class="list"><div class="li"><div class="grow"><div class="t">${t('vpn_on')}</div></div><button class="sw" role="switch" aria-checked="${d.vpn}" id="dVpn" aria-label="${t('vpn_on')}"></button></div></div>
+  <div class="sec-h" style="margin-inline:0">${t('name')}</div><div class="fr"><input type="text" id="dName" value="${esc(d.alias||d.name||'')}" maxlength="40" aria-label="${t('name')}"><button class="btn" id="dRen">${t('save')}</button></div>
+  <div class="sec-h" style="margin-inline:0">${t('speed')}</div><div class="fr"><input type="number" id="dD" min="0" step="0.1" placeholder="${t('dl_mbps')}" value="${d.down||''}" inputmode="decimal" aria-label="${t('dl_mbps')}"><input type="number" id="dU" min="0" step="0.1" placeholder="${t('ul_mbps')}" value="${d.up||''}" inputmode="decimal" aria-label="${t('ul_mbps')}"><button class="btn" id="dLim">${t('save')}</button></div><div class="xs mu3" style="margin-top:6px">${t('zero_free')}</div>
+  <div class="sec-h" style="margin-inline:0">${t('quota')}</div><div class="fr"><input type="number" id="dQ" min="0" step="1" value="${q||''}" placeholder="0" inputmode="numeric" aria-label="${t('quota')}"><button class="btn" id="dQs">${t('save')}</button></div>
+  <div class="bar ${pct>=90?'hot':''}" style="margin-top:10px"><i style="width:${q?pct:0}%"></i></div><div class="xs mu3 num" style="margin-top:6px">${t('month')}: ${fmtBytes(mon)}${q?' / '+q+' GB':''}</div><div class="xs mu3" style="margin-top:2px">${t('quota_s')}</div>
+  <div class="sec-h" style="margin-inline:0">${t('static_ip')}</div><div class="fr"><input type="text" id="dIp" class="ltr" value="${esc(d.static||d.ip||'')}" inputmode="decimal" aria-label="${t('static_ip')}"><button class="btn" id="dIps">${t('set')}</button>${d.static?`<button class="btn plain" id="dIpr">${t('remove')}</button>`:''}</div>
+  <div class="fr" style="margin-top:22px"><button class="btn plain" id="dAct">${t('open_act')}</button><button class="btn plain" id="dWol">${t('wake')}</button><button class="btn ${d.blocked&&d.reason==='manual'||!d.blocked?(d.blocked?'fill':'dang'):'plain'}" id="dBlk" ${d.blocked&&d.reason!=='manual'?'disabled':''}>${d.blocked?t('unblock'):t('block')}</button></div>`,el=>{
+    const $$=s=>$(s,el);
+    $$('#dVpn').onclick=async e=>{const on=e.currentTarget.getAttribute('aria-checked')!=='true';e.currentTarget.setAttribute('aria-checked',on);const r=await api('vpn',{mac,on});d.vpn=on;if(r.mark!=null)watchVpn('start',t('applying'),r.mark)};
+    $$('#dRen').onclick=async e=>{const r=await busy(e.currentTarget,()=>api('rename',{mac,name:$$('#dName').value}));toast(r.ok?t('saved'):t('failed'));loadDevs()};
+    $$('#dLim').onclick=async e=>{const r=await busy(e.currentTarget,()=>api('limit',{target:mac,down:+$$('#dD').value||0,up:+$$('#dU').value||0}));toast(r.ok?t('saved'):t('failed'));loadDevs()};
+    $$('#dQs').onclick=async e=>{const r=await busy(e.currentTarget,()=>api('quota',{mac,gb:+$$('#dQ').value||0}));toast(r.ok?t('saved'):t('failed'));loadDevs()};
+    $$('#dIps').onclick=async e=>{const r=await busy(e.currentTarget,()=>api('static_set',{mac,ip:$$('#dIp').value.trim()}));toast(r.ok?t('saved'):t('failed'));loadDevs()};
+    if($$('#dIpr'))$$('#dIpr').onclick=async e=>{await api('static_del',{mac});toast(t('saved'));closeSheet();loadDevs()};
+    $$('#dAct').onclick=()=>{closeSheet();C.actMac=mac;C.actMode='now';go('live')};
+    $$('#dWol').onclick=async e=>{const r=await busy(e.currentTarget,()=>api('wol',{mac}));toast(r.ok?t('wake_ok'):t('failed'))};
+    $$('#dBlk').onclick=async e=>{
+      if(!d.blocked){closeSheet();if(!await confirmSheet(t('confirm_block'),t('block')))return}
+      await api('block',{mac,on:!d.blocked});closeSheet();loadDevs()};
+  });
+}
+
+/* ---- Activity ---- */
+const PORTS={80:'HTTP',443:'HTTPS',53:'DNS',853:'DoT',22:'SSH',123:'NTP',5228:'Google',3478:'STUN',993:'IMAP',587:'SMTP',8080:'HTTP',8443:'HTTPS',1935:'RTMP',5222:'XMPP',25:'SMTP'};
+const svc=p=>PORTS[p]||(p?':'+p:'');
+const ago=ts=>{const s=Math.max(0,Date.now()/1000-ts);return s<60?Math.round(s)+'s':s<3600?Math.round(s/60)+'m':Math.round(s/3600)+'h'};
+function viaPill(c){return c.via==='direct'?`<span class="pill">${t('via_direct')}</span>`:c.via==='outside'?`<span class="pill warn">${t('via_outside')}</span>`:`<span class="pill ac">${esc(c.chain||t('via_vpn'))}</span>`}
+async function vLive(el){
+  C.actMode=C.actMode||'now';C.actDays=C.actDays||1;
+  const dv=await api('devices');C.devs=dv.devices||C.devs||[];
+  el.innerHTML=title('nav_live')+`<p class="mu" style="margin:-8px 0 16px">${t('act_help')}</p>
+  <div class="card"><div class="rates" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="rate"><div class="l" style="color:${CD}">${ic('arrowd')}${t('download')}</div><div class="v" id="lDl">-</div></div><div class="rate"><div class="l" style="color:${CU}">${ic('arrowu')}${t('upload')}</div><div class="v" id="lUl">-</div></div></div><svg class="spark" id="lSpark" style="height:120px" role="img" aria-label="${t('live_t')}"></svg></div>
+  <div class="fr" style="margin-bottom:14px"><select id="aDev" aria-label="${t('device')}"><option value="">${t('all_dev')}</option>${(C.devs||[]).map(d=>`<option value="${d.mac}" ${C.actMac===d.mac?'selected':''}>${esc(d.name||d.mac)}</option>`).join('')}</select>
+    <div class="chips" style="flex:none"><button class="chip" data-act="actmode" data-m="now" aria-pressed="${C.actMode==='now'}">${t('now')}</button><button class="chip" data-act="actmode" data-m="hist" aria-pressed="${C.actMode==='hist'}">${t('history')}</button></div></div>
+  <div id="actBody"></div><div class="sec-h">${t('track')}</div><div class="card" id="trkCard"></div>`;
+  $('#aDev').onchange=e=>{C.actMac=e.target.value;loadAct()};
+  paintLiveGraph();loadAct();paintTrk();show.t=setInterval(()=>{if(C.actMode==='now')loadAct()},3000);
+}
+A.actmode=b=>{C.actMode=b.dataset.m;$$('[data-act=actmode]').forEach(x=>x.setAttribute('aria-pressed',x===b));clearInterval(show.t);loadAct();show.t=setInterval(()=>{if(C.actMode==='now')loadAct()},3000)};
+function paintLiveGraph(){const s=$('#lSpark');if(!s)return;spark(s,[C.hist.dl,C.hist.ul],[CD,CU],120);
+  const [dv,du]=fmtRate(C.rate?C.rate.dl:0),[uv,uu]=fmtRate(C.rate?C.rate.ul:0);$('#lDl').innerHTML=`<span class="num">${dv}</span><small>${du}</small>`;$('#lUl').innerHTML=`<span class="num">${uv}</span><small>${uu}</small>`}
+async function loadAct(){
+  if(!$('#actBody'))return;
+  if(C.actMode==='now'){
+    const r=await api('live');if(!r.ok||!$('#actBody'))return;
+    const list=r.conns.filter(c=>!C.actMac||c.mac===C.actMac);
+    $('#actBody').innerHTML=`<div class="sec-h" style="margin-top:0">${t('top_conn')} <span class="num">(${list.length})</span></div><div class="list">${list.map(c=>`<div class="li"><div class="grow"><div class="t ltr">${esc(c.host)}<span class="mu3" style="font-weight:400"> ${esc(svc(c.port))}</span></div><div class="s">${C.actMac?'':esc(c.dev||c.mac)+' · '}${viaPill(c)}</div></div>
+      <span class="mu xs num" style="text-align:end">↓ ${fmtBytes(c.down)}<br>↑ ${fmtBytes(c.up)}</span>${c.via==='vpn'&&/[a-z]/i.test(c.host)&&/\./.test(c.host)&&!/^[\d.:]+$/.test(c.host)?`<button class="btn sm plain" data-act="todirect" data-h="${esc(c.host)}">${t('to_direct')}</button>`:''}</div>`).join('')||`<div class="empty">${t('no_conn')}<div class="xs" style="margin-top:6px">${t('no_conn_hint')}</div></div>`}</div>`;
+  }else{
+    const r=await api('act_hist',{mac:C.actMac||undefined,days:C.actDays});if(!r.ok||!$('#actBody'))return;
+    $('#actBody').innerHTML=`${r.enabled?'':`<div class="banner"><div><b>${t('track_off')}</b></div></div>`}
+    <div class="chips" style="margin-bottom:10px"><button class="chip" data-act="actdays" data-d="1" aria-pressed="${C.actDays===1}">${t('today_l')}</button><button class="chip" data-act="actdays" data-d="7" aria-pressed="${C.actDays===7}">${t('days7')}</button></div>
+    <div class="sec-h" style="margin-top:0">${t('top_sites')}</div><div class="list">${r.top.map(x=>`<div class="li"><div class="grow"><div class="t ltr">${esc(x.host)}</div><div class="s">${x.dev?esc(x.dev)+' · ':''}<span class="num">${x.n}</span> ${t('requests')}</div></div><span class="mu xs num" style="text-align:end">↓ ${fmtBytes(x.d)}<br>↑ ${fmtBytes(x.u)}</span></div>`).join('')||`<div class="empty">${t('no_usage')}</div>`}</div>
+    <div class="sec-h">${t('recent_req')}</div><div class="list">${r.recent.map(x=>`<div class="li"><div class="grow"><div class="t ltr">${esc(x.host)}<span class="mu3" style="font-weight:400"> ${esc(svc(x.port))}</span></div><div class="s">${C.actMac?'':esc(x.dev)+' · '}${viaPill(x)}</div></div><span class="mu xs num" style="text-align:end">${ago(x.t)}<br>↓ ${fmtBytes(x.down)}</span></div>`).join('')||`<div class="empty">${t('no_usage')}</div>`}</div>`;
+  }
+}
+A.actdays=b=>{C.actDays=+b.dataset.d;loadAct()};
+async function paintTrk(){
+  const r=await api('act_hist',{days:1});const el=$('#trkCard');if(!r.ok||!el)return;
+  el.innerHTML=`<div class="li" style="padding:0 0 10px;min-height:0"><div class="grow"><div class="s" style="white-space:normal">${t('track_s')}</div></div><button class="sw" role="switch" aria-checked="${!!r.enabled}" id="trkSw" aria-label="${t('track')}"></button></div><button class="btn dang" data-act="trkclear">${t('track_clear')}</button>`;
+  $('#trkSw').onclick=async e=>{const on=e.currentTarget.getAttribute('aria-checked')!=='true';e.currentTarget.setAttribute('aria-checked',on);await api('track_set',{enabled:on});toast(t('saved'))};
+}
+A.trkclear=async b=>{if(await confirmSheet(t('track_clear')+'?',t('track_clear'))){await api('track_clear');toast(t('cleared'));loadAct()}};
+A.todirect=async b=>{const r=await busy(b,()=>api('bypass_add',{value:b.dataset.h}));if(r.ok&&r.mark!=null)watchVpn('start',t('applying'),r.mark);else toast(r.ok?t('saved'):t('failed'))};
+
+/* ---- Exceptions ---- */
+function vBypass(el){
+  el.innerHTML=title('nav_bypass')+`<p class="mu" style="margin:-8px 0 16px">${t('bypass_note')}</p><div class="card"><div class="fr"><input type="text" id="byV" class="ltr" placeholder="${t('bypass_ph')}" aria-label="${t('bypass_ph')}" autocapitalize="off" spellcheck="false"><button class="btn fill" data-act="byadd">${t('add_exc')}</button></div></div><div class="list" id="byList"></div>`;
+  $('#byV').onkeydown=e=>{if(e.key==='Enter')A.byadd($('[data-act=byadd]'))};loadBy();
+}
+async function loadBy(){const r=await api('bypass_list');if(!r.ok)return;C.byN=r.list.length;renderNav();const el=$('#byList');if(!el)return;
+  el.innerHTML=r.list.map(e=>`<div class="li"><span class="pill">${e.type==='ip'?'IP':'Domain'}</span><div class="grow"><div class="t ltr">${esc(e.value)}</div></div><button class="btn sm dang" data-act="bydel" data-v="${esc(e.value)}">${t('del')}</button></div>`).join('')||`<div class="empty">${t('none_yet')}</div>`}
+A.byadd=async b=>{const r=await busy(b,()=>api('bypass_add',{value:$('#byV').value}));if(r.ok){$('#byV').value='';if(r.mark!=null)watchVpn('start',t('applying'),r.mark);else toast(t('saved'));loadBy()}else toast(r.error==='value'?t('bad_value'):t('failed'))};
+A.bydel=async b=>{const r=await api('bypass_del',{value:b.dataset.v});if(r.mark!=null)watchVpn('start',t('applying'),r.mark);loadBy()};
+
+/* ---- Schedules ---- */
+const DAYS=[0,1,2,3,4,5,6];
+function schText(s){
+  const days=(s.days||[]).length===7?t('every_day'):[...s.days].sort().map(d=>t('d'+d)).join(', ');
+  const kind=t('k_'+s.kind);
+  const when=s.at?s.at:s.from+' - '+s.to;
+  return{title:kind+(s.dev||s.mac&&s.kind==='block'?' · '+(s.dev||s.mac):''),sub:when+' · '+days};
+}
+async function vSched(el){
+  el.innerHTML=title('nav_sched')+`<div id="schNote"></div><div class="list" id="schList"><div class="empty">${t('loading')}...</div></div><div class="fr" style="margin-top:-4px"><button class="btn fill" data-act="schnew">${ic('plus')}${t('sch_add')}</button></div>`;
+  const r=await api('sched_list');if(!r.ok||!$('#schList'))return;C.sch=r;
+  $('#schNote').innerHTML=!r.tz?`<div class="banner"><div><b>${t('router_time')}: <span class="num">${esc(r.now)}</span></b><div class="sm">${t('tz_hint')}</div></div></div>`:`<p class="mu sm" style="margin:-8px 0 14px">${t('router_time')}: <span class="num">${esc(r.now)}</span> · ${esc(r.tz)}</p>`;
+  $('#schList').innerHTML=r.schedules.map(s=>{const x=schText(s);return `<div class="li"><div class="grow"><div class="t">${esc(x.title)}</div><div class="s">${esc(x.sub)}</div></div><button class="sw" role="switch" aria-checked="${!!s.enabled}" data-act="schtog" data-id="${s.id}" aria-label="${esc(x.title)}"></button><button class="btn sm dang" data-act="schdel" data-id="${s.id}">${t('del')}</button></div>`}).join('')||`<div class="empty">${t('sch_none')}</div>`;
+}
+A.schtog=async b=>{await api('sched_toggle',{id:+b.dataset.id});vSched($('#main .view'))};
+A.schdel=async b=>{if(await confirmSheet(t('confirm_del'),t('del'))){await api('sched_del',{id:+b.dataset.id});vSched($('#main .view'))}};
+A.schnew=async()=>{
+  const dv=await api('devices');const devs=(dv.devices||[]).filter(d=>!d.blocked);
+  const days=new Set(DAYS);
+  sheet(`<h3>${t('sch_add')}</h3><label class="f">${t('sch_kind')}</label><select id="sK"><option value="wifi_off">${t('k_wifi_off')}</option><option value="block">${t('k_block')}</option><option value="vpn_restart">${t('k_vpn_restart')}</option><option value="reboot">${t('k_reboot')}</option></select>
+  <div id="sDev" hidden><label class="f">${t('device')}</label><select id="sM"><option value="">${t('pick_dev')}</option>${devs.map(d=>`<option value="${d.mac}">${esc(d.name||d.mac)} (${esc(d.ip)})</option>`).join('')}</select></div>
+  <div id="sWin"><div class="fr"><div><label class="f">${t('from')}</label><input type="time" id="sF" value="23:00"></div><div><label class="f">${t('to')}</label><input type="time" id="sT" value="06:00"></div></div></div>
+  <div id="sAt" hidden><label class="f">${t('at')}</label><input type="time" id="sA" value="04:00"></div>
+  <label class="f">${t('days')}</label><div class="chips" id="sD">${DAYS.map(d=>`<button class="chip" aria-pressed="true" data-d="${d}">${t('d'+d)}</button>`).join('')}</div>
+  <div class="fr" style="margin-top:20px"><button class="btn plain" data-act="shclose">${t('cancel')}</button><button class="btn fill" id="sGo">${t('save')}</button></div>`,el=>{
+    const k=$('#sK',el),upd=()=>{const v=k.value;$('#sDev',el).hidden=v!=='block';$('#sWin',el).hidden=!(v==='wifi_off'||v==='block');$('#sAt',el).hidden=!(v==='vpn_restart'||v==='reboot')};k.onchange=upd;upd();
+    $$('#sD button',el).forEach(b=>b.onclick=()=>{const d=+b.dataset.d;days.has(d)?days.delete(d):days.add(d);b.setAttribute('aria-pressed',days.has(d))});
+    $('#sGo',el).onclick=async e=>{const v=k.value;const body={kind:v,days:[...days],from:$('#sF',el).value,to:$('#sT',el).value,at:$('#sA',el).value,mac:$('#sM',el).value};
+      const r=await busy(e.currentTarget,()=>api('sched_add',body));if(r.ok){closeSheet();toast(t('saved'));vSched($('#main .view'))}else toast(t('sch_bad'))};
+  });
+};
+
+/* ---- WiFi ---- */
+async function vWifi(el){
+  el.innerHTML=title('nav_wifi')+`<div class="card" id="wfCard"><div class="mu">${t('loading')}...</div></div><div class="sec-h">${t('guest_t')}</div><div class="card" id="gsCard"></div>`;
+  const [r,g]=await Promise.all([api('wifi_get'),api('guest_get')]);if(!r.ok||!$('#wfCard'))return;
+  $('#wfCard').innerHTML=r.wifi.map((w,i)=>`<label class="f" ${i?'':'style="margin-top:0"'}>${t(i?'ssid5':'ssid24')}</label><div class="fr"><input type="text" class="ltr" id="ss${i}" value="${esc(w.ssid)}" maxlength="32" aria-label="${t(i?'ssid5':'ssid24')}"><button class="btn plain" data-act="qr" data-i="${i}" aria-label="${t('qr_t')}">QR</button></div>
+   <label class="f">${t(i?'pw5':'pw24')}</label><input type="text" class="ltr" id="pw${i}" autocomplete="off" placeholder="${t('keep_pw')}" aria-label="${t(i?'pw5':'pw24')}">
+   <label class="f" style="display:flex;gap:10px;align-items:center;color:var(--tx);margin-bottom:0"><input type="checkbox" id="op${i}" style="width:auto" ${w.open?'checked':''}>${t('open_net')}</label>`).join('<div style="height:10px"></div>')+
+   `<p class="mu sm">${t('wifi_note')}</p><button class="btn fill" data-act="wsave">${t('save_wifi')}</button>`;
+  paintGuest(g);
+}
+function paintGuest(g){
+  const el=$('#gsCard');if(!el)return;C.guest=g;
+  el.innerHTML=`<div class="li" style="padding:0 0 12px;min-height:0"><div class="grow"><div class="s" style="white-space:normal">${t('guest_s')}</div></div><button class="sw" role="switch" aria-checked="${!!g.enabled}" id="gsSw" aria-label="${t('guest_on')}"></button></div>
+   <div id="gsForm" ${g.enabled?'':'hidden'}><label class="f">${t('guest_name')}</label><input type="text" class="ltr" id="gsN" value="${esc(g.ssid||'Guest')}" maxlength="32"><label class="f">${t('guest_pass')}</label><input type="text" class="ltr" id="gsP" autocomplete="off" placeholder="${g.configured?t('keep_pw'):t('min8')}">
+   <div class="fr" style="margin-top:14px"><button class="btn fill" data-act="gsave">${t('save_wifi')}</button><button class="btn plain" data-act="qr" data-i="2">QR</button></div></div>`;
+  $('#gsSw').onclick=async e=>{const on=e.currentTarget.getAttribute('aria-checked')!=='true';
+    if(on){e.currentTarget.setAttribute('aria-checked','true');$('#gsForm').hidden=false;$('#gsP').focus()}
+    else{const r=await api('guest_set',{enabled:false});toast(r.ok?t('saved'):t('failed'));const g=await api('guest_get');paintGuest(g)}};
+}
+A.gsave=async b=>{const r=await busy(b,()=>api('guest_set',{enabled:true,ssid:$('#gsN').value,password:$('#gsP').value}));
+  toast(r.ok?t('saved'):(r.error==='ssid'?t('bad_ssid'):r.error==='password'?t('bad_pass'):t('failed')));if(r.ok){const g=await api('guest_get');paintGuest(g)}};
+A.wsave=async b=>{
+  const wifi=[0,1].map(i=>({ssid:$('#ss'+i).value,password:$('#pw'+i).value,open:$('#op'+i).checked}));
+  const r=await busy(b,()=>api('wifi_set',{wifi}));
+  toast(r.ok?t('saved'):(r.error==='ssid'?t('bad_ssid'):r.error==='password'?t('bad_pass'):t('failed')));
+  if(r.ok)[0,1].forEach(i=>$('#pw'+i).value='');
+};
+function loadScript(src){return new Promise((res,rej)=>{if(window.qrcode)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+A.qr=async b=>{
+  const r=await api('wifi_qr');if(!r.ok)return toast(t('failed'));
+  try{await loadScript('qr.js')}catch(e){return toast(t('failed'))}
+  const list=r.wifi;let idx=Math.min(+b.dataset.i,list.length-1);
+  const esq=s=>String(s).replace(/([\\;,:"])/g,'\\$1');
+  const draw=el=>{const w=list[idx];const q=qrcode(0,'M');q.addData(`WIFI:T:${w.open?'nopass':'WPA'};S:${esq(w.ssid)};${w.open?'':'P:'+esq(w.password)+';'};`);q.make();
+    $('#qrOut',el).innerHTML=`<div class="qrbox">${q.createSvgTag({scalable:true,margin:0})}</div><div style="text-align:center"><b class="ltr">${esc(w.ssid)}</b>${w.open?'':`<div class="mu sm">${t('pw_label')}: <span class="ltr" style="user-select:all">${esc(w.password)}</span></div>`}</div>`;
+    $$('#qrTabs button',el).forEach((x,i)=>x.setAttribute('aria-pressed',i===idx))};
+  sheet(`<h3>${t('qr_t')}</h3><div class="mu sm">${t('qr_h')}</div><div class="chips" id="qrTabs" style="margin-top:12px">${list.map((w,i)=>`<button class="chip" data-i="${i}" aria-pressed="false">${esc(w.label)}</button>`).join('')}</div><div id="qrOut"></div><div class="fr"><button class="btn fill" data-act="shclose">${t('close')}</button></div>`,el=>{
+    $$('#qrTabs button',el).forEach(x=>x.onclick=()=>{idx=+x.dataset.i;draw(el)});draw(el)});
+};
+
+/* ---- System ---- */
+async function vSystem(el){
+  el.innerHTML=title('nav_system')+`<div id="sysTop"></div>
+  <div class="sec-h">${t('perf_t')}</div><div class="card" id="perfCard"><div class="mu">${t('loading')}...</div></div>
+  <div class="sec-h">${t('ipc_t')}</div><div class="card" id="ipcCard"><button class="btn" data-act="ipcheck">${t('ipc_run')}</button><div id="ipcOut" style="margin-top:12px"></div></div>
+  <div class="sec-h">${t('led_t')}</div><div class="card" id="ledCard"><div class="mu">${t('loading')}...</div></div>
+  <div class="sec-h">${t('tz_t')}</div><div class="card"><div class="fr"><select id="tzS" aria-label="${t('tz_t')}">${['Africa/Cairo','Asia/Riyadh','Asia/Dubai','Asia/Kuwait','Europe/London','Europe/Berlin','America/New_York','UTC'].map(z=>`<option>${z}</option>`).join('')}</select><button class="btn fill" data-act="tzset">${t('tz_set')}</button></div></div>
+  <div class="sec-h">${t('addr_t')}</div><div class="card" id="addrCard"><div class="mu">${t('loading')}...</div></div>
+  <div class="sec-h">${t('pf_t')}</div><div id="pfBox"></div>
+  <div class="sec-h">${t('sec_t')}</div><div class="card"><div class="fr"><input type="password" id="pwO" placeholder="${t('pw_old')}" autocomplete="current-password" aria-label="${t('pw_old')}"><input type="password" id="pwN" placeholder="${t('pw_new')}" autocomplete="new-password" aria-label="${t('pw_new')}"><button class="btn fill" data-act="pwchg">${t('pw_change')}</button></div></div>
+  <div class="sec-h">${t('bk_t')}</div><div class="card"><p class="mu sm" style="margin-top:0">${t('bk_s')}</p><div class="fr"><button class="btn" data-act="bkget">${t('bk_get')}</button><button class="btn plain" data-act="bkrest">${t('bk_restore')}</button><input type="file" id="bkFile" accept=".gz,.tgz,application/gzip" hidden></div></div>
+  <div class="sec-h">${t('upd_t')}</div><div class="card" id="updCard"><div class="mu">${t('loading')}...</div></div>
+  <div class="card"><div class="fr"><button class="btn plain" data-act="geo">${t('up_geo')}</button></div><div class="xs mu3" style="margin-top:8px">${t('up_s')}</div></div>
+  <div class="sec-h">${t('about_t')}</div><div class="card" id="aboutCard"></div>
+  <div class="sec-h">${t('reboot_t')}</div><div class="card"><p class="mu sm" style="margin-top:0">${t('reboot_s')}</p><button class="btn dang" data-act="reboot">${t('reboot')}</button></div>
+  <div class="card" style="background:none;box-shadow:none;padding-inline:0"><button class="btn plain" data-act="logout">${t('logout')}</button></div>`;
+  api('sys_info').then(r=>{if(!r.ok||!$('#sysTop'))return;
+    $('#sysTop').innerHTML=(r.root_pw_empty?`<div class="banner"><div><b>${t('root_warn')}</b><div class="sm">${t('root_warn_s')}</div></div></div>`:'')+
+    `<div class="list">${[['model',r.model],['release',r.release],['kernel',r.kernel],['core',r.clash_ver],['clock',r.time+(r.tz?' · '+r.tz:'')],['lan_ip',r.lan_ip]].map(([k,v])=>`<div class="li"><div class="grow mu">${t(k)}</div><div class="ltr" style="text-align:end">${esc(v)}</div></div>`).join('')}</div>`;
+    if(r.tz&&$('#tzS'))$('#tzS').value=r.tz});
+  loadLeds();loadPf();loadAddr();loadPerf();loadUpd();paintAbout();
+}
+A.ipcheck=async b=>{const r=await busy(b,()=>api('ip_check'));if(!r.ok)return toast(t('failed'));
+  const row=(l,x)=>`<div class="li"><div class="grow mu">${l}</div><div class="ltr" style="text-align:end">${x?esc(x.ip)+' · '+esc(x.country):'-'}</div></div>`;
+  $('#ipcOut').innerHTML=`<div class="list">${row(t('ipc_direct'),r.direct)}${row(t('ipc_vpn'),r.vpn)}</div><p class="sm ${r.same?'':'mu'}" style="margin:10px 2px 0;${r.same?'color:var(--warn)':''}">${r.same?t('ipc_same'):t('ipc_ok')}</p>`};
+A.tzset=async b=>{const r=await busy(b,()=>api('tz_set',{zone:$('#tzS').value}));toast(r.ok?t('saved'):t('failed'))};
+A.pwchg=async b=>{const r=await busy(b,()=>api('pw_change',{old:$('#pwO').value,new:$('#pwN').value}));
+  if(r.ok){sid=r.sid;localStorage.ktsid=sid;$('#pwO').value=$('#pwN').value='';toast(t('pw_done'))}else toast(r.error==='short'?t('short_pw'):t('bad_pw'))};
+A.geo=async b=>{await busy(b,()=>api('update_geo'));toast(t('done'))};
+A.reboot=async()=>{if(await confirmSheet(t('confirm_reboot'),t('reboot'))){await api('reboot');toast(t('done'))}};
+A.logout=()=>showLogin();
+A.bkget=async b=>{await busy(b,async()=>{try{const r=await fetch('/cgi-bin/kt',{method:'POST',body:JSON.stringify({action:'backup',sid})});
+  if(!r.ok||/json/.test(r.headers.get('content-type')))return toast(t('failed'));const bl=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(bl);
+  a.download=(r.headers.get('content-disposition')||'').match(/filename="([^"]+)"/)?.[1]||'KT708-backup.tar.gz';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(e){toast(t('failed'))}})};
+A.bkrest=()=>$('#bkFile').click();
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='bkFile'||!e.target.files[0])return;const f=e.target.files[0];e.target.value='';
+  if(!await confirmSheet(t('bk_confirm'),t('bk_restore')))return;
+  const buf=new Uint8Array(await f.arrayBuffer());let bin='';for(let i=0;i<buf.length;i+=0x8000)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));
+  const r=await api('restore',{data:btoa(bin)});
+  if(r.ok){if(await confirmSheet(t('bk_ok'),t('reboot'),false))api('reboot')}else toast(r.error==='content'||r.error==='file'?t('bk_bad'):t('failed'));
+});
+
+/* LEDs */
+async function loadLeds(){
+  const r=await api('led_list');const el=$('#ledCard');if(!r.ok||!el)return;C.led=r;
+  const TR=['default-on','none','netdev','heartbeat','timer'];
+  el.innerHTML=`<p class="mu sm" style="margin-top:0">${t('led_s')}</p><div class="list">${r.leds.map((l,i)=>{const live=r.live.find(x=>x.sysfs===l.sysfs)||{};
+    return `<div class="li" style="flex-wrap:wrap;align-items:flex-start" data-led="${esc(l.id)}"><span class="dot ${live.on?'on':''}" style="margin-top:7px"></span><div class="grow" style="min-width:150px"><div class="t">${esc(l.name||l.sysfs)}</div><div class="s ltr">${esc(l.sysfs)}</div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select class="ledTr" style="width:auto" aria-label="${t('led_trigger')}">${TR.map(x=>`<option value="${x}" ${l.trigger===x?'selected':''}>${t('tr_'+x.replace('-','_'))}</option>`).join('')}</select>
+    <select class="ledDev" style="width:auto" ${l.trigger==='netdev'?'':'hidden'} aria-label="${t('led_dev')}">${r.devs.map(d=>`<option ${l.dev===d?'selected':''}>${d}</option>`).join('')}</select>
+    <button class="btn sm" data-act="ledsave" data-id="${esc(l.id)}">${t('save')}</button><button class="btn sm plain" data-act="ledblink" data-s="${esc(l.sysfs)}">${t('blink')}</button></div>
+    <div class="chips ledModes" style="width:100%;padding-inline-start:21px;margin-top:6px" ${l.trigger==='netdev'?'':'hidden'}>${['link','tx','rx'].map(m=>`<button class="chip" data-m="${m}" aria-pressed="${l.modes.includes(m)}">${t('m_'+m)}</button>`).join('')}</div></div>`}).join('')}</div>
+  <div class="list" style="margin-top:12px"><div class="li"><div class="grow"><div class="t">${t('night')}</div><div class="s" style="white-space:normal">${t('night_s')}</div></div><button class="sw" role="switch" aria-checked="${!!r.night.enabled}" id="ngSw" aria-label="${t('night')}"></button></div>
+  <div class="li"><div class="grow fr"><input type="time" id="ngF" value="${r.night.from}" aria-label="${t('from')}"><input type="time" id="ngT" value="${r.night.to}" aria-label="${t('to')}"></div><button class="btn sm" data-act="ngsave">${t('save')}</button></div></div>`;
+  $$('.li[data-led]',el).forEach(row=>{const tr=$('.ledTr',row);tr.onchange=()=>{const n=tr.value==='netdev';$('.ledDev',row).hidden=!n;$('.ledModes',row).hidden=!n};
+    $$('.ledModes .chip',row).forEach(c=>c.onclick=()=>c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true'))});
+  $('#ngSw').onclick=e=>e.currentTarget.setAttribute('aria-checked',e.currentTarget.getAttribute('aria-checked')!=='true');
+}
+A.ledsave=async b=>{const row=b.closest('[data-led]');const modes=$$('.ledModes .chip[aria-pressed=true]',row).map(c=>c.dataset.m);
+  const r=await busy(b,()=>api('led_set',{id:b.dataset.id,trigger:$('.ledTr',row).value,dev:$('.ledDev',row).value,modes}));toast(r.ok?t('saved'):t('failed'));setTimeout(loadLeds,1500)};
+A.ledblink=async b=>{await api('led_test',{sysfs:b.dataset.s});toast(t('done'))};
+A.ngsave=async b=>{const r=await busy(b,()=>api('led_night',{enabled:$('#ngSw').getAttribute('aria-checked')==='true',from:$('#ngF').value,to:$('#ngT').value}));toast(r.ok?t('saved'):t('failed'))};
+
+/* custom address */
+async function loadAddr(){
+  const r=await api('host_get');const el=$('#addrCard');if(!r.ok||!el)return;
+  el.innerHTML=`<div class="li" style="padding:0 0 10px;min-height:0"><div class="grow"><div class="s" style="white-space:normal">${t('addr_s')}</div></div><button class="sw" role="switch" aria-checked="${!!r.enabled}" id="adSw" aria-label="${t('addr_on')}"></button></div>
+  <div class="fr"><input type="text" class="ltr" id="adN" value="${esc(r.name)}" maxlength="60" autocapitalize="off" spellcheck="false" aria-label="${t('addr_name')}"><button class="btn fill" data-act="adsave">${t('save')}</button></div>
+  <div class="xs mu3" style="margin-top:8px">${t('addr_note')}</div>${r.enabled?`<div class="sm" style="margin-top:8px"><a class="ltr" href="http://${esc(r.name)}/kt/">http://${esc(r.name)}/kt/</a></div>`:''}`;
+  $('#adSw').onclick=async e=>{const on=e.currentTarget.getAttribute('aria-checked')!=='true';e.currentTarget.setAttribute('aria-checked',on);const x=await api('host_set',{enabled:on,name:$('#adN').value});toast(x.ok?t('saved'):t('addr_bad'));loadAddr()};
+}
+A.adsave=async b=>{const r=await busy(b,()=>api('host_set',{enabled:true,name:$('#adN').value}));toast(r.ok?t('saved'):t('addr_bad'));loadAddr()};
+
+/* port forwarding */
+async function loadPf(){
+  const r=await api('pf_list');const el=$('#pfBox');if(!r.ok||!el)return;
+  el.innerHTML=`<div class="list">${r.list.map(p=>`<div class="li"><div class="grow"><div class="t">${esc(p.name||'-')}</div><div class="s ltr">${p.proto.toUpperCase()} ${p.ext} → ${esc(p.ip)}:${p.port}</div></div><button class="btn sm dang" data-act="pfdel" data-id="${p.id}">${t('del')}</button></div>`).join('')||`<div class="empty">${t('pf_none')}</div>`}</div>
+  <div class="card"><div class="fr"><input type="text" id="pfN" placeholder="${t('pf_name')}" aria-label="${t('pf_name')}"><select id="pfP" aria-label="${t('pf_proto')}"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="tcp udp">TCP+UDP</option></select></div>
+  <div class="fr" style="margin-top:10px"><input type="number" id="pfE" placeholder="${t('pf_ext')}" inputmode="numeric" aria-label="${t('pf_ext')}"><input type="text" id="pfI" class="ltr" placeholder="${t('pf_ip')}" inputmode="decimal" aria-label="${t('pf_ip')}"><input type="number" id="pfO" placeholder="${t('pf_port')}" inputmode="numeric" aria-label="${t('pf_port')}"><button class="btn fill" data-act="pfadd">${t('pf_add')}</button></div></div>`;
+}
+A.pfadd=async b=>{const r=await busy(b,()=>api('pf_add',{name:$('#pfN').value,proto:$('#pfP').value,ext:$('#pfE').value,ip:$('#pfI').value.trim(),port:$('#pfO').value}));if(r.ok){toast(t('saved'));loadPf()}else toast(t('pf_bad'))};
+A.pfdel=async b=>{await api('pf_del',{id:+b.dataset.id});loadPf()};
+
+/* performance */
+async function loadPerf(){
+  const r=await api('perf_get');const el=$('#perfCard');if(!r.ok||!el)return;
+  const wanBad=r.wan_up&&r.wan_speed&&r.wan_speed<1000;const wifiBad=(r.country||'')!=='EG'||r.htmode24!=='HT20';
+  el.innerHTML=`<div class="list"><div class="li"><div class="grow"><div class="t">${t('perf_wan')}</div><div class="s" style="white-space:normal">${wanBad?t('perf_wan_bad'):t('perf_wan_ok')}</div></div><span class="pill ${wanBad?'warn':'ok'} num">${r.wan_speed>0?r.wan_speed+' Mbps':'-'}</span></div>
+    <div class="li"><div class="grow"><div class="t">${t('perf_wifi')}</div><div class="s" style="white-space:normal">${wifiBad?t('perf_wifi_bad'):t('perf_wifi_ok')}</div></div><span class="pill ${wifiBad?'warn':'ok'} num">${esc(r.country||'-')} · ${esc(r.htmode24)}</span></div></div>
+    ${wifiBad?`<div class="fr" style="margin-top:14px"><button class="btn fill" data-act="perfapply">${t('perf_apply')}</button></div>`:''}`;
+}
+A.perfapply=async b=>{if(!await confirmSheet(t('perf_confirm'),t('save'),false))return;const r=await busy(b,()=>api('perf_apply'));toast(r.ok?t('saved'):t('failed'));setTimeout(loadPerf,6000)};
+
+/* about + footer details */
+function paintAbout(){
+  const el=$('#aboutCard');if(!el)return;
+  el.innerHTML=`<div style="display:flex;gap:14px;align-items:center"><img src="icon.svg" width="60" height="60" alt="" style="border-radius:15px"><div><div style="font-size:20px;font-weight:700;letter-spacing:-.02em">Orbit</div><div class="mu sm num" id="abVer">${t('about_ver')} ${esc((C.st&&C.st.version)||'')}</div></div></div>
+  <div class="list" style="margin-top:14px"><div class="li"><div class="grow mu">${t('about_by')}</div><div style="text-align:end"><b>Omar Gabr</b> <span class="mu">(UnlimitedEra)</span></div></div>
+  <div class="li tap" role="link" tabindex="0" data-act="ext" data-u="https://github.com/unlimitedera"><div class="grow">${t('about_gh')}</div><span class="mu ltr">github.com/unlimitedera</span>${ic('chev','chev')}</div></div>
+  <p class="mu xs" style="margin:12px 2px 0">\u00a9 2026 Omar Gabr (UnlimitedEra). ${t('rights')} ${t('about_lic')}</p>`;
+}
+A.ext=b=>window.open(b.dataset.u,'_blank','noopener,noreferrer');
+
+/* updater */
+async function loadUpd(){
+  const r=await api('update_info');const el=$('#updCard');if(!r.ok||!el)return;
+  const ago=ts=>ts?new Date(ts*1000).toLocaleString(lang==='ar'?'ar-EG-u-nu-latn':undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+  if(!r.configured){
+    el.innerHTML=`<p class="mu sm" style="margin-top:0">${t('upd_help')}</p><div class="fr"><a class="btn plain" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">${t('upd_make')}</a></div>
+    <label class="f">${t('upd_token')}</label><div class="fr"><input type="password" id="updTok" class="ltr" autocomplete="off" spellcheck="false" placeholder="github_pat_..." aria-label="${t('upd_token')}"><button class="btn fill" data-act="updconnect">${t('upd_connect')}</button></div>
+    <div class="xs mu3" style="margin-top:8px">${t('about_ver')} <span class="num">${esc(r.installed)}</span></div>`;return}
+  el.innerHTML=`<div class="list"><div class="li"><div class="grow mu">${t('upd_installed')}</div><b class="num">${esc(r.installed)}</b></div>${r.latest?`<div class="li"><div class="grow mu">${t('upd_latest')}</div><b class="num">${esc(r.latest)}</b><span class="pill ${r.newer?'warn':'ok'}">${r.newer?t('upd_new'):t('upd_ok')}</span></div>`:''}</div>
+  ${r.notes&&r.newer?`<div class="upd-notes ltr">${esc(r.notes)}</div>`:''}
+  <div class="fr" style="margin-top:14px"><button class="btn plain" data-act="updcheck">${t('upd_check')}</button>${r.newer?`<button class="btn fill" data-act="updinstall" data-v="${esc(r.latest)}">${t('upd_install')}</button>`:''}${r.has_prev?`<button class="btn plain" data-act="updrb">${t('upd_rollback')}</button>`:''}<button class="btn dang" data-act="upddisc">${t('upd_disc')}</button></div>
+  <div class="xs mu3" style="margin-top:8px">${r.checked?t('upd_checked')+' '+ago(r.checked)+' · ':''}<span class="ltr">${esc(r.repo)}</span></div>`;
+}
+const updErr=e=>t('upd_e_'+e)!=='upd_e_'+e?t('upd_e_'+e):t('failed');
+A.updconnect=async b=>{const r=await busy(b,()=>api('update_token',{token:$('#updTok').value}));
+  if(r.ok){toast(t('upd_connected'));if(r.broad)setTimeout(()=>toast(t('upd_broad')),2800);loadUpd()}else toast(updErr(r.error))};
+A.updcheck=async b=>{const r=await busy(b,()=>api('update_check'));if(!r.ok)toast(updErr(r.error));else toast(r.newer?t('upd_new')+': '+r.latest:t('upd_ok'));loadUpd();poll()};
+A.updinstall=async b=>{if(!await confirmSheet(t('upd_confirm')+' '+b.dataset.v+'?',t('upd_install'),false))return;
+  const r=await busy(b,()=>api('update_install'));if(r.ok){toast(t('upd_done')+' '+r.version+'. '+t('upd_reload'));setTimeout(()=>location.reload(),2200)}else toast(updErr(r.error))};
+A.updrb=async b=>{if(!await confirmSheet(t('upd_rb_confirm'),t('upd_rollback')))return;
+  const r=await busy(b,()=>api('update_rollback'));if(r.ok){toast(t('upd_done')+' '+r.version+'. '+t('upd_reload'));setTimeout(()=>location.reload(),2200)}else toast(t('failed'))};
+A.upddisc=async b=>{await api('update_token',{clear:true});loadUpd()};
+
+/* ============ speed test ============ */
+const ST={host:'https://speed.cloudflare.com',busy:false,ctl:null,xhrs:[]};
+const sleep=ms=>new Promise(o=>setTimeout(o,ms));
+const rnd=()=>Math.random().toString(36).slice(2);
+function stScale(v){for(const m of[10,25,50,100,250,500,1000,2500])if(v<=m*0.92)return m;return 5000}
+async function stPing(n,sig){
+  const xs=[];
+  for(let i=0;i<n&&!sig.aborted;i++){const u=`${ST.host}/__down?bytes=0&r=${rnd()}`;const t0=performance.now();
+    try{await fetch(u,{cache:'no-store',signal:sig});const e=performance.getEntriesByName(u).pop();xs.push(e&&e.responseStart&&e.requestStart?e.responseStart-e.requestStart:performance.now()-t0)}catch(e){if(sig.aborted)break}
+    performance.clearResourceTimings&&performance.clearResourceTimings();}
+  if(xs.length<3)throw new Error('ping');
+  let j=0;for(let i=1;i<xs.length;i++)j+=Math.abs(xs[i]-xs[i-1]);
+  const s=[...xs].sort((a,b)=>a-b);return{ping:s[Math.floor(s.length/2)],jitter:j/(xs.length-1)};
+}
+async function stDown(secs,onRate,sig){
+  const par=4,size=25e6;let bytes=0,warmB=null,warmT=null;const t0=performance.now();let last=t0,lastB=0;
+  const workers=[...Array(par)].map(async()=>{
+    while(performance.now()-t0<secs*1000&&!sig.aborted){
+      try{const r=await fetch(`${ST.host}/__down?bytes=${size}&r=${rnd()}`,{cache:'no-store',signal:sig});const rd=r.body.getReader();
+        for(;;){const{done,value}=await rd.read();if(done)break;bytes+=value.length;const n=performance.now();
+          if(warmB===null&&n-t0>1200){warmB=bytes;warmT=n}
+          if(n-t0>=secs*1000){try{rd.cancel()}catch(e){}break}}
+      }catch(e){if(sig.aborted)break;await sleep(250)}
+    }});
+  const tm=setInterval(()=>{const n=performance.now();const dt=(n-last)/1000;if(dt<=0)return;onRate((bytes-lastB)*8/1e6/dt);last=n;lastB=bytes},250);
+  await Promise.all(workers);clearInterval(tm);
+  const end=performance.now();
+  if(warmB===null||end-warmT<500)return bytes*8/1e6/Math.max(.5,(end-t0)/1000);
+  return(bytes-warmB)*8/1e6/((end-warmT)/1000);
+}
+function stUp(secs,onRate,sig){
+  return new Promise(resolve=>{
+    const par=3;const chunk=new Uint8Array(65536);const parts=[];for(let i=0;i<32;i++){crypto.getRandomValues(chunk);parts.push(chunk.slice())}
+    const blob=new Blob(parts);let done=0;const cur=Array(par).fill(0);const t0=performance.now();let last=t0,lastB=0,warmB=null,warmT=null;
+    const total=()=>done+cur.reduce((a,b)=>a+b,0);
+    const spawn=i=>{if(performance.now()-t0>=secs*1000||sig.aborted)return;
+      const x=new XMLHttpRequest();ST.xhrs.push(x);x.open('POST',`${ST.host}/__up?r=${rnd()}`);
+      x.upload.onprogress=e=>{cur[i]=e.loaded};x.onload=()=>{done+=blob.size;cur[i]=0;spawn(i)};x.onerror=()=>{cur[i]=0;setTimeout(()=>spawn(i),300)};x.send(blob)};
+    for(let i=0;i<par;i++)spawn(i);
+    const tm=setInterval(()=>{const n=performance.now(),b=total(),dt=(n-last)/1000;
+      if(dt>0)onRate((b-lastB)*8/1e6/dt);last=n;lastB=b;
+      if(warmB===null&&n-t0>1500){warmB=b;warmT=n}
+      if(n-t0>=secs*1000||sig.aborted){clearInterval(tm);ST.xhrs.forEach(x=>{try{x.abort()}catch(e){}});ST.xhrs=[];
+        const end=performance.now(),fb=total();
+        resolve(warmB===null||end-warmT<500?fb*8/1e6/Math.max(.5,(end-t0)/1000):(fb-warmB)*8/1e6/((end-warmT)/1000))}},250);
+  });
+}
+A.speed=()=>{
+  const mode0=localStorage.kt_stmode||'quick';
+  const hist=()=>{try{return JSON.parse(localStorage.kt_speed||'[]')}catch(e){return[]}};
+  const el=sheet(`<h3>${t('st_t')}</h3><div class="mu sm" id="stConn">${C.st&&C.st.running?esc(t('st_via'))+' <b>'+esc(C.st.proxy||C.st.config)+'</b>':t('st_direct')}</div>
+  <div class="gauge" id="stG"><svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="stGr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--ok)"/></linearGradient><filter id="stBl"><feGaussianBlur stdDeviation="6"/></filter></defs>
+    <ellipse cx="120" cy="120" rx="116" ry="42" transform="rotate(-24 120 120)" fill="none" stroke="currentColor" style="color:var(--line)" stroke-width="1.5"/>
+    <circle class="trk" cx="120" cy="120" r="98" fill="none" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="75 25" transform="rotate(135 120 120)"/>
+    <circle class="halo" cx="120" cy="120" r="98" fill="none" stroke="url(#stGr)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" id="stHalo" transform="rotate(135 120 120)" filter="url(#stBl)"/>
+    <circle class="prg" id="stPrg" cx="120" cy="120" r="98" fill="none" stroke="url(#stGr)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 120 120)"/>
+    <g transform="rotate(-24 120 120)" class="sat"><circle r="6" fill="var(--ok)"><animateMotion dur="3.2s" repeatCount="indefinite" path="M4 120 a116 42 0 1 0 232 0 a116 42 0 1 0 -232 0"/></circle></g></svg>
+    <div class="gv"><div class="gn" id="stNum">0</div><div class="gu" id="stUnit">${t('st_unit')}</div><div class="gp" id="stPh"></div></div></div>
+  <div class="tiles"><div id="tPing"><div class="l">${t('st_ping')}</div><div class="v num">-<small>ms</small></div></div><div id="tJit"><div class="l">${t('st_jit')}</div><div class="v num">-<small>ms</small></div></div>
+    <div id="tDown"><div class="l" style="color:${CD}">${t('st_down')}</div><div class="v num">-<small>Mbps</small></div></div><div id="tUp"><div class="l" style="color:${CU}">${t('st_up')}</div><div class="v num">-<small>Mbps</small></div></div></div>
+  <svg class="spark" id="stSp" style="height:56px;margin-top:0"></svg>
+  <div class="chips" style="margin:10px 0 4px" id="stMode"><button class="chip" data-m="quick" aria-pressed="${mode0==='quick'}">${t('st_quick')}</button><button class="chip" data-m="full" aria-pressed="${mode0==='full'}">${t('st_full')}</button></div>
+  <div class="xs mu3" id="stData"></div>
+  <div class="fr" style="margin-top:14px"><button class="btn fill" id="stGo" style="flex:1">${t('st_start')}</button><button class="btn plain" data-act="shclose">${t('close')}</button></div>
+  <div id="stHist"></div>`);
+  let mode=mode0;
+  const dataNote=()=>{$('#stData',el).textContent=t('st_data')+' '+(mode==='quick'?'40-120':'80-250')+' MB'};dataNote();
+  const paintHist=()=>{const hs=hist();$('#stHist',el).innerHTML=hs.length?`<div class="sec-h" style="margin-inline:0">${t('st_hist')}</div><div class="list">${hs.slice(0,5).map(x=>`<div class="li"><div class="grow"><div class="t num">↓ ${x.down.toFixed(1)} · ↑ ${x.up.toFixed(1)} Mbps</div><div class="s">${esc(x.conn)} · ${new Date(x.ts).toLocaleString(lang==='ar'?'ar-EG-u-nu-latn':undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${Math.round(x.ping)} ms</div></div></div>`).join('')}</div>`:''};paintHist();
+  $$('#stMode .chip',el).forEach(c=>c.onclick=()=>{if(ST.busy)return;mode=c.dataset.m;localStorage.kt_stmode=mode;$$('#stMode .chip',el).forEach(x=>x.setAttribute('aria-pressed',x===c));dataNote()});
+  const G=$('#stG',el),prg=$('#stPrg',el),halo=$('#stHalo',el),num=$('#stNum',el);
+  let shown=0,target=0,scale=10,raf=0;
+  const loop=()=>{shown+=(target-shown)*.18;if(Math.abs(target-shown)<.02)shown=target;
+    num.textContent=shown>=100?Math.round(shown):shown.toFixed(1);
+    const pct=Math.min(1,shown/scale)*75;prg.setAttribute('stroke-dasharray',pct+' 100');halo.setAttribute('stroke-dasharray',pct+' 100');
+    raf=requestAnimationFrame(loop)};
+  raf=requestAnimationFrame(loop);
+  const series=[];const sp=()=>spark($('#stSp',el),[series.length>1?series:[0,0]],[CD],56);sp();
+  const setTile=(id,val,unit)=>{const e=$('#'+id+' .v',el);e.innerHTML=`${val}<small>${unit}</small>`};
+  const mark=id=>['tPing','tJit','tDown','tUp'].forEach(x=>$('#'+x,el).classList.toggle('on',x===id));
+  const end=()=>{ST.busy=false;G.classList.remove('run');cancelAnimationFrame(raf)};
+  const origClose=closeSheet;
+  $('#stGo',el).onclick=async e=>{
+    if(ST.busy){ST.ctl&&ST.ctl.abort();return}
+    ST.busy=true;ST.ctl=new AbortController();const sig=ST.ctl.signal;const secs=mode==='quick'?[6,5]:[10,8];
+    G.classList.add('run');e.currentTarget.textContent=t('st_stop');e.currentTarget.className='btn dang';series.length=0;target=0;shown=0;scale=10;
+    ['tDown','tUp','tPing','tJit'].forEach(id=>setTile(id,'-',id==='tPing'||id==='tJit'?'ms':'Mbps'));
+    const res={};
+    try{
+      $('#stPh',el).textContent=t('st_ph_ping');mark('tPing');$('#stUnit',el).textContent='ms';
+      const p=await stPing(12,sig);res.ping=p.ping;res.jitter=p.jitter;target=0;
+      setTile('tPing',Math.round(p.ping),'ms');setTile('tJit',p.jitter.toFixed(1),'ms');
+      $('#stUnit',el).textContent=t('st_unit');
+      $('#stPh',el).textContent=t('st_ph_down');mark('tDown');series.length=0;
+      res.down=await stDown(secs[0],r=>{target=r;scale=stScale(Math.max(r,target));series.push(r);if(series.length>60)series.shift();sp()},sig);
+      target=res.down;shown=res.down;setTile('tDown',res.down.toFixed(1),'Mbps');await sleep(500);
+      $('#stPh',el).textContent=t('st_ph_up');mark('tUp');series.length=0;target=0;
+      res.up=await stUp(secs[1],r=>{target=r;scale=stScale(Math.max(r,target));series.push(r);if(series.length>60)series.shift();sp()},sig);
+      target=res.up;shown=res.up;setTile('tUp',res.up.toFixed(1),'Mbps');
+      $('#stPh',el).textContent=t('st_done');mark('');
+      const hs=hist();hs.unshift({ts:Date.now(),down:res.down,up:res.up,ping:res.ping,conn:C.st&&C.st.running?(C.st.proxy||C.st.config):t('direct')});localStorage.kt_speed=JSON.stringify(hs.slice(0,10));paintHist();
+    }catch(err){
+      $('#stPh',el).textContent=sig.aborted?t('st_cancel'):t('st_fail');mark('');target=0;
+    }
+    ST.xhrs.forEach(x=>{try{x.abort()}catch(e){}});ST.xhrs=[];
+    ST.busy=false;G.classList.remove('run');const b=$('#stGo',el);if(b){b.textContent=t('st_again');b.className='btn fill'}
+  };
+  const mo=new MutationObserver(()=>{if(!el.isConnected){ST.ctl&&ST.ctl.abort();cancelAnimationFrame(raf);mo.disconnect()}});mo.observe(document.body,{childList:true});
+};
+
+/* ============ boot ============ */
+async function boot(){
+  $('#login').hidden=true;$('#app').hidden=false;C.prev=null;
+  applyLang();poll();clearInterval(poll.t);poll.t=setInterval(poll,3000);
+  api('bypass_list').then(r=>{if(r.ok){C.byN=r.list.length;renderNav()}});
+}
+applyLang();
+if(sid)api('status').then(r=>{if(r.ok)boot();else showLogin()});else showLogin();
+</script>
+</body>
+</html>

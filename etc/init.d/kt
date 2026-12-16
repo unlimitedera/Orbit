@@ -1,0 +1,7 @@
+#!/bin/sh /etc/rc.common
+# Orbit. Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved.
+# KT layer: re-apply device blocks and speed limits at boot.
+START=99
+start() {
+	/www/cgi-bin/kt apply
+}

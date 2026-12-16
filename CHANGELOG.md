@@ -1,0 +1,14 @@
+# Orbit changelog
+
+## 2.1.0
+- Added a speed test with a live gauge. It tests from the device you are using, so you see what that device really gets.
+- Added a Performance card in System. It shows the speed of the internet port and fixes the WiFi region and 2.4 GHz width in one tap.
+- Added an About section and a footer with the author's details.
+- Added updates from GitHub. The router checks for new versions and installs them when you tap the button. It keeps the old version so you can go back.
+
+## 2.0.0
+- New name, Orbit, with a new icon and the address orbit.home.
+- A progress screen when the VPN switches server.
+- Data history per connection that survives VPN restarts.
+- Activity page with live connections and history for each device.
+- Easier phone layout with a bottom bar.
