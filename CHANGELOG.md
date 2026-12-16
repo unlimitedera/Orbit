@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.1.3
+- Speed test: no stray dot on the gauge before the test starts, and the data estimate reads correctly in Arabic.
+
 ## 2.1.2
 - The About section now shows the installed version.
 
