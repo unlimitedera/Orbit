@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.11.0
+- New Remote access card in System. Open the panel from anywhere through your own free ZeroTier network. Paste your network ID, and the router installs ZeroTier and joins it. Step by step instructions are on the card.
+
 ## 2.10.0
 - Parental controls per device. Open a device and tap Set up rules.
 - Block whole kinds of sites with one tap: social media, messaging, video and streaming, games, gambling, dating and AI chat. Or add any site by name.

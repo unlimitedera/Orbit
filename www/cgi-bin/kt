@@ -1267,6 +1267,45 @@ function pcState(st, mac)
     limit = tonumber(r.limit) or 0, used = u.min[mac] or 0, hit = u.hit[mac] and true or false, active = (eff and #eff > 0) and true or false, all = cats }
 end
 
+-- ---------- remote access (ZeroTier, each user brings their own network) ----------
+RZ_ST = "/tmp/kt_rz.json"
+function rzInstalled() return exists("/etc/init.d/zerotier") and exists("/usr/bin/zerotier-one") end
+function rzStatus(state, extra) local t = extra or {}; t.state, t.ts = state, os.time(); writefile(RZ_ST, json.stringify(t)) end
+function rzApply(id)
+  sh("uci set zerotier.global.enabled=1; uci -q delete zerotier.earth; uci set zerotier.main=network; uci set zerotier.main.id=" .. q(id) ..
+     "; uci set zerotier.main.enabled=1; uci set zerotier.main.allow_managed=1; uci set zerotier.main.allow_global=0; uci set zerotier.main.allow_default=0; uci set zerotier.main.allow_dns=0; uci set zerotier.main.fw_allow_input=1; uci set zerotier.main.fw_allow_forward=0; uci commit zerotier")
+  sh("/etc/init.d/zerotier enable; /etc/init.d/zerotier restart")
+end
+function rzSetup(id)
+  rzStatus("installing")
+  if not rzInstalled() then
+    sh("opkg update; opkg install zerotier")
+    os.execute("rm -rf /tmp/opkg-lists")
+    if not rzInstalled() then rzStatus("error", { err = "install" }); return false end
+  end
+  rzStatus("joining")
+  rzApply(id)
+  rzStatus("done")
+  return true
+end
+function rzGet()
+  local out = { installed = rzInstalled(), running = trim(sh("pidof zerotier-one")) ~= "" }
+  local busy = json.parse(readfile(RZ_ST) or "") or {}
+  out.busy = (busy.state == "installing" or busy.state == "joining") and (os.time() - (busy.ts or 0)) < 300
+  out.state, out.err = busy.state, busy.err
+  if out.installed and out.running then
+    out.node = trim(sh("zerotier-cli info 2>/dev/null")):match("^200 info (%x+)")
+    for line in sh("zerotier-cli listnetworks 2>/dev/null"):gmatch("[^\n]+") do
+      local id, st, ips = line:match("^200 listnetworks (%x+) .-%x%x:%x%x:%x%x:%x%x:%x%x:%x%x (%u[%u_]*) %S+ %S+ (%S+)$")
+      if id then
+        local ip
+        for a in ips:gmatch("%d+%.%d+%.%d+%.%d+") do ip = ip or a end
+        out.net = { id = id, status = st, ip = ip }
+      end
+    end
+  end
+  return out
+end
 -- ---------- updater (public GitHub repo, no token needed) ----------
 local function installedVersion() return trim(readfile("/www/kt/VERSION") or "0.0.0") end
 local function verNum(v)
@@ -1487,6 +1526,7 @@ if arg and arg[1] == "apply" then refresh(true); os.exit(0) end
 if arg and arg[1] == "adupdate" then adUpdate(); os.exit(0) end
 if arg and arg[1] == "famupdate" then famUpdate(); os.exit(0) end
 if arg and arg[1] == "pcapply" then pcApply(true); os.exit(0) end
+if arg and arg[1] == "rzsetup" then rzSetup(arg[2] or ""); os.exit(0) end
 if arg and arg[1] == "adstart" then adStart(); os.exit(0) end
 if arg and arg[1] == "tick" then tick(); os.exit(0) end
 
@@ -2021,6 +2061,20 @@ elseif act == "pc_reset_time" then
   local u = pcUseLoad(); u.min[mac] = 0; u.hit[mac] = nil
   writefile(PC_USE, json.stringify(u))
   bg("/www/cgi-bin/kt apply")
+  reply({ ok = true })
+
+elseif act == "remote_get" then
+  reply({ ok = true, r = rzGet(), lan = lanIp() })
+
+elseif act == "remote_set" then
+  if not req.on then
+    sh("uci -q delete zerotier.main; uci set zerotier.global.enabled=0; uci commit zerotier; /etc/init.d/zerotier stop; /etc/init.d/zerotier disable")
+    reply({ ok = true })
+  end
+  local id = trim(req.id):lower()
+  if not id:match("^%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x$") then reply({ ok = false, error = "id" }) end
+  bg("/www/cgi-bin/kt rzsetup " .. id)
+  rzStatus("installing")
   reply({ ok = true })
 
 elseif act == "family_set" then
