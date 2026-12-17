@@ -3,7 +3,7 @@
 A small app that opens your Orbit panel like an app, at home and away.
 
 ## Install
-1. Download `Orbit.apk` from this folder on your phone.
+1. [Download Orbit.apk](https://github.com/unlimitedera/Orbit/raw/main/android/Orbit.apk) on your phone.
 2. Open it and allow installs from your browser or files app when Android asks.
 3. Open Orbit. The setup screen has the steps.
 
