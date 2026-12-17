@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.5.0
+- Better home screen install: new app icon files and steps for Android and iPhone in System.
+- Help for when orbit.home does not open on a phone, with a copyable link.
+
 ## 2.4.0
 - New Data tab. It shows how much you used today and on every earlier day, with a chart you can tap and a full list.
 - Usage cycles: pick the day your month starts and an optional monthly limit, see how much is left and where you are heading, and start a new cycle yourself at any time. Past cycles stay listed.
