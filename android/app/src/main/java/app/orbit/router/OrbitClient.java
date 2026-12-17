@@ -30,6 +30,10 @@ class OrbitClient extends WebViewClient {
         if (r.isForMainFrame() && !r.getUrl().toString().startsWith("file:")) { a.onFailPage = true; v.loadUrl(MainActivity.FAIL); }
     }
     @Override
+    public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
+        a.onAsset = url != null && url.startsWith("file:///android_asset/");
+    }
+    @Override
     public void onPageFinished(WebView v, String url) {
         if (url != null && url.startsWith("http")) a.onFailPage = false;
     }

@@ -140,10 +140,8 @@ public class MainActivity extends Activity {
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
-    boolean trusted() {
-        String u = web.getUrl();
-        return u != null && u.startsWith("file:///android_asset/");
-    }
+    volatile boolean onAsset = false;
+    boolean trusted() { return onAsset; }
 
 
 

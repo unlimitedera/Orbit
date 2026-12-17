@@ -6,7 +6,7 @@ import android.webkit.JavascriptInterface;
 
 import org.json.JSONObject;
 
-class JsApi {
+public class JsApi {
 private final MainActivity a;
 JsApi(MainActivity a) { this.a = a; }
 

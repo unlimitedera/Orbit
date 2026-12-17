@@ -9,7 +9,7 @@ ap.add_argument("--jdk", required=True)
 ap.add_argument("--key", required=True, help="keystore file (created on first run if missing)")
 ap.add_argument("--out", default="Orbit.apk")
 ap.add_argument("--version-name", default=None)
-ap.add_argument("--version-code", type=int, default=1)
+ap.add_argument("--version-code", type=int, default=None)
 a = ap.parse_args()
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -24,6 +24,9 @@ work = os.path.join(tempfile.gettempdir(), "orbit-build")
 shutil.rmtree(work, ignore_errors=True)
 os.makedirs(work, exist_ok=True)
 vname = a.version_name or open(os.path.join(here, "..", "VERSION")).read().strip()
+if a.version_code is None:
+    pp = [int(x) for x in vname.split(".")]
+    a.version_code = pp[0] * 10000 + pp[1] * 100 + pp[2]
 
 
 def run(cmd):

@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.11.1
+- Fixed the Android app: the setup buttons now work.
+
 ## 2.11.0
 - New Android app (android/Orbit.apk). It opens the panel at home and away, with setup steps inside the app.
 - New Remote access card in System. Open the panel from anywhere through your own free ZeroTier network. Paste your network ID, and the router installs ZeroTier and joins it. Step by step instructions are on the card.
