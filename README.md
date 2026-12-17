@@ -1,39 +1,351 @@
+<div align="center">
+
+<img src="docs/img/hero.png" alt="Orbit on a phone: home, devices and data screens" width="100%">
+
 # Orbit
 
-A control panel for OpenWrt / ImmortalWrt routers that run OpenClash. It adds a clean web page
-(English and Arabic, light and dark themes, phone friendly) without changing the firmware image.
-Everything lives in the writable overlay and can be removed again.
+**A control panel for your OpenWrt router. Made for the phone in your hand.**
 
-Built and tested on a Mercury KM08-708H (MT7621) with ImmortalWrt 24.10 and OpenClash.
-Other routers may need small changes, for example the WiFi interface names.
+Switch VPN servers, see who is online, block ads, set rules for the kids, and check your real speed.
+Everything lives next to the firmware, so nothing gets flashed and you can remove it in one command.
 
-## What it does
-- Switch VPN servers with a progress screen, test latency, add servers from `vless://` links or subscriptions
-- Automatic server switch when the active one stops working
-- Devices: rename, speed limit, monthly data limit, fixed IP, block, per-device VPN on/off
-- Data history per connection, live activity and history per device
-- Schedules for WiFi, device blocking, VPN restarts and reboots
-- WiFi settings, guest WiFi, QR codes, port forwarding, LED control, backup and restore
-- Speed test with a live gauge, themes, updates from this repository
+[Install](#install) · [Android app](#android-app) · [Away from home](#away-from-home) · [العربية](#العربية)
+
+</div>
+
+---
+
+## Why Orbit
+
+The stock router page was built for a desktop in 2012. Orbit is built for the phone you already have open.
+
+- **Two languages.** English and Arabic, with a real right-to-left layout.
+- **Light and dark.** Big touch targets. No sideways scrolling.
+- **No firmware changes.** It installs into the writable part of the router and removes cleanly.
+- **Free and private.** No account, no cloud, no tracking. It talks to your router and nothing else.
+
+Built and tested on a Mercury KM08-708H (MT7621) running ImmortalWrt 24.10 with OpenClash.
+Other OpenWrt routers should work. WiFi names and LED settings may need small changes.
+
+## What you get
+
+| | |
+|---|---|
+| **Home** | VPN status with country flag, live speed, RAM, uptime, one-tap server switch with a progress screen. |
+| **Devices** | Every device by name, with its own speed limit, data limit, fixed IP, block switch and VPN switch. iPhones and Androids both get proper names. |
+| **Data** | Usage per day, per device and per connection. Billing cycles and a projection for the month. |
+| **Filters** | Ad blocking with 200,000+ domains and a blocked-ads counter. A switch for each device. Works with the VPN on or off. |
+| **Parental controls** | Per device: block adult sites, block categories (social, video, games, gambling, dating, AI), block your own sites, pick days and hours, set a daily time limit. |
+| **Speed test** | Test from the router itself, so you see what your line really delivers, even when you are away from home. |
+| **Remote access** | Open the panel from anywhere through your own private ZeroTier network. |
+| **Notifications** | New device joined. A device used up its data. Optional push messages. |
+| **Router tools** | WiFi and guest WiFi with QR codes, port forwarding, DMZ, schedules, LEDs, backup and restore, router password. |
+
+<br>
+
+<div align="center">
+<img src="docs/img/devices.png" width="230" alt="Devices">&nbsp;&nbsp;
+<img src="docs/img/data.png" width="230" alt="Data usage">&nbsp;&nbsp;
+<img src="docs/img/filters.png" width="230" alt="Ad blocking">
+</div>
+
+---
 
 ## Install
-Run on the router (SSH):
 
-    curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | sh
+Two ways to install and one way to update. Both installs give you the same panel.
 
-Then open `http://<router address>/kt/` and choose a panel password. Set a root password for the router too.
+### Option 1. From the Android app
 
-## Update
-In the panel: System, Updates, Check now, Install update. The previous version is kept for a one-tap roll back.
-No account or token is needed. The router reads this public repository.
+You need the app on your phone and the phone on the router's WiFi. No computer, no terminal.
 
-## Remove
-Copy `uninstall.sh` to the router and run it with `sh`.
+1. Download [`android/Orbit.apk`](android/Orbit.apk) on your phone and open it. Allow installs from your browser or files app if Android asks.
+2. Open **Orbit** and tap **Install Orbit on a router**.
+3. Type the router address, usually `192.168.1.1`.
+4. Type the router password. Leave it empty if the router has none.
+5. Tap **Install**. You will see each step as it happens.
+6. Tap **Open dashboard** and choose a panel password.
 
-## Licence
-Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved. The code is public so you can read it and
-update installed copies. You may install and run unmodified copies on routers you own or administer.
-Any other use needs written permission. See `LICENSE`.
+<div align="center">
+<img src="docs/img/app_strip.png" width="720" alt="The Orbit Android app: setup, install on a router, and the connection check">
+</div>
 
-## Releasing (maintainer)
-Bump `VERSION`, add a section on top of `CHANGELOG.md`, commit and push to `main`.
+The app checks the router first. It must be OpenWrt or ImmortalWrt, have about 3 MB free, and have LuCI.
+Your router password is used for this install only. It is never saved.
+
+### Option 2. One command
+
+Connect to the router with SSH. On Windows, macOS and Linux, open a terminal and run:
+
+```sh
+ssh root@192.168.1.1
+```
+
+Then paste this and press Enter:
+
+```sh
+curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | sh
+```
+
+Open `http://192.168.1.1/kt/` in a browser and choose a panel password. Done.
+
+If GitHub is blocked on your network, the installer tries the router's own VPN proxy by itself.
+
+### Update an existing panel
+
+In the panel: **System → Updates → Check now → Install update**.
+The last version is kept, so you can roll back in one tap. No account or token needed.
+
+### What the installer needs
+
+| | |
+|---|---|
+| Router | OpenWrt or ImmortalWrt with LuCI (Lua) |
+| Space | About 3 MB free in the overlay |
+| Internet | The router must reach GitHub, directly or through its VPN |
+| Optional | OpenClash for VPN features. Without it the rest still works. |
+
+### Remove
+
+Copy `uninstall.sh` to the router and run `sh uninstall.sh`. Your firmware goes back to how it was.
+
+---
+
+## Android app
+
+The app opens your panel like any other app. At home it uses your router address. Away from home it uses your ZeroTier address.
+
+- **Connection check.** One screen tells you if the home router is found, whether ZeroTier is connected, and which address Orbit will use.
+- **Install on a router.** Put Orbit on another router straight from your phone.
+- **Back swipe works.** It goes back inside the panel, then leaves the app.
+- **Same panel, same login.** Nothing to learn twice.
+
+To build the app yourself, see [`android/README.md`](android/README.md).
+
+## Away from home
+
+Orbit uses a free private network that you own, through [ZeroTier](https://www.zerotier.com). Nobody else can reach your router. You do not need a static IP or any router settings from your internet provider.
+
+1. Make a free account at [my.zerotier.com](https://my.zerotier.com) and tap **Create Network**. Copy the 16 character Network ID.
+2. In Orbit go to **System → Remote access**. Paste the ID and tap **Connect router**. The first time, the router downloads ZeroTier (about 2 MB).
+3. On the ZeroTier website, tick **Auth** next to your router in the Members list.
+4. On your phone, install **ZeroTier One**, join the same network and tick **Auth** for the phone.
+5. Open the address Orbit shows, like `http://10.x.x.x/kt/`, or paste it into the Android app.
+
+The ZeroTier app on your phone must be on while you are away.
+
+<div align="center">
+<img src="docs/img/remote.png" width="260" alt="Remote access card">
+</div>
+
+## Speed test
+
+Orbit can test from two places. Pick one under the gauge.
+
+- **This device** measures your phone or computer to the internet. Away from home this shows your phone's connection, not the router's.
+- **Router** makes the router download and upload on its own line. Use this when you are away. It skips the VPN and counts anything else using the internet at that moment.
+
+<div align="center">
+<img src="docs/img/speed.png" width="260" alt="Speed test in Router mode">
+</div>
+
+## Parental controls
+
+Open a device and tap **Parental controls**. Everything is per device.
+
+- Block adult sites with one switch.
+- Block whole categories, or add your own sites.
+- Choose the days and hours, or set a daily time limit.
+- Get a notification when the limit is used up.
+
+<div align="center">
+<img src="docs/img/parental_strip.png" width="720" alt="Parental controls: category blocking, custom sites, schedule">
+</div>
+
+Blocking happens in the router's DNS. If a child turns on Private DNS or a VPN app on their phone, it can slip around. The panel tells you this next to the switch.
+
+## Arabic and light theme
+
+<div align="center">
+<img src="docs/img/ar_strip.png" width="720" alt="Arabic right-to-left layout and the light theme">
+</div>
+
+## Set a router password
+
+A new router has no password, so anyone on your WiFi can open its admin page. Go to **System → Router password** and set one. It protects the router's own page and SSH. It is separate from your Orbit panel password. Write it down: if you lose it, you have to reset the router.
+
+---
+
+## Help
+
+| Problem | Try this |
+|---|---|
+| `orbit.home` does not open on my phone | Use `http://192.168.1.1/kt/`. Chrome may add `https://`, and Private DNS can hide local names. |
+| Chrome only offers "Create shortcut" | That is expected over plain http. The Android app is the better option. |
+| I keep getting signed out | Update to 2.13 or newer. Logins now last 30 days and survive restarts. |
+| The app says it can't reach the router | Open the connection check. It shows if the router is found, and if ZeroTier is connected. |
+| Install says "not enough space" | Free up space on the router, or remove packages you do not use. |
+| Install says LuCI is missing | Install `luci` on the router first, then try again. |
+
+## Update, licence and releases
+
+- Update from the panel, or run the one command again. Your settings stay.
+- Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved. The code is public so you can read it and update installed copies. You may install and run unmodified copies on routers you own or administer. Any other use needs written permission. See [`LICENSE`](LICENSE).
+- Maintainers: bump `VERSION`, add a section on top of `CHANGELOG.md`, commit and push to `main`.
+
+---
+
+<div dir="rtl" align="right">
+
+<a id="العربية"></a>
+
+# العربية
+
+**Orbit لوحة تحكم لراوتر OpenWrt. متصممة للموبايل اللي في إيدك.**
+
+بدّل سيرفرات الـ VPN، شوف مين متصل، اقفل الإعلانات، حط قواعد للأولاد، وقيس سرعة النت الحقيقية.
+كل ده بيتركّب جنب الفيرموير، يعني مفيش فلاش، وتقدر تشيله بأمر واحد.
+
+## ليه Orbit
+
+صفحة الراوتر الأصلية معمولة لكمبيوتر من سنة 2012. Orbit معمول للموبايل اللي فاتحه دلوقتي.
+
+- **لغتين.** عربي وإنجليزي، والعربي بتصميم من اليمين للشمال بجد.
+- **فاتح وغامق.** أزرار كبيرة، ومفيش سكرول جانبي.
+- **من غير ما نلمس الفيرموير.** بيتركّب في الجزء القابل للكتابة وبيتشال نضيف.
+- **ببلاش وخصوصي.** من غير حساب ولا كلاود ولا تتبع. بيكلم الراوتر بتاعك وبس.
+
+اتعمل واتجرب على راوتر Mercury KM08-708H بنظام ImmortalWrt 24.10 مع OpenClash.
+الراوترات التانية اللي بتشغل OpenWrt المفروض تشتغل. ممكن تحتاج تعديلات صغيرة في أسماء الواي فاي والـ LED.
+
+## هتاخد إيه
+
+| | |
+|---|---|
+| **الرئيسية** | حالة الـ VPN مع علم الدولة، السرعة اللحظية، الرامات، مدة التشغيل، وتبديل السيرفر بلمسة واحدة. |
+| **الأجهزة** | كل جهاز باسمه، وليه حد سرعة وحد بيانات وIP ثابت وزرار حظر وزرار VPN. الآيفون والأندرويد بياخدوا أسماء صح. |
+| **البيانات** | الاستهلاك في اليوم وللجهاز وللاتصال. دورات الفواتير وتوقع الشهر. |
+| **الفلاتر** | حظر إعلانات لأكتر من 200 ألف دومين وعداد للإعلانات المحظورة. زرار لكل جهاز، وبيشتغل والـ VPN شغال أو واقف. |
+| **الرقابة الأبوية** | لكل جهاز: حظر المواقع الإباحية، حظر فئات (سوشيال، فيديو، ألعاب، قمار، تعارف، ذكاء اصطناعي)، حظر مواقعك انت، تحديد الأيام والساعات، وحد يومي للوقت. |
+| **اختبار السرعة** | بيقيس من الراوتر نفسه، فتشوف اللي خطك بيدّيه فعلًا، حتى وانت بعيد عن البيت. |
+| **الدخول من بعيد** | افتح اللوحة من أي مكان عن طريق شبكة ZeroTier الخاصة بيك. |
+| **الإشعارات** | جهاز جديد دخل الشبكة. جهاز خلّص بياناته. وإشعارات اختيارية على الموبايل. |
+| **أدوات الراوتر** | واي فاي وواي فاي الضيوف مع QR، فتح بورتات، DMZ، جداول، LED، نسخ احتياطي واسترجاع، وباسورد الراوتر. |
+
+---
+
+## التثبيت
+
+فيه طريقتين للتثبيت وطريقة للتحديث. الطريقتين بيدّوك نفس اللوحة.
+
+### الطريقة 1. من تطبيق الأندرويد
+
+محتاج التطبيق على موبايلك، والموبايل يكون على واي فاي الراوتر. من غير كمبيوتر ومن غير تيرمنال.
+
+1. نزّل [`android/Orbit.apk`](android/Orbit.apk) على موبايلك وافتحه. اسمح بالتثبيت من المتصفح أو من الملفات لو أندرويد سألك.
+2. افتح **Orbit** واضغط **تثبيت Orbit على راوتر**.
+3. اكتب عنوان الراوتر، غالبًا `192.168.1.1`.
+4. اكتب باسورد الراوتر. سيبه فاضي لو الراوتر ملوش باسورد.
+5. اضغط **تثبيت**. هتشوف كل خطوة وهي بتحصل.
+6. اضغط **فتح اللوحة** واختار باسورد للوحة.
+
+التطبيق بيفحص الراوتر الأول. لازم يكون OpenWrt أو ImmortalWrt، وفيه حوالي 3 ميجا فاضيين، ومعاه LuCI.
+باسورد الراوتر بيتستخدم للتثبيت ده بس. ومش بيتحفظ.
+
+### الطريقة 2. أمر واحد
+
+اتصل بالراوتر بـ SSH. على ويندوز وماك ولينكس، افتح تيرمنال واكتب:
+
+```sh
+ssh root@192.168.1.1
+```
+
+بعدين الصق الأمر ده واضغط Enter:
+
+```sh
+curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | sh
+```
+
+افتح `http://192.168.1.1/kt/` في المتصفح واختار باسورد للوحة. خلصت.
+
+لو GitHub محجوب على شبكتك، المثبّت بيجرب بروكسي الـ VPN بتاع الراوتر لوحده.
+
+### تحديث لوحة متثبتة
+
+من اللوحة: **النظام ← التحديثات ← افحص دلوقتي ← ثبّت التحديث**.
+النسخة القديمة بتفضل محفوظة، فتقدر ترجع ليها بلمسة. مش محتاج حساب ولا توكن.
+
+### المثبّت محتاج إيه
+
+| | |
+|---|---|
+| الراوتر | OpenWrt أو ImmortalWrt مع LuCI (Lua) |
+| المساحة | حوالي 3 ميجا فاضيين |
+| الإنترنت | الراوتر لازم يوصل لـ GitHub، على طول أو من خلال الـ VPN |
+| اختياري | OpenClash لمميزات الـ VPN. من غيره باقي اللوحة بتشتغل. |
+
+### الإزالة
+
+انسخ `uninstall.sh` للراوتر وشغّله بـ `sh uninstall.sh`. الفيرموير بيرجع زي ما كان.
+
+---
+
+## تطبيق الأندرويد
+
+التطبيق بيفتح اللوحة زي أي تطبيق. في البيت بيستخدم عنوان الراوتر. وانت بعيد بيستخدم عنوان ZeroTier.
+
+- **فحص الاتصال.** شاشة واحدة بتقولك لو راوتر البيت اتلاقى، وZeroTier متصل ولا لأ، وأنهي عنوان Orbit هيستخدمه.
+- **تثبيت على راوتر.** ركّب Orbit على راوتر تاني من موبايلك على طول.
+- **سحب الرجوع شغال.** بيرجع جوه اللوحة وبعدين بيخرج من التطبيق.
+- **نفس اللوحة ونفس الدخول.** مفيش حاجة تتعلمها مرتين.
+
+## الدخول من بعيد
+
+Orbit بيستخدم شبكة خاصة ببلاش وانت اللي مالكها، عن طريق [ZeroTier](https://www.zerotier.com). محدش تاني يقدر يوصل للراوتر. مش محتاج IP ثابت ولا أي إعدادات من شركة النت.
+
+1. اعمل حساب ببلاش على [my.zerotier.com](https://my.zerotier.com) واضغط **Create Network**. انسخ الـ Network ID (16 حرف).
+2. في Orbit روح **النظام ← الدخول من بعيد**. الصق الـ ID واضغط **Connect router**. أول مرة الراوتر بينزّل ZeroTier (حوالي 2 ميجا).
+3. في موقع ZeroTier علّم على **Auth** جنب الراوتر في قايمة الأعضاء.
+4. على موبايلك نزّل **ZeroTier One** وانضم لنفس الشبكة وعلّم **Auth** للموبايل.
+5. افتح العنوان اللي Orbit بيعرضه، زي `http://10.x.x.x/kt/`، أو الصقه في تطبيق الأندرويد.
+
+تطبيق ZeroTier لازم يكون شغال على موبايلك وانت بعيد.
+
+## اختبار السرعة
+
+Orbit بيقيس من مكانين. اختار واحد تحت العدّاد.
+
+- **الجهاز ده** بيقيس موبايلك أو كمبيوترك للإنترنت. وانت بعيد بيظهر اتصال موبايلك، مش الراوتر.
+- **الراوتر** بيخلي الراوتر نفسه ينزّل ويرفع على خطه. استخدمه وانت بعيد. بيتخطى الـ VPN وبيحسب أي حاجة تانية بتستخدم النت في اللحظة دي.
+
+## الرقابة الأبوية
+
+افتح جهاز واضغط **الرقابة الأبوية**. كل حاجة لكل جهاز لوحده.
+
+- احظر المواقع الإباحية بزرار واحد.
+- احظر فئات كاملة، أو ضيف مواقعك انت.
+- اختار الأيام والساعات، أو حط حد يومي للوقت.
+- هيجيلك إشعار لما الوقت يخلص.
+
+الحظر بيحصل في DNS الراوتر. لو الطفل شغّل Private DNS أو تطبيق VPN على موبايله ممكن يلف حواليه. اللوحة بتقولك ده جنب الزرار.
+
+## باسورد الراوتر
+
+الراوتر الجديد ملوش باسورد، يعني أي حد على الواي فاي يقدر يفتح صفحة الإدارة بتاعته. روح **النظام ← باسورد الراوتر** واعمل واحد. بيحمي صفحة الراوتر نفسها وSSH. وهو مختلف عن باسورد لوحة Orbit. اكتبه في مكان آمن، لأنك لو ضيعته هتضطر تعمل ريسيت للراوتر.
+
+## مساعدة
+
+| المشكلة | جرّب ده |
+|---|---|
+| `orbit.home` مش بيفتح على موبايلي | استخدم `http://192.168.1.1/kt/`. كروم ممكن يضيف `https://`، وPrivate DNS ممكن يخفي الأسماء المحلية. |
+| كروم بيعرض "Create shortcut" بس | ده طبيعي على http العادي. تطبيق الأندرويد أحسن. |
+| بتطلع من الحساب كل شوية | حدّث لنسخة 2.13 أو أحدث. الدخول بقى بيفضل 30 يوم وبيعدّي إعادة التشغيل. |
+| التطبيق بيقول مش قادر يوصل للراوتر | افتح فحص الاتصال. هيوريك لو الراوتر اتلاقى وZeroTier متصل ولا لأ. |
+| التثبيت بيقول "مفيش مساحة كفاية" | فضّي مساحة على الراوتر، أو شيل حزم مش بتستخدمها. |
+| التثبيت بيقول LuCI ناقص | ثبّت `luci` على الراوتر الأول وجرب تاني. |
+
+## الترخيص
+
+حقوق النشر (c) 2026 Omar Gabr (UnlimitedEra). جميع الحقوق محفوظة. الكود عام عشان تقدر تقراه وتحدّث النسخ المتثبتة. مسموح تثبّت وتشغّل نسخ غير معدّلة على راوترات بتملكها أو بتديرها. أي استخدام تاني محتاج إذن مكتوب. شوف [`LICENSE`](LICENSE).
+
+</div>
