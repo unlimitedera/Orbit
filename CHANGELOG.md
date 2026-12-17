@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.6.0
+- New ad blocking in the Filters tab (the old Exceptions tab). It uses the AdGuard DNS filter, blocks ads and trackers for every device, and works with the VPN on or off.
+- The list updates itself every week, or whenever you tap Update list. You can allow any site you need.
+- Turning it on the first time downloads and prepares the list, which takes about 2 minutes.
+
 ## 2.5.3
 - Install help now includes the optional way to install Orbit as a real app in Chrome, with a button that opens the Chrome settings page and buttons to copy the addresses you need.
 
