@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.5.3
+- Install help now includes the optional way to install Orbit as a real app in Chrome, with a button that opens the Chrome settings page and buttons to copy the addresses you need.
+
 ## 2.5.2
 - The install steps for Android now match what Chrome really shows: Create shortcut, with Open as window on.
 - Added the files the one-tap Install button needs. It appears when the panel is opened over https.
