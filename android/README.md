@@ -7,6 +7,9 @@ A small app that opens your Orbit panel like an app, at home and away.
 2. Open it and allow installs from your browser or files app when Android asks.
 3. Open Orbit. The setup screen has the steps.
 
+## Install Orbit on a router that does not have it
+Open the app, tap **Install Orbit on a router** on the setup screen, enter the router address and its root password (leave it empty if there is none), and tap Install. The phone must be on that router's WiFi. The app connects over SSH, checks the router, and runs the Orbit installer. The password is only used for the install and is never saved.
+
 ## Away from home
 Orbit uses your own free ZeroTier network. Nobody else can reach your router.
 1. Make a free account at my.zerotier.com and create a network. Copy its 16 character ID.
@@ -17,5 +20,5 @@ Orbit uses your own free ZeroTier network. Nobody else can reach your router.
 The app tries your home address first, then the remote one. The ZeroTier app must be on when you are away.
 
 ## Build it yourself
-`python build.py --sdk <android sdk> --jdk <jdk 17+> --key <keystore.jks> --out Orbit.apk`
-Needs Android build-tools 34.0.0 and platform 34. No Gradle. Keep your keystore safe: updates must be signed with the same key.
+`python build.py --sdk <android sdk> --jdk <jdk 17+> --r8 <r8.jar 8.5+> --libs <folder with jsch.jar> --key <keystore.jks> --out Orbit.apk`
+Needs Android build-tools 34.0.0, platform 34, JSch (com.github.mwiede:jsch 0.2.20) and R8 8.5 or newer (the d8 in build-tools 34.0.0 crashes on classes with inner classes). No Gradle. Keep your keystore safe: updates must be signed with the same key.
