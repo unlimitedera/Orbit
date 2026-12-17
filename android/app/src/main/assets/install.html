@@ -9,7 +9,7 @@ pre{background:#0b0b0d;border-radius:12px;padding:12px;font:12px/1.5 ui-monospac
 </style></head><body>
 <div class="top"><h1 id="t"></h1><button class="g" id="lg" style="margin:0"></button></div><p class="mu" id="s"></p>
 <div class="card"><p class="sm mu" id="a"></p>
-<label class="sm mu" id="l1"></label><input id="ip" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="192.168.1.1">
+<label class="sm mu" id="l1"></label><input id="ip" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="192.168.2.1">
 <label class="sm mu" id="l2"></label><input id="pw" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
 <p class="sm mu" id="h"></p><div class="row"><button id="go"></button><button class="g" id="back"></button></div></div>
 <pre id="log" hidden></pre><div class="card" id="res" hidden></div>
@@ -17,17 +17,17 @@ pre{background:#0b0b0d;border-radius:12px;padding:12px;font:12px/1.5 ui-monospac
 var T={en:{t:"Install Orbit on a router",s:"Adds the Orbit dashboard to an OpenWrt or ImmortalWrt router that does not have it yet.",a:"This phone must be on the router's WiFi. Orbit connects to the router over SSH and installs the dashboard. Nothing else on the router is changed.",
 l1:"Router address",l2:"Router password",h:"Leave the password empty if the router has none. The password is only used for this install and is not saved.",go:"Install",back:"Back",lg:"العربية",
 busy:"Installing...",ok:"Orbit is installed",ok2:"Open the dashboard and choose a panel password.",open:"Open dashboard",
-e_ip:"Enter the router address, for example 192.168.1.1",e_auth:"The router did not accept that password",e_connect:"Could not connect. Check the address, and that this phone is on the router's WiFi.",
+e_ip:"Enter the router address, for example 192.168.2.1",e_auth:"The router did not accept that password",e_connect:"Could not connect. Check the address, and that this phone is on the router's WiFi.",
 e_notowrt:"This does not look like an OpenWrt or ImmortalWrt router.",e_space:"The router does not have enough free space.",e_nolua:"The router is missing parts Orbit needs (LuCI with Lua). Install LuCI first.",e_nocurl:"Could not install curl on the router. Check it has internet.",e_failed:"The install did not finish. See the log above. Check the router has internet and try again."},
 ar:{t:"تثبيت Orbit على راوتر",s:"بيضيف لوحة Orbit لراوتر OpenWrt أو ImmortalWrt مفيهوش اللوحة لسه.",a:"لازم الموبايل يكون على واي فاي الراوتر. Orbit بيتصل بالراوتر عن طريق SSH وبيثبّت اللوحة. مفيش حاجة تانية في الراوتر بتتغير.",
 l1:"عنوان الراوتر",l2:"باسورد الراوتر",h:"سيب الباسورد فاضي لو الراوتر ملوش باسورد. الباسورد بيتستخدم للتثبيت ده بس ومش بيتحفظ.",go:"تثبيت",back:"رجوع",lg:"English",
 busy:"جاري التثبيت...",ok:"تم تثبيت Orbit",ok2:"افتح اللوحة واختار باسورد للوحة.",open:"فتح اللوحة",
-e_ip:"اكتب عنوان الراوتر، مثلاً 192.168.1.1",e_auth:"الراوتر مقبلش الباسورد ده",e_connect:"مقدرتش أتصل. اتأكد من العنوان وإن الموبايل على واي فاي الراوتر.",
+e_ip:"اكتب عنوان الراوتر، مثلاً 192.168.2.1",e_auth:"الراوتر مقبلش الباسورد ده",e_connect:"مقدرتش أتصل. اتأكد من العنوان وإن الموبايل على واي فاي الراوتر.",
 e_notowrt:"ده مش شكله راوتر OpenWrt أو ImmortalWrt.",e_space:"الراوتر مفيهوش مساحة فاضية كفاية.",e_nolua:"الراوتر ناقصه حاجات Orbit محتاجها (LuCI مع Lua). ثبّت LuCI الأول.",e_nocurl:"مقدرتش أثبّت curl على الراوتر. اتأكد إن عنده إنترنت.",e_failed:"التثبيت مخلصش. شوف السجل فوق. اتأكد إن الراوتر عنده إنترنت وجرب تاني."}};
 var lang="en",cfg={};try{cfg=JSON.parse(Orbit.get());lang=cfg.lang||((navigator.language||"").indexOf("ar")==0?"ar":"en")}catch(e){}
 function $(i){return document.getElementById(i)}
 function paint(){var x=T[lang];document.documentElement.dir=lang=="ar"?"rtl":"ltr";document.documentElement.lang=lang;for(var k in x){var e=$(k);if(e)e.textContent=x[k]}}
-paint();$("ip").value="192.168.1.1";var running=false;
+paint();$("ip").value="192.168.2.1";var running=false;
 $("lg").onclick=function(){lang=lang=="ar"?"en":"ar";paint()};
 $("back").onclick=function(){Orbit.setup()};
 window.onInstallLog=function(l){var p=$("log");p.hidden=false;p.textContent+=l+"\n";p.scrollTop=p.scrollHeight};

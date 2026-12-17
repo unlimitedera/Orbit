@@ -61,10 +61,15 @@ You need the app on your phone and the phone on the router's WiFi. No computer, 
 
 1. Tap [**Download Orbit.apk**](https://github.com/unlimitedera/Orbit/raw/main/android/Orbit.apk) on your phone and open it. Allow installs from your browser or files app if Android asks.
 2. Open **Orbit** and tap **Install Orbit on a router**.
-3. Type the router address, usually `192.168.1.1`.
+3. Type the router address, usually `192.168.2.1`.
 4. Type the router password. Leave it empty if the router has none.
 5. Tap **Install**. You will see each step as it happens.
 6. Tap **Open dashboard** and choose a panel password.
+
+<div align="center">
+<a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-install-android-en.mp4"><img src="docs/video/orbit-install-android-en.gif" width="720" alt="Video: install Orbit on a router from the Android app"></a>
+<br><sub>Tap to watch the full video (1 minute, captions only, no sound)</sub>
+</div>
 
 <div align="center">
 <img src="docs/img/app_strip.png" width="720" alt="The Orbit Android app: setup, install on a router, and the connection check">
@@ -78,7 +83,7 @@ Your router password is used for this install only. It is never saved.
 Connect to the router with SSH. On Windows, macOS and Linux, open a terminal and run:
 
 ```sh
-ssh root@192.168.1.1
+ssh root@192.168.2.1
 ```
 
 Then paste this and press Enter:
@@ -87,7 +92,7 @@ Then paste this and press Enter:
 curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | sh
 ```
 
-Open `http://192.168.1.1/kt/` in a browser and choose a panel password. Done.
+Open `http://192.168.2.1/kt/` in a browser and choose a panel password. Done.
 
 If GitHub is blocked on your network, the installer tries the router's own VPN proxy by itself.
 
@@ -180,7 +185,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 
 | Problem | Try this |
 |---|---|
-| `orbit.home` does not open on my phone | Use `http://192.168.1.1/kt/`. Chrome may add `https://`, and Private DNS can hide local names. |
+| `orbit.home` does not open on my phone | Use `http://192.168.2.1/kt/`. Chrome may add `https://`, and Private DNS can hide local names. |
 | Chrome only offers "Create shortcut" | That is expected over plain http. The Android app is the better option. |
 | I keep getting signed out | Update to 2.13 or newer. Logins now last 30 days and survive restarts. |
 | The app says it can't reach the router | Open the connection check. It shows if the router is found, and if ZeroTier is connected. |
@@ -244,10 +249,16 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 
 1. [**نزّل Orbit.apk**](https://github.com/unlimitedera/Orbit/raw/main/android/Orbit.apk) على موبايلك وافتحه. اسمح بالتثبيت من المتصفح أو من الملفات لو أندرويد سألك.
 2. افتح **Orbit** واضغط **تثبيت Orbit على راوتر**.
-3. اكتب عنوان الراوتر، غالبًا `192.168.1.1`.
+3. اكتب عنوان الراوتر، غالبًا `192.168.2.1`.
 4. اكتب باسورد الراوتر. سيبه فاضي لو الراوتر ملوش باسورد.
 5. اضغط **تثبيت**. هتشوف كل خطوة وهي بتحصل.
 6. اضغط **فتح اللوحة** واختار باسورد للوحة.
+
+<div align="center">
+<a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-install-android-ar.mp4"><img src="docs/video/orbit-install-android-ar.gif" width="720" alt="فيديو: تثبيت Orbit على راوتر من تطبيق الأندرويد"></a>
+<br><sub>اضغط عشان تشوف الفيديو كامل (دقيقة، بالترجمة بس ومن غير صوت)</sub>
+</div>
+
 
 التطبيق بيفحص الراوتر الأول. لازم يكون OpenWrt أو ImmortalWrt، وفيه حوالي 3 ميجا فاضيين، ومعاه LuCI.
 باسورد الراوتر بيتستخدم للتثبيت ده بس. ومش بيتحفظ.
@@ -259,7 +270,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 <div dir="ltr" align="left">
 
 ```sh
-ssh root@192.168.1.1
+ssh root@192.168.2.1
 ```
 
 </div>
@@ -274,7 +285,7 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 
 </div>
 
-افتح <span dir="ltr">`http://192.168.1.1/kt/`</span> في المتصفح واختار باسورد للوحة. خلصت.
+افتح <span dir="ltr">`http://192.168.2.1/kt/`</span> في المتصفح واختار باسورد للوحة. خلصت.
 
 لو GitHub محجوب على شبكتك، المثبّت بيجرب بروكسي الـ VPN بتاع الراوتر لوحده.
 
@@ -345,7 +356,7 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 
 | المشكلة | جرّب ده |
 |---|---|
-| العنوان `orbit.home` مش بيفتح على موبايلي | استخدم <span dir="ltr">`http://192.168.1.1/kt/`</span>. كروم ممكن يضيف `https://`، وPrivate DNS ممكن يخفي الأسماء المحلية. |
+| العنوان `orbit.home` مش بيفتح على موبايلي | استخدم <span dir="ltr">`http://192.168.2.1/kt/`</span>. كروم ممكن يضيف `https://`، وPrivate DNS ممكن يخفي الأسماء المحلية. |
 | كروم بيعرض "Create shortcut" بس | ده طبيعي على http العادي. تطبيق الأندرويد أحسن. |
 | بتطلع من الحساب كل شوية | حدّث لنسخة 2.13 أو أحدث. الدخول بقى بيفضل 30 يوم وبيعدّي إعادة التشغيل. |
 | التطبيق بيقول مش قادر يوصل للراوتر | افتح فحص الاتصال. هيوريك لو الراوتر اتلاقى وZeroTier متصل ولا لأ. |

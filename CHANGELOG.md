@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.14.1
+- Android app: the Install Orbit on a router screen now starts with 192.168.2.1.
+
 ## 2.14.0
 - Android app: new Install Orbit on a router screen. Enter the router address and its root password (leave it empty if there is none) and the app installs the dashboard over SSH, showing progress as it goes.
 - The installer now checks the router before it installs, and falls back to the router's VPN if GitHub is blocked on its network.
