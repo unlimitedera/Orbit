@@ -1607,7 +1607,7 @@ local req = json.parse(body) or {}
 local act = req.action
 
 local AUTH = "/etc/kt/auth"
-local SESS = "/tmp/kt_sessions"
+local SESS = "/etc/kt/sessions"
 local function hash(salt, pw) return (sh("printf %s " .. q(salt .. pw) .. " | sha256sum"):match("^(%x+)")) end
 local function newToken()
   return (trim(sh("cat /proc/sys/kernel/random/uuid")) .. trim(sh("cat /proc/sys/kernel/random/uuid"))):gsub("-", "")
@@ -1619,7 +1619,8 @@ local function issue()
     local tk, ex = line:match("^(%x+) (%d+)$")
     if tk and tonumber(ex) > os.time() then keep[#keep + 1] = line end
   end
-  keep[#keep + 1] = t .. " " .. (os.time() + 86400)
+  keep[#keep + 1] = t .. " " .. (os.time() + 30 * 86400)
+  os.execute("mkdir -p /etc/kt")
   writefile(SESS, table.concat(keep, "\n") .. "\n")
   return t
 end
@@ -2152,6 +2153,41 @@ elseif act == "rspeed_get" then
   local cur = json.parse(readfile(RS_ST) or "") or {}
   if cur.busy and (os.time() - (cur.ts or 0)) > 60 then cur.busy = false; cur.phase = "fail" end
   reply({ ok = true, r = cur })
+
+elseif act == "rpw_get" then
+  local line = readfile(os.getenv("KT_SHADOW") or "/etc/shadow") or ""
+  local f = line:match("^root:([^:]*):") or line:match("\nroot:([^:]*):") or ""
+  reply({ ok = true, has = f ~= "" and f:sub(1, 1) ~= "!" and f ~= "*" })
+
+elseif act == "rpw_set" then
+  local path = os.getenv("KT_SHADOW") or "/etc/shadow"
+  local data = readfile(path) or ""
+  local cur = data:match("^root:([^:]*):") or data:match("\nroot:([^:]*):")
+  if not cur then reply({ ok = false, error = "fail" }) end
+  local new = tostring(req.new or "")
+  if #new < 6 or #new > 64 or new:find("[%c:]") then reply({ ok = false, error = "short" }) end
+  local has = cur ~= "" and cur:sub(1, 1) ~= "!" and cur ~= "*"
+  if has then
+    local nx = require("nixio")
+    if nx.crypt(tostring(req.old or ""), cur) ~= cur then os.execute("sleep 1"); reply({ ok = false, error = "bad_old" }) end
+  end
+  local nx = require("nixio")
+  local salt = trim(sh("head -c 12 /dev/urandom | base64 | tr '+/=' 'ab.' | cut -c1-12"))
+  local hash = nx.crypt(new, "$6$" .. salt .. "$")
+  if not hash or hash:sub(1, 3) ~= "$6$" then reply({ ok = false, error = "fail" }) end
+  local out, done = {}, false
+  for l in (data .. (data:sub(-1) == "\n" and "" or "\n")):gmatch("([^\n]*)\n") do
+    if l:match("^root:") and not done then
+      local rest = l:match("^root:[^:]*:(.*)$")
+      l = "root:" .. hash .. ":" .. rest; done = true
+    end
+    out[#out + 1] = l
+  end
+  if not done then reply({ ok = false, error = "fail" }) end
+  local tmp = path .. ".kt"
+  writefile(tmp, table.concat(out, "\n") .. "\n")
+  os.execute("chmod 600 " .. tmp .. "; mv " .. tmp .. " " .. path)
+  reply({ ok = true })
 
 elseif act == "family_set" then
   if not isMac(req.mac) then reply({ ok = false }) end

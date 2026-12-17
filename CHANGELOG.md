@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.13.0
+- You now stay signed in when you refresh the panel, and across router restarts, for 30 days. A slow or dropped connection no longer signs you out.
+- New Router password in System. Set a password for the router's own login page and SSH, and change it later.
+- Android app: the back swipe no longer ends on a black screen, and the setup and "can't reach" screens now have a connection check that shows whether your home router is found and whether ZeroTier is connected.
+
 ## 2.12.1
 - The country flag now shows next to the IP address and country name on the home page, in the server switch progress and in the IP check.
 

@@ -6,11 +6,28 @@ input{width:100%;background:#2c2c2e;color:#fff;border:0;border-radius:12px;paddi
 button{background:#0a84ff;color:#fff;border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:600;margin:6px 6px 0 0;min-height:46px}button.g{background:#2c2c2e}
 .row{display:flex;flex-wrap:wrap;gap:0}.top{display:flex;justify-content:space-between;align-items:center}html[dir=rtl] input{text-align:left}html[dir=rtl] button{margin:6px 0 0 6px}
 body{display:grid;place-items:center;min-height:100vh;text-align:center}</style></head><body><div>
-<h1 id="t"></h1><p class="mu" id="s"></p><div class="row" style="justify-content:center"><button id="r"></button><button class="g" id="u"></button></div><p class="sm mu" id="n" style="margin-top:22px"></p></div>
+<h1 id="t"></h1><p class="mu" id="s"></p><div class="row" style="justify-content:center"><button id="r"></button><button class="g" id="u"></button></div><h2 id="hc" style="margin-top:26px"></h2><div class="card" id="chk" style="text-align:start"></div><div class="row" style="justify-content:center"><button class="g" id="rescan"></button></div><p class="sm mu" id="n" style="margin-top:22px"></p></div>
 <script>
 var T={en:{t:"Can't reach your router",s:"Check you are on your home WiFi. Away from home, switch on the ZeroTier app and try again.",r:"Try again",u:"Setup",n:"Orbit tries your home address first and then your remote address."},
 ar:{t:"مش قادر أوصل للراوتر",s:"اتأكد إنك على واي فاي البيت. وانت بعيد، شغّل تطبيق ZeroTier وجرب تاني.",r:"حاول تاني",u:"الإعداد",n:"Orbit بيجرب عنوان البيت الأول وبعدين العنوان البعيد."}};
 var lang="en";try{var c=JSON.parse(Orbit.get());lang=c.lang||((navigator.language||"").indexOf("ar")==0?"ar":"en")}catch(e){}
-document.documentElement.dir=lang=="ar"?"rtl":"ltr";var x=T[lang];for(var k in x)document.getElementById(k).textContent=x[k];
-document.getElementById("r").onclick=function(){Orbit.retry()};document.getElementById("u").onclick=function(){Orbit.setup()};
+document.documentElement.dir=lang=="ar"?"rtl":"ltr";
+
+var CT={en:{hc:"Connection check",rescan:"Scan again",c_scan:"Checking...",c_net:"Phone network",c_wifi:"WiFi",c_mob:"Mobile data",c_home:"Home router",c_home_ok:"Found on this network",c_home_no:"Not found here",c_home_un:"No home address set",c_zt:"ZeroTier",c_zt_on:"Connected",c_zt_off:"App installed, not connected",c_zt_none:"App not installed",c_zt_un:"Add the remote address to check",c_rem:"Remote address",c_rem_ok:"Reachable",c_rem_no:"Not reachable",c_rem_un:"Not set",
+ h_home:"You are home. Orbit uses the home address.",h_away:"You are away. Orbit uses the remote address.",h_zt:"Switch on the ZeroTier app, then scan again.",h_no:"Orbit cannot reach your router. Check the addresses and that the router is on."},
+ ar:{hc:"فحص الاتصال",rescan:"فحص تاني",c_scan:"جاري الفحص...",c_net:"شبكة الموبايل",c_wifi:"واي فاي",c_mob:"بيانات الموبايل",c_home:"راوتر البيت",c_home_ok:"موجود على الشبكة دي",c_home_no:"مش موجود هنا",c_home_un:"لسه مفيش عنوان للبيت",c_zt:"ZeroTier",c_zt_on:"متصل",c_zt_off:"التطبيق منزّل بس مش متصل",c_zt_none:"التطبيق مش منزّل",c_zt_un:"اضف العنوان البعيد عشان يتفحص",c_rem:"العنوان البعيد",c_rem_ok:"بيوصل",c_rem_no:"مش بيوصل",c_rem_un:"مش متضبط",
+ h_home:"انت في البيت. Orbit بيستخدم عنوان البيت.",h_away:"انت بعيد. Orbit بيستخدم العنوان البعيد.",h_zt:"شغّل تطبيق ZeroTier وبعدها افحص تاني.",h_no:"Orbit مش قادر يوصل للراوتر. اتأكد من العناوين وإن الراوتر شغال."}};
+function chkPaint(r){var x=CT[lang],e=document.getElementById("chk");if(!e)return;
+ function row(l,v,ok){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0"><span class="mu">'+l+'</span><span style="color:'+(ok===true?'#30d158':ok===false?'#ff453a':'#f2f2f7')+';text-align:end">'+v+'</span></div>'}
+ if(!r){e.innerHTML='<span class="mu">'+x.c_scan+'</span>';return}
+ if(r.error){e.innerHTML='<span class="mu">-</span>';return}
+ var zt=!r.remote_set?[x.c_zt_un,null]:r.zt_ip?[x.c_zt_on+" ("+r.zt_ip+")",true]:r.zt_app?[x.c_zt_off,false]:[x.c_zt_none,false];
+ var h=r.home_ok?x.h_home:r.remote_ok?x.h_away:(r.remote_set&&!r.zt_ip)?x.h_zt:x.h_no;
+ e.innerHTML=row(x.c_net,r.wifi?x.c_wifi:x.c_mob,null)+row(x.c_home,!r.home_set?x.c_home_un:r.home_ok?x.c_home_ok:x.c_home_no,!r.home_set?null:r.home_ok)+row(x.c_zt,zt[0],zt[1])+row(x.c_rem,!r.remote_set?x.c_rem_un:r.remote_ok?x.c_rem_ok:x.c_rem_no,!r.remote_set?null:r.remote_ok)+'<div class="sm" style="margin-top:8px;color:#9a9aa6">'+h+'</div>'}
+window.onScan=chkPaint;
+function chkRun(){chkPaint(null);try{Orbit.scan()}catch(e){}}
+function chkText(){var x=CT[lang];document.getElementById("hc").textContent=x.hc;document.getElementById("rescan").textContent=x.rescan}
+
+chkText();var x=T[lang];for(var k in x)document.getElementById(k).textContent=x[k];
+document.getElementById("rescan").onclick=chkRun;chkRun();document.getElementById("r").onclick=function(){Orbit.retry()};document.getElementById("u").onclick=function(){Orbit.setup()};
 </script></body></html>

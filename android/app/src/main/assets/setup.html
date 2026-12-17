@@ -7,6 +7,7 @@ button{background:#0a84ff;color:#fff;border:0;border-radius:12px;padding:13px 16
 .row{display:flex;flex-wrap:wrap;gap:0}.top{display:flex;justify-content:space-between;align-items:center}html[dir=rtl] input{text-align:left}html[dir=rtl] button{margin:6px 0 0 6px}
 </style></head><body>
 <div class="top"><h1 id="t"></h1><button class="g" id="lg" style="margin:0"></button></div><p class="mu" id="s"></p>
+<h2 id="hc"></h2><div class="card" id="chk"></div><div class="row"><button class="g" id="rescan"></button></div>
 <h2 id="h1"></h2><div class="card"><p class="sm mu" id="hd"></p><input id="home" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="192.168.2.1"></div>
 <h2 id="h2"></h2><div class="card">
 <div class="step"><span class="n">1</span><div><span id="a1"></span><div class="row"><button class="g" id="b1"></button></div></div></div>
@@ -30,9 +31,26 @@ note:"لازم تطبيق ZeroTier يكون شغال وانت بعيد. Orbit ب
 var cfg={};try{cfg=JSON.parse(Orbit.get())}catch(e){}
 var lang=cfg.lang||((navigator.language||"").indexOf("ar")==0?"ar":"en");
 function $(i){return document.getElementById(i)}
-function paint(){var x=T[lang];document.documentElement.dir=lang=="ar"?"rtl":"ltr";document.documentElement.lang=lang;for(var k in x){var e=$(k);if(e)e.textContent=x[k]}}
+
+var CT={en:{hc:"Connection check",rescan:"Scan again",c_scan:"Checking...",c_net:"Phone network",c_wifi:"WiFi",c_mob:"Mobile data",c_home:"Home router",c_home_ok:"Found on this network",c_home_no:"Not found here",c_home_un:"No home address set",c_zt:"ZeroTier",c_zt_on:"Connected",c_zt_off:"App installed, not connected",c_zt_none:"App not installed",c_zt_un:"Add the remote address to check",c_rem:"Remote address",c_rem_ok:"Reachable",c_rem_no:"Not reachable",c_rem_un:"Not set",
+ h_home:"You are home. Orbit uses the home address.",h_away:"You are away. Orbit uses the remote address.",h_zt:"Switch on the ZeroTier app, then scan again.",h_no:"Orbit cannot reach your router. Check the addresses and that the router is on."},
+ ar:{hc:"فحص الاتصال",rescan:"فحص تاني",c_scan:"جاري الفحص...",c_net:"شبكة الموبايل",c_wifi:"واي فاي",c_mob:"بيانات الموبايل",c_home:"راوتر البيت",c_home_ok:"موجود على الشبكة دي",c_home_no:"مش موجود هنا",c_home_un:"لسه مفيش عنوان للبيت",c_zt:"ZeroTier",c_zt_on:"متصل",c_zt_off:"التطبيق منزّل بس مش متصل",c_zt_none:"التطبيق مش منزّل",c_zt_un:"اضف العنوان البعيد عشان يتفحص",c_rem:"العنوان البعيد",c_rem_ok:"بيوصل",c_rem_no:"مش بيوصل",c_rem_un:"مش متضبط",
+ h_home:"انت في البيت. Orbit بيستخدم عنوان البيت.",h_away:"انت بعيد. Orbit بيستخدم العنوان البعيد.",h_zt:"شغّل تطبيق ZeroTier وبعدها افحص تاني.",h_no:"Orbit مش قادر يوصل للراوتر. اتأكد من العناوين وإن الراوتر شغال."}};
+function chkPaint(r){var x=CT[lang],e=document.getElementById("chk");if(!e)return;
+ function row(l,v,ok){return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0"><span class="mu">'+l+'</span><span style="color:'+(ok===true?'#30d158':ok===false?'#ff453a':'#f2f2f7')+';text-align:end">'+v+'</span></div>'}
+ if(!r){e.innerHTML='<span class="mu">'+x.c_scan+'</span>';return}
+ if(r.error){e.innerHTML='<span class="mu">-</span>';return}
+ var zt=!r.remote_set?[x.c_zt_un,null]:r.zt_ip?[x.c_zt_on+" ("+r.zt_ip+")",true]:r.zt_app?[x.c_zt_off,false]:[x.c_zt_none,false];
+ var h=r.home_ok?x.h_home:r.remote_ok?x.h_away:(r.remote_set&&!r.zt_ip)?x.h_zt:x.h_no;
+ e.innerHTML=row(x.c_net,r.wifi?x.c_wifi:x.c_mob,null)+row(x.c_home,!r.home_set?x.c_home_un:r.home_ok?x.c_home_ok:x.c_home_no,!r.home_set?null:r.home_ok)+row(x.c_zt,zt[0],zt[1])+row(x.c_rem,!r.remote_set?x.c_rem_un:r.remote_ok?x.c_rem_ok:x.c_rem_no,!r.remote_set?null:r.remote_ok)+'<div class="sm" style="margin-top:8px;color:#9a9aa6">'+h+'</div>'}
+window.onScan=chkPaint;
+function chkRun(){chkPaint(null);try{var h=document.getElementById("home"),r=document.getElementById("remote");Orbit.scan(h?h.value:"",r?r.value:"")}catch(e){}}
+function chkText(){var x=CT[lang];document.getElementById("hc").textContent=x.hc;document.getElementById("rescan").textContent=x.rescan}
+
+function paint(){chkText();var x=T[lang];document.documentElement.dir=lang=="ar"?"rtl":"ltr";document.documentElement.lang=lang;for(var k in x){var e=$(k);if(e)e.textContent=x[k]}}
 $("home").value=cfg.home||"http://192.168.2.1/kt/";$("remote").value=cfg.remote||"";$("net").value=cfg.net||"";paint();
-$("lg").onclick=function(){lang=lang=="ar"?"en":"ar";paint()};
+$("lg").onclick=function(){lang=lang=="ar"?"en":"ar";paint();chkRun()};
+$("rescan").onclick=chkRun;chkRun();
 $("b1").onclick=$("b4").onclick=function(){Orbit.open("https://my.zerotier.com/")};
 $("b2").onclick=function(){Orbit.copy($("net").value.trim())};
 $("b5").onclick=function(){Orbit.openZeroTier($("net").value.trim())};

@@ -1,8 +1,17 @@
 // Orbit Android app. Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved.
 package app.orbit.router;
 
+import android.content.Context;
 import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.webkit.JavascriptInterface;
+
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.util.Collections;
 
 import org.json.JSONObject;
 
@@ -26,6 +35,51 @@ JsApi(MainActivity a) { this.a = a; }
         if (!a.trusted()) return;
         a.sp.edit().putString("home", clean(home)).putString("remote", clean(remote)).putString("net", net == null ? "" : net.trim()).putString("lang", lang == null ? "" : lang).apply();
     }
+    // Starts a background check and sends the answer back to the page by calling onScan({...}).
+    @JavascriptInterface
+    public void scan(String homeArg, String remoteArg) {
+        if (!a.trusted()) return;
+        final String hArg = clean(homeArg), rArg = clean(remoteArg);
+        new Thread(() -> {
+            String json;
+            try {
+                String home = hArg.isEmpty() ? a.sp.getString("home", "") : hArg;
+                String remote = rArg.isEmpty() ? a.sp.getString("remote", "") : rArg;
+                boolean vpn = false, wifi = false;
+                ConnectivityManager cm = (ConnectivityManager) a.getSystemService(Context.CONNECTIVITY_SERVICE);
+                if (cm != null) {
+                    for (Network n : cm.getAllNetworks()) {
+                        NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                        if (nc == null) continue;
+                        if (nc.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) vpn = true;
+                        if (nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) wifi = true;
+                    }
+                }
+                boolean ztApp = false;
+                try { a.getPackageManager().getPackageInfo("com.zerotier.one", 0); ztApp = true; } catch (Exception e) { }
+                String ztIp = "";
+                String rh = MainActivity.hostOf(remote);
+                int cut = rh.lastIndexOf('.');
+                if (cut > 0) {
+                    String prefix = rh.substring(0, cut + 1);
+                    for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                        for (InetAddress ia : Collections.list(ni.getInetAddresses())) {
+                            if (ia instanceof Inet4Address && ia.getHostAddress().startsWith(prefix)) ztIp = ia.getHostAddress();
+                        }
+                    }
+                }
+                boolean homeOk = MainActivity.reach(home, 2500);
+                boolean remoteOk = !remote.isEmpty() && MainActivity.reach(remote, 5000);
+                json = "{\"zt_app\":" + ztApp + ",\"vpn\":" + vpn + ",\"wifi\":" + wifi + ",\"zt_ip\":\"" + ztIp + "\",\"home_set\":" + (!home.isEmpty())
+                        + ",\"remote_set\":" + (!remote.isEmpty()) + ",\"home_ok\":" + homeOk + ",\"remote_ok\":" + remoteOk + "}";
+            } catch (Exception e) {
+                json = "{\"error\":true}";
+            }
+            final String out = json;
+            a.runOnUiThread(() -> a.web.evaluateJavascript("window.onScan&&window.onScan(" + out + ")", null));
+        }).start();
+    }
+
     @JavascriptInterface
     public void done() {
         if (!a.trusted()) return;

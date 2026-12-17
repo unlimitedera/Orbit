@@ -2,30 +2,18 @@
 package app.orbit.router;
 
 import android.app.Activity;
-import android.app.DownloadManager;
-import android.content.ClipData;
-import android.content.ClipboardManager;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Environment;
+import android.view.Gravity;
 import android.view.View;
-import android.webkit.DownloadListener;
-import android.webkit.JavascriptInterface;
-import android.webkit.URLUtil;
 import android.webkit.ValueCallback;
-import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.Toast;
-
-import org.json.JSONObject;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -38,17 +26,31 @@ public class MainActivity extends Activity {
     WebView web;
     SharedPreferences sp;
     ValueCallback<Uri[]> chooser;
+    TextView splash;
     private long connectToken = 0;
     private long pausedAt = 0;
     boolean onFailPage = false;
+    // set when a page was opened by connect(), so the history can be cleared once it has loaded
+    boolean clearHistoryNext = false;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         sp = getSharedPreferences("orbit", MODE_PRIVATE);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
-        setContentView(web);
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        splash = new TextView(this);
+        splash.setText("Orbit");
+        splash.setTextColor(Color.parseColor("#9a9aa0"));
+        splash.setTextSize(18);
+        splash.setGravity(Gravity.CENTER);
+        splash.setBackgroundColor(Color.BLACK);
+        splash.setVisibility(View.GONE);
+        root.addView(splash, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -61,10 +63,19 @@ public class MainActivity extends Activity {
         route(getIntent());
     }
 
+    private boolean configured() {
+        return !sp.getString("home", "").isEmpty() || !sp.getString("remote", "").isEmpty();
+    }
+
     private void route(Intent i) {
-        if (i != null && "app.orbit.router.SETUP".equals(i.getAction())) { web.loadUrl(SETUP); return; }
-        if (sp.getString("home", "").isEmpty() && sp.getString("remote", "").isEmpty()) web.loadUrl(SETUP);
+        if (i != null && "app.orbit.router.SETUP".equals(i.getAction())) { showPage(SETUP); return; }
+        if (!configured()) showPage(SETUP);
         else connect();
+    }
+
+    void showPage(String url) {
+        splash.setVisibility(View.GONE);
+        web.loadUrl(url);
     }
 
     @Override
@@ -76,8 +87,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (pausedAt > 0 && (onFailPage || System.currentTimeMillis() - pausedAt > 10 * 60 * 1000)
-                && web.getUrl() != null && !web.getUrl().equals(SETUP) && (!sp.getString("home", "").isEmpty() || !sp.getString("remote", "").isEmpty())) connect();
+        String u = web.getUrl();
+        if (pausedAt > 0 && configured() && u != null && !u.equals(SETUP)
+                && (onFailPage || System.currentTimeMillis() - pausedAt > 10 * 60 * 1000)) connect();
     }
 
     static String hostOf(String u) {
@@ -86,7 +98,7 @@ public class MainActivity extends Activity {
 
     // The panel answers /kt/VERSION with its version number. Checking that makes sure we reached
     // Orbit and not some other device that happens to share the same address on another network.
-    private static boolean reach(String base, int timeoutMs) {
+    static boolean reach(String base, int timeoutMs) {
         if (base == null || base.isEmpty()) return false;
         HttpURLConnection c = null;
         try {
@@ -109,7 +121,8 @@ public class MainActivity extends Activity {
         final long token = ++connectToken;
         final String home = sp.getString("home", "");
         final String remote = sp.getString("remote", "");
-        web.loadDataWithBaseURL(null, "<body style='background:#000;color:#9a9aa0;font:16px sans-serif;display:grid;place-items:center;height:100vh;margin:0'>Orbit</body>", "text/html", "utf-8", null);
+        // A plain overlay instead of a page, so it never ends up in the back history.
+        splash.setVisibility(View.VISIBLE);
         new Thread(() -> {
             String pick = null;
             if (reach(home, 1800)) pick = home;
@@ -118,7 +131,8 @@ public class MainActivity extends Activity {
             final String go = pick;
             runOnUiThread(() -> {
                 if (token != connectToken) return;
-                if (go == null) { onFailPage = true; web.loadUrl(FAIL); } else { onFailPage = false; web.loadUrl(go); }
+                clearHistoryNext = true;
+                if (go == null) { onFailPage = true; showPage(FAIL); } else { onFailPage = false; showPage(go); }
             });
         }).start();
     }
@@ -136,14 +150,16 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         String u = web.getUrl();
-        if (u != null && u.startsWith("file:") && !sp.getString("home", "").isEmpty()) { connect(); return; }
+        if (splash.getVisibility() == View.VISIBLE) { super.onBackPressed(); return; }
+        if (u != null && u.startsWith("file:")) {
+            // Setup goes back to the panel when it is configured. The "can't reach" page just leaves the app.
+            if (u.equals(SETUP) && configured()) { connect(); return; }
+            super.onBackPressed();
+            return;
+        }
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
     volatile boolean onAsset = false;
     boolean trusted() { return onAsset; }
-
-
-
-
 }
