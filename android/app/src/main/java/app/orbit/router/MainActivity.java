@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
     SharedPreferences sp;
     ValueCallback<Uri[]> chooser;
     TextView splash;
+    Updater up;
     private long connectToken = 0;
     private long pausedAt = 0;
     boolean onFailPage = false;
@@ -56,11 +57,16 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
         s.setMediaPlaybackRequiresUserGesture(true);
+        String ua = s.getUserAgentString();
+        up = new Updater(this);
+        s.setUserAgentString(ua + " OrbitApp/" + up.version());
         web.addJavascriptInterface(new JsApi(this), "Orbit");
+        web.addJavascriptInterface(new AppApi(this), "OrbitApp");
         web.setWebViewClient(new OrbitClient(this));
         web.setWebChromeClient(new OrbitChrome(this));
         web.setDownloadListener(new OrbitDownloads(this));
         route(getIntent());
+        up.autoCheck();
     }
 
     private boolean configured() {

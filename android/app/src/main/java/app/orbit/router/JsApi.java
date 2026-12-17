@@ -97,6 +97,15 @@ JsApi(MainActivity a) { this.a = a; }
     }
 
     @JavascriptInterface
+    public String appVersion() { return a.up.version(); }
+
+    @JavascriptInterface
+    public void checkUpdate() { if (a.trusted()) a.up.check(true); }
+
+    @JavascriptInterface
+    public void installUpdate() { if (a.trusted()) a.up.install(); }
+
+    @JavascriptInterface
     public void done() {
         if (!a.trusted()) return;
         a.runOnUiThread(new Ui(a, 1, ""));

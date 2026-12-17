@@ -2,6 +2,9 @@
 
 A small app that opens your Orbit panel like an app, at home and away.
 
+## Updates
+The app checks GitHub about twice a day and asks before it updates. You can also tap Check for updates in the app settings, or in the panel under System. Android asks you to confirm the install. The update must be signed with the same key as the installed app.
+
 ## Install
 1. [Download Orbit.apk](https://github.com/unlimitedera/Orbit/raw/main/android/Orbit.apk) on your phone.
 2. Open it and allow installs from your browser or files app when Android asks.

@@ -26,6 +26,8 @@ class Ui implements Runnable {
             Toast.makeText(a, "Copied", Toast.LENGTH_SHORT).show();
         } else if (what == 4) {
             try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(arg))); } catch (Exception e) { }
+        } else if (what == 7) {
+            a.up.ask();
         } else if (what == 5) {
             try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("zerotier://join/" + arg))); return; } catch (Exception e) { }
             Intent i = a.getPackageManager().getLaunchIntentForPackage("com.zerotier.one");

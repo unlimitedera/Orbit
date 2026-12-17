@@ -25,7 +25,7 @@ import tempfile
 work = os.path.join(tempfile.gettempdir(), "orbit-build")
 shutil.rmtree(work, ignore_errors=True)
 os.makedirs(work, exist_ok=True)
-vname = a.version_name or open(os.path.join(here, "..", "VERSION")).read().strip()
+vname = a.version_name or open(os.path.join(here, "APP_VERSION")).read().strip()
 if a.version_code is None:
     pp = [int(x) for x in vname.split(".")]
     a.version_code = pp[0] * 10000 + pp[1] * 100 + pp[2]

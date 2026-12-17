@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.16.0
+- Android app: updates itself from GitHub. It checks about twice a day and asks before it updates. There is also a Check for updates button in the app settings and in the panel under System.
+- Android app: a settings button in the panel header and an Orbit app card in System open the app settings, so you can change the router addresses without reinstalling.
+- Android app: the home screen shortcut popup and install steps no longer show inside the app.
+
 ## 2.15.0
 - The live download and upload meter now updates every second and keeps the last 2 minutes on the graph, so short bursts like video streaming show up.
 - Hardware offload on the router is switched off so the meter counts all traffic. Software offload stays on.
