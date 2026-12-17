@@ -73,6 +73,7 @@ local function loadState()
   st.family = st.family or { macs = {} }
   st.family.macs = st.family.macs or {}
   st.alerts = st.alerts or {}
+  st.pc = st.pc or {}
   st.notify = st.notify or { new_devices = true, usage = true, ntfy = "", known = {}, seeded = false, alerted = {} }
   st.notify.known = st.notify.known or {}
   st.notify.alerted = st.notify.alerted or {}
@@ -213,6 +214,7 @@ local function computeBlocked(st)
       if d + up >= gb * 1073741824 then res[mac] = res[mac] or "quota" end
     end
   end
+  for mac in pairs(pcLimited(st)) do res[mac] = res[mac] or "limit" end
   local nowm, wd = nowParts()
   for _, s in ipairs(st.schedules) do
     if s.kind == "block" and s.enabled and isMac(s.mac) and inWindow(s, nowm, wd) then res[s.mac] = res[s.mac] or "schedule" end
@@ -844,8 +846,23 @@ local function adNftApply()
   if famAlive() then for mac in pairs(st.family.macs) do fam[#fam + 1] = mac end end
   local adOk = st.adblock.enabled and adAlive() and adListening()
   if adOk then for mac in pairs(st.adblock.off) do off[#off + 1] = mac end end
-  if #fam == 0 and not adOk then return end
+  local pcm = pcMapLoad()
+  local byPort, pcMacs = {}, {}
+  for mac, port in pairs(pcm) do
+    byPort[port] = byPort[port] or {}
+    table.insert(byPort[port], mac)
+    pcMacs[#pcMacs + 1] = mac
+  end
+  if #fam == 0 and not adOk and #pcMacs == 0 then return end
   local f = "table inet kt_dns {\n chain pre {\n  type nat hook prerouting priority -150; policy accept;\n"
+  local ports = {}
+  for port in pairs(byPort) do ports[#ports + 1] = port end
+  table.sort(ports)
+  for _, port in ipairs(ports) do
+    for _, pr in ipairs({ "udp", "tcp" }) do
+      f = f .. "  meta nfproto ipv4 iifname \"br-lan\" ether saddr { " .. table.concat(byPort[port], ", ") .. " } " .. pr .. " dport 53 counter dnat ip to " .. lan .. ":" .. port .. "\n"
+    end
+  end
   if #fam > 0 then
     for _, pr in ipairs({ "udp", "tcp" }) do
       f = f .. "  meta nfproto ipv4 iifname \"br-lan\" ether saddr { " .. table.concat(fam, ", ") .. " } " .. pr .. " dport 53 counter dnat ip to " .. lan .. ":" .. FAM_PORT .. "\n"
@@ -855,6 +872,7 @@ local function adNftApply()
     local skip = {}
     for _, m in ipairs(off) do skip[#skip + 1] = m end
     for _, m in ipairs(fam) do skip[#skip + 1] = m end
+    for _, m in ipairs(pcMacs) do skip[#skip + 1] = m end
     local excl = #skip > 0 and ("ether saddr != { " .. table.concat(skip, ", ") .. " } ") or ""
     for _, pr in ipairs({ "udp", "tcp" }) do
       f = f .. "  meta nfproto ipv4 iifname \"br-lan\" " .. excl .. pr .. " dport 53 counter dnat ip to " .. lan .. ":" .. AD_PORT .. "\n"
@@ -1088,6 +1106,167 @@ local function adTick(st)
   end
 end
 
+-- ---------- parental rules: site and category blocking, schedule, daily time ----------
+PC_CATS = {
+  { id = "social", d = { "facebook.com", "fbcdn.net", "fb.com", "instagram.com", "cdninstagram.com", "threads.net", "tiktok.com", "tiktokv.com", "tiktokcdn.com", "tiktokcdn-us.com", "byteoversea.com", "musical.ly", "snapchat.com", "sc-cdn.net", "snap.com", "x.com", "twitter.com", "twimg.com", "t.co", "reddit.com", "redd.it", "redditmedia.com", "redditstatic.com", "pinterest.com", "pinimg.com", "linkedin.com", "tumblr.com", "bsky.app", "bluesky.app", "quora.com", "likee.video", "kwai.com" } },
+  { id = "chat", d = { "whatsapp.com", "whatsapp.net", "wa.me", "telegram.org", "t.me", "telegram.me", "telesco.pe", "signal.org", "viber.com", "messenger.com", "wechat.com", "line.me", "discord.com", "discord.gg", "discordapp.com", "discordapp.net", "skype.com", "kik.com", "imo.im" } },
+  { id = "video", d = { "youtube.com", "youtu.be", "googlevideo.com", "ytimg.com", "youtube-nocookie.com", "youtubekids.com", "netflix.com", "nflxvideo.net", "nflximg.net", "nflxso.net", "nflxext.com", "disneyplus.com", "disney-plus.net", "bamgrid.com", "dssott.com", "primevideo.com", "aiv-cdn.net", "hulu.com", "twitch.tv", "ttvnw.net", "jtvnw.net", "vimeo.com", "dailymotion.com", "max.com", "hbomax.com", "shahid.net", "shahid.mbc.net", "osnplus.com", "watchit.com", "tv360.vn", "crunchyroll.com", "kick.com" } },
+  { id = "games", d = { "roblox.com", "rbxcdn.com", "robloxlabs.com", "epicgames.com", "fortnite.com", "unrealengine.com", "steampowered.com", "steamcommunity.com", "steamstatic.com", "steamcontent.com", "steamserver.net", "minecraft.net", "mojang.com", "xbox.com", "xboxlive.com", "playstation.com", "playstation.net", "sonyentertainmentnetwork.com", "nintendo.com", "nintendo.net", "riotgames.com", "leagueoflegends.com", "valorant.com", "supercell.com", "supercell.net", "clashofclans.com", "clashroyale.com", "brawlstars.com", "ea.com", "battle.net", "blizzard.com", "activision.com", "callofduty.com", "ubisoft.com", "ubi.com", "pubgmobile.com", "krafton.com", "garena.com", "freefiremobile.com", "moonton.com", "mobilelegends.com", "innersloth.com", "mihoyo.com", "hoyoverse.com", "genshinimpact.com", "twitch.tv" } },
+  { id = "gambling", d = { "bet365.com", "1xbet.com", "1xbet.org", "betway.com", "888casino.com", "pokerstars.com", "stake.com", "draftkings.com", "fanduel.com", "williamhill.com", "betfair.com", "unibet.com", "bwin.com", "22bet.com", "melbet.com", "mostbet.com", "parimatch.com", "1win.com", "bovada.lv", "betano.com", "888poker.com", "partypoker.com", "ladbrokes.com", "paddypower.com", "bet9ja.com", "sportybet.com", "linebet.com" } },
+  { id = "dating", d = { "tinder.com", "gotinder.com", "bumble.com", "hinge.co", "grindr.com", "badoo.com", "okcupid.com", "match.com", "pof.com", "happn.com", "omegle.com", "azar.live" } },
+  { id = "ai", d = { "chatgpt.com", "openai.com", "oaiusercontent.com", "character.ai", "gemini.google.com", "claude.ai", "perplexity.ai", "copilot.microsoft.com", "midjourney.com", "poe.com" } },
+}
+function pcCat(id) for _, c in ipairs(PC_CATS) do if c.id == id then return c end end end
+function pcClean(site)
+  local v = trim(tostring(site or "")):lower():gsub("^%w+://", ""):gsub("[/?#].*$", ""):gsub("^www%.", ""):gsub(":%d+$", "")
+  if v:match("^[a-z0-9][a-z0-9%-%.]*%.[a-z][a-z0-9%-]+$") and #v <= 100 and not v:match("%.%.") then return v end
+end
+function pcEffective(rule, nowm, wd)
+  if not rule or not rule.on then return nil end
+  local sc = rule.sched or {}
+  local active = (sc.mode ~= "window") or inWindow(sc, nowm, wd)
+  if not active then return {} end
+  local set, list = {}, {}
+  local function add(d) if not set[d] then set[d] = true; list[#list + 1] = d end end
+  for _, id in ipairs(rule.cats or {}) do local c = pcCat(id); if c then for _, d in ipairs(c.d) do add(d) end end end
+  for _, d in ipairs(rule.sites or {}) do add(d) end
+  table.sort(list)
+  return list
+end
+PC_USE = "/tmp/kt_pcuse.json"
+function pcUseLoad()
+  local u = json.parse(readfile(PC_USE) or readfile("/etc/kt/pcuse.json") or "") or {}
+  u.min, u.last, u.hit = u.min or {}, u.last or {}, u.hit or {}
+  if u.day ~= os.date("%Y-%m-%d") then u.day = os.date("%Y-%m-%d"); u.min = {}; u.hit = {} end
+  return u
+end
+function pcAccount(st)
+  local u = pcUseLoad()
+  local usage = loadUsage()
+  local today = usage[os.date("%Y-%m-%d")] or {}
+  local changed = false
+  for mac, rule in pairs(st.pc) do
+    if rule.on and (tonumber(rule.limit) or 0) > 0 then
+      local row = today[mac] or {}
+      local tot = (row.d or 0) + (row.u or 0)
+      local last = u.last[mac]
+      local delta = last and tot - last or 0
+      if delta >= 150000 then u.min[mac] = (u.min[mac] or 0) + 1; changed = true end
+      u.last[mac] = tot
+      if (u.min[mac] or 0) >= tonumber(rule.limit) and not u.hit[mac] then
+        u.hit[mac] = true; changed = true
+        local ls = leases()
+        local name = nameFor(st, ls, mac); if name == "" then name = mac end
+        pcall(notify, st, "pc_limit", name, tostring(math.floor(tonumber(rule.limit) / 6) / 10), "Daily internet time reached", name .. " used its daily internet time")
+      end
+    end
+  end
+  writefile(PC_USE, json.stringify(u))
+  if tonumber(os.date("%M")) == 0 then os.execute("mkdir -p /etc/kt"); writefile("/etc/kt/pcuse.json", json.stringify(u)) end
+end
+function pcLimited(st)
+  local u = pcUseLoad()
+  local res = {}
+  for mac, rule in pairs(st.pc) do
+    if rule.on and (tonumber(rule.limit) or 0) > 0 and (u.min[mac] or 0) >= tonumber(rule.limit) then res[mac] = true end
+  end
+  return res
+end
+PC_MAP = "/tmp/kt_pcmap.json"
+function pcMapLoad() return json.parse(readfile(PC_MAP) or "") or {} end
+function pcApply(force)
+  local st = loadState()
+  local nowm, wd = nowParts()
+  local fam = {}
+  local groups, order = {}, {}
+  for mac, rule in pairs(st.pc) do
+    local list = pcEffective(rule, nowm, wd)
+    if list and #list > 0 then
+      local up = 53
+      if st.family.macs[mac] and famAlive() then up = 5354
+      elseif st.adblock.enabled and not st.adblock.off[mac] and adAlive() and adListening() then up = 5353 end
+      local key = up .. "|" .. table.concat(list, ",")
+      if not groups[key] then groups[key] = { up = up, list = list, macs = {} }; order[#order + 1] = key end
+      table.insert(groups[key].macs, mac)
+    end
+  end
+  table.sort(order)
+  local map, want = {}, {}
+  local n = 0
+  for _, key in ipairs(order) do
+    n = n + 1
+    if n > 6 then break end
+    local g, port = groups[key], 5360 + n
+    local lines = { "port=" .. port, "listen-address=" .. lanIp(), "bind-interfaces", "no-resolv", "no-hosts", "no-poll", "cache-size=0",
+      "server=" .. (g.up == 53 and "127.0.0.1" or lanIp()) .. "#" .. g.up, "user=dnsmasq", "group=dnsmasq", "pid-file=/tmp/kt_pc" .. n .. ".pid" }
+    for _, d in ipairs(g.list) do lines[#lines + 1] = "address=/" .. d .. "/0.0.0.0" end
+    local conf = table.concat(lines, "\n") .. "\n"
+    local cf = "/tmp/kt_pc" .. n .. ".conf"
+    local pid = trim(readfile("/tmp/kt_pc" .. n .. ".pid") or "")
+    local alive = pid:match("^%d+$") and exists("/proc/" .. pid)
+    if force or readfile(cf) ~= conf or not alive then
+      if alive then sh("kill " .. pid) end
+      sh("for p in $(ps | grep '[k]t_pc" .. n .. ".conf' | awk '{print $1}'); do kill $p; done")
+      os.execute("sleep 1")
+      writefile(cf, conf)
+      sh("dnsmasq -C " .. cf)
+      for _ = 1, 20 do
+        if trim(sh("netstat -lun | grep -c ':" .. port .. " '")) ~= "0" then break end
+        os.execute("sleep 1")
+      end
+    end
+    if trim(sh("netstat -lun | grep -c ':" .. port .. " '")) ~= "0" then
+      want[n] = true
+      for _, mac in ipairs(g.macs) do map[mac] = port end
+    end
+  end
+  for i = 1, 6 do
+    if not want[i] then
+      local pid = trim(readfile("/tmp/kt_pc" .. i .. ".pid") or "")
+      if pid:match("^%d+$") then sh("kill " .. pid) end
+      os.remove("/tmp/kt_pc" .. i .. ".pid"); os.remove("/tmp/kt_pc" .. i .. ".conf")
+    end
+  end
+  local old = readfile(PC_MAP)
+  local new = json.stringify(map)
+  writefile(PC_MAP, new)
+  if old ~= new or force then adNftApply() end
+  return n <= 6
+end
+function pcTick(st)
+  pcall(pcAccount, st)
+  local any = false
+  for _ in pairs(st.pc) do any = true; break end
+  if not any and not exists(PC_MAP) then return end
+  local nowm, wd = nowParts()
+  local sig = {}
+  for mac, rule in pairs(st.pc) do
+    local list = pcEffective(rule, nowm, wd)
+    sig[#sig + 1] = mac .. ":" .. (list and #list or -1) .. ":" .. (list and list[1] or "")
+  end
+  table.sort(sig)
+  local s2 = table.concat(sig, ";") .. "|" .. tostring(famAlive()) .. tostring(adAlive())
+  local prev = readfile("/tmp/kt_pcsig")
+  local mapAlive = true
+  for _, port in pairs(pcMapLoad()) do
+    if trim(sh("netstat -lun | grep -c ':" .. port .. " '")) == "0" then mapAlive = false end
+  end
+  if prev ~= s2 or not mapAlive then
+    writefile("/tmp/kt_pcsig", s2)
+    pcApply(false)
+  end
+end
+function pcState(st, mac)
+  local r = st.pc[mac] or {}
+  local u = pcUseLoad()
+  local nowm, wd = nowParts()
+  local eff = pcEffective(st.pc[mac], nowm, wd)
+  local cats = {}
+  for _, c in ipairs(PC_CATS) do cats[#cats + 1] = { id = c.id, n = #c.d } end
+  return { on = r.on and true or false, cats = r.cats or {}, sites = r.sites or {}, sched = r.sched or { mode = "always", days = { 0, 1, 2, 3, 4, 5, 6 }, from = "21:00", to = "07:00" },
+    limit = tonumber(r.limit) or 0, used = u.min[mac] or 0, hit = u.hit[mac] and true or false, active = (eff and #eff > 0) and true or false, all = cats }
+end
+
 -- ---------- updater (public GitHub repo, no token needed) ----------
 local function installedVersion() return trim(readfile("/www/kt/VERSION") or "0.0.0") end
 local function verNum(v)
@@ -1282,6 +1461,7 @@ end
 local function tick()
   local st = loadState()
   pcall(collect)
+  pcall(pcTick, st)
   pcall(refresh, false)
   pcall(schedulesTick, st)
   pcall(failoverTick, st)
@@ -1306,6 +1486,7 @@ end
 if arg and arg[1] == "apply" then refresh(true); os.exit(0) end
 if arg and arg[1] == "adupdate" then adUpdate(); os.exit(0) end
 if arg and arg[1] == "famupdate" then famUpdate(); os.exit(0) end
+if arg and arg[1] == "pcapply" then pcApply(true); os.exit(0) end
 if arg and arg[1] == "adstart" then adStart(); os.exit(0) end
 if arg and arg[1] == "tick" then tick(); os.exit(0) end
 
@@ -1465,7 +1646,7 @@ elseif act == "devices" then
       list[#list + 1] = { mac = mac, ip = n.ip, name = nameFor(st, ls, mac), alias = st.names[mac], priv = (("26ae"):find(mac:sub(2, 2), 1, true) ~= nil), band = w and w.band or "LAN", signal = w and w.signal or nil,
         online = (w ~= nil) or n.state == "REACHABLE", vpn = not byp[mac], blocked = false, down = l.down or 0, up = l.up or 0,
         static = stat[mac], today = t, month = { d = md, u = mu }, quota = st.quota[mac] or 0,
-        ads = not st.adblock.off[mac], fam = st.family.macs[mac] and true or false, alert = st.alerts[mac] or 0, adn = ((adLoadStat().devs[os.date("%Y-%m-%d")] or {})[mac]) or 0 }
+        ads = not st.adblock.off[mac], fam = st.family.macs[mac] and true or false, pc = (st.pc[mac] and st.pc[mac].on) and true or false, alert = st.alerts[mac] or 0, adn = ((adLoadStat().devs[os.date("%Y-%m-%d")] or {})[mac]) or 0 }
     end
   end
   local seen = {}
@@ -1798,6 +1979,49 @@ elseif act == "fam_get" then
   local devs, ls = {}, leases()
   for mac in pairs(st.family.macs) do devs[#devs + 1] = { mac = mac, name = nameFor(st, ls, mac), today = (a.devs[today] or {})[mac] or 0, total = a.tot[mac] or 0 } end
   reply({ ok = true, today = a.days[today] or 0, total = a.total, week = week, devs = devs, count = st.family.count or 0, ready = exists(FAM_SAVE), active = famAlive() })
+
+elseif act == "pc_get" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  reply({ ok = true, pc = pcState(loadState(), req.mac:lower()) })
+
+elseif act == "pc_set" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  local mac = req.mac:lower()
+  local st = loadState()
+  if not req.on then
+    local r = st.pc[mac]
+    if r then r.on = false end
+  else
+    local cats, sites, seen = {}, {}, {}
+    for _, id in ipairs(req.cats or {}) do if pcCat(id) and not seen[id] then seen[id] = true; cats[#cats + 1] = id end end
+    local sseen = {}
+    for _, v in ipairs(req.sites or {}) do
+      local c = pcClean(v)
+      if c and not sseen[c] and #sites < 100 then sseen[c] = true; sites[#sites + 1] = c end
+    end
+    local sc = req.sched or {}
+    local mode = sc.mode == "window" and "window" or "always"
+    local days = {}
+    for _, d in ipairs(sc.days or {}) do d = tonumber(d); if d and d >= 0 and d <= 6 then days[#days + 1] = d end end
+    local f, t2 = isHM(sc.from), isHM(sc.to)
+    if mode == "window" and (not f or not t2 or f == t2 or #days == 0) then reply({ ok = false, error = "sched" }) end
+    local limit = math.floor(tonumber(req.limit) or 0)
+    if limit < 0 or limit > 1440 then reply({ ok = false, error = "limit" }) end
+    st.pc[mac] = { on = true, cats = cats, sites = sites, sched = { mode = mode, days = days, from = sc.from or "21:00", to = sc.to or "07:00" }, limit = limit }
+    if limit == 0 then local u = pcUseLoad(); u.hit[mac] = nil; writefile(PC_USE, json.stringify(u)) end
+  end
+  saveState(st)
+  os.remove("/tmp/kt_pcsig")
+  bg("/www/cgi-bin/kt pcapply")
+  reply({ ok = true })
+
+elseif act == "pc_reset_time" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  local mac = req.mac:lower()
+  local u = pcUseLoad(); u.min[mac] = 0; u.hit[mac] = nil
+  writefile(PC_USE, json.stringify(u))
+  bg("/www/cgi-bin/kt apply")
+  reply({ ok = true })
 
 elseif act == "family_set" then
   if not isMac(req.mac) then reply({ ok = false }) end

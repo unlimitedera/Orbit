@@ -1,5 +1,12 @@
 # Orbit changelog
 
+## 2.10.0
+- Parental controls per device. Open a device and tap Set up rules.
+- Block whole kinds of sites with one tap: social media, messaging, video and streaming, games, gambling, dating and AI chat. Or add any site by name.
+- Choose when it applies: always, or only on certain days and hours.
+- Set a daily internet time. When the device has used it up, its internet is turned off until midnight. You can reset it for the day.
+- You get a notification when a device uses up its daily time.
+
 ## 2.9.3
 - Top sites, Live and Recent requests now show site names instead of numbers where the router has seen the device look the site up. Old entries turn into names over time as the router learns them.
 
