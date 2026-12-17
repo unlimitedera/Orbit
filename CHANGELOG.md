@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.5.2
+- The install steps for Android now match what Chrome really shows: Create shortcut, with Open as window on.
+- Added the files the one-tap Install button needs. It appears when the panel is opened over https.
+
 ## 2.5.1
 - On phones, a small card offers to add Orbit to the home screen. If you tap Not now it never shows again. You can always find the steps in System, Install on your phone.
 
