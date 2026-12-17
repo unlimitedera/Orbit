@@ -29,7 +29,7 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 
 ## What you get
 
-| | |
+| Area | What you get |
 |---|---|
 | **Home** | VPN status with country flag, live speed, RAM, uptime, one-tap server switch with a progress screen. |
 | **Devices** | Every device by name, with its own speed limit, data limit, fixed IP, block switch and VPN switch. iPhones and Androids both get proper names. |
@@ -98,7 +98,7 @@ The last version is kept, so you can roll back in one tap. No account or token n
 
 ### What the installer needs
 
-| | |
+| What | Needed |
 |---|---|
 | Router | OpenWrt or ImmortalWrt with LuCI (Lua) |
 | Space | About 3 MB free in the overlay |
@@ -201,7 +201,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 
 # العربية
 
-**Orbit لوحة تحكم لراوتر OpenWrt. متصممة للموبايل اللي في إيدك.**
+**لوحة تحكم لراوتر OpenWrt اسمها Orbit، متصممة للموبايل اللي في إيدك.**
 
 بدّل سيرفرات الـ VPN، شوف مين متصل، اقفل الإعلانات، حط قواعد للأولاد، وقيس سرعة النت الحقيقية.
 كل ده بيتركّب جنب الفيرموير، يعني مفيش فلاش، وتقدر تشيله بأمر واحد.
@@ -220,7 +220,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 
 ## هتاخد إيه
 
-| | |
+| القسم | هتاخد إيه |
 |---|---|
 | **الرئيسية** | حالة الـ VPN مع علم الدولة، السرعة اللحظية، الرامات، مدة التشغيل، وتبديل السيرفر بلمسة واحدة. |
 | **الأجهزة** | كل جهاز باسمه، وليه حد سرعة وحد بيانات وIP ثابت وزرار حظر وزرار VPN. الآيفون والأندرويد بياخدوا أسماء صح. |
@@ -256,17 +256,25 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 
 اتصل بالراوتر بـ SSH. على ويندوز وماك ولينكس، افتح تيرمنال واكتب:
 
+<div dir="ltr" align="left">
+
 ```sh
 ssh root@192.168.1.1
 ```
 
+</div>
+
 بعدين الصق الأمر ده واضغط Enter:
+
+<div dir="ltr" align="left">
 
 ```sh
 curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | sh
 ```
 
-افتح `http://192.168.1.1/kt/` في المتصفح واختار باسورد للوحة. خلصت.
+</div>
+
+افتح <span dir="ltr">`http://192.168.1.1/kt/`</span> في المتصفح واختار باسورد للوحة. خلصت.
 
 لو GitHub محجوب على شبكتك، المثبّت بيجرب بروكسي الـ VPN بتاع الراوتر لوحده.
 
@@ -277,12 +285,12 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 
 ### المثبّت محتاج إيه
 
-| | |
+| الحاجة | المطلوب |
 |---|---|
-| الراوتر | OpenWrt أو ImmortalWrt مع LuCI (Lua) |
+| الراوتر | راوتر شغال بنظام OpenWrt أو ImmortalWrt مع LuCI (Lua) |
 | المساحة | حوالي 3 ميجا فاضيين |
 | الإنترنت | الراوتر لازم يوصل لـ GitHub، على طول أو من خلال الـ VPN |
-| اختياري | OpenClash لمميزات الـ VPN. من غيره باقي اللوحة بتشتغل. |
+| اختياري | إضافة OpenClash لمميزات الـ VPN. من غيره باقي اللوحة بتشتغل. |
 
 ### الإزالة
 
@@ -301,19 +309,19 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 
 ## الدخول من بعيد
 
-Orbit بيستخدم شبكة خاصة ببلاش وانت اللي مالكها، عن طريق [ZeroTier](https://www.zerotier.com). محدش تاني يقدر يوصل للراوتر. مش محتاج IP ثابت ولا أي إعدادات من شركة النت.
+بيستخدم Orbit شبكة خاصة ببلاش وانت اللي مالكها، عن طريق [ZeroTier](https://www.zerotier.com). محدش تاني يقدر يوصل للراوتر. مش محتاج IP ثابت ولا أي إعدادات من شركة النت.
 
 1. اعمل حساب ببلاش على [my.zerotier.com](https://my.zerotier.com) واضغط **Create Network**. انسخ الـ Network ID (16 حرف).
 2. في Orbit روح **النظام ← الدخول من بعيد**. الصق الـ ID واضغط **Connect router**. أول مرة الراوتر بينزّل ZeroTier (حوالي 2 ميجا).
 3. في موقع ZeroTier علّم على **Auth** جنب الراوتر في قايمة الأعضاء.
 4. على موبايلك نزّل **ZeroTier One** وانضم لنفس الشبكة وعلّم **Auth** للموبايل.
-5. افتح العنوان اللي Orbit بيعرضه، زي `http://10.x.x.x/kt/`، أو الصقه في تطبيق الأندرويد.
+5. افتح العنوان اللي Orbit بيعرضه، زي <span dir="ltr">`http://10.x.x.x/kt/`</span>، أو الصقه في تطبيق الأندرويد.
 
 تطبيق ZeroTier لازم يكون شغال على موبايلك وانت بعيد.
 
 ## اختبار السرعة
 
-Orbit بيقيس من مكانين. اختار واحد تحت العدّاد.
+بيقيس Orbit من مكانين. اختار واحد تحت العدّاد.
 
 - **الجهاز ده** بيقيس موبايلك أو كمبيوترك للإنترنت. وانت بعيد بيظهر اتصال موبايلك، مش الراوتر.
 - **الراوتر** بيخلي الراوتر نفسه ينزّل ويرفع على خطه. استخدمه وانت بعيد. بيتخطى الـ VPN وبيحسب أي حاجة تانية بتستخدم النت في اللحظة دي.
@@ -337,7 +345,7 @@ Orbit بيقيس من مكانين. اختار واحد تحت العدّاد.
 
 | المشكلة | جرّب ده |
 |---|---|
-| `orbit.home` مش بيفتح على موبايلي | استخدم `http://192.168.1.1/kt/`. كروم ممكن يضيف `https://`، وPrivate DNS ممكن يخفي الأسماء المحلية. |
+| العنوان `orbit.home` مش بيفتح على موبايلي | استخدم <span dir="ltr">`http://192.168.1.1/kt/`</span>. كروم ممكن يضيف `https://`، وPrivate DNS ممكن يخفي الأسماء المحلية. |
 | كروم بيعرض "Create shortcut" بس | ده طبيعي على http العادي. تطبيق الأندرويد أحسن. |
 | بتطلع من الحساب كل شوية | حدّث لنسخة 2.13 أو أحدث. الدخول بقى بيفضل 30 يوم وبيعدّي إعادة التشغيل. |
 | التطبيق بيقول مش قادر يوصل للراوتر | افتح فحص الاتصال. هيوريك لو الراوتر اتلاقى وZeroTier متصل ولا لأ. |
