@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.8.0
+- New DMZ in System. Pick one device and all incoming internet traffic goes to it. The device also gets a fixed address, and Orbit warns you if the router sits behind another router that needs its own DMZ.
+
 ## 2.7.1
 - Every pop-up now has a close button (a cross) in the corner. Tapping outside it or pressing Esc still closes it too.
 

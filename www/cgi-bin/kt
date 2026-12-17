@@ -1894,6 +1894,39 @@ elseif act == "static_del" then
   if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/dnsmasq restart") end
   reply({ ok = true })
 
+elseif act == "dmz_get" then
+  local st = loadState()
+  local on = trim(sh(U .. " -q get firewall.kt_dmz.dest_ip")) ~= "" and trim(sh(U .. " -q get firewall.kt_dmz.enabled")) ~= "0"
+  local ip = trim(sh(U .. " -q get firewall.kt_dmz.dest_ip"))
+  local wan = trim(sh("ip -4 -o addr show dev wan | awk '{print $4}' | cut -d/ -f1 | head -1"))
+  reply({ ok = true, enabled = on, ip = ip, mac = st.dmz and st.dmz.mac or nil, wan_ip = wan, double_nat = wan:match("^192%.168%.") ~= nil or wan:match("^10%.") ~= nil or wan:match("^172%.") ~= nil })
+
+elseif act == "dmz_set" then
+  local st = loadState()
+  if not req.enabled then
+    sh(U .. " -q delete firewall.kt_dmz; " .. U .. " commit firewall")
+    st.dmz = nil; saveState(st)
+    if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/firewall reload") end
+    reply({ ok = true })
+  end
+  if not isMac(req.mac) then reply({ ok = false, error = "value" }) end
+  local mac = req.mac:lower()
+  local nb, ls = neighbors(), leases()
+  local ip = (nb[mac] and nb[mac].ip) or (ls[mac] and ls[mac].ip)
+  if not ip or not isIp(ip) then reply({ ok = false, error = "offline" }) end
+  -- pin the device to this address so the DMZ never points at someone else
+  local sec = "dhcp.kt_host_" .. mk(mac)
+  if trim(sh(U .. " -q get " .. sec .. ".ip")) ~= ip then
+    sh(U .. " set " .. sec .. "=host; " .. U .. " set " .. sec .. ".mac=" .. q(mac) .. "; " .. U .. " set " .. sec .. ".ip=" .. q(ip) .. "; " .. U .. " commit dhcp")
+    if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/dnsmasq reload") end
+  end
+  local f = "firewall.kt_dmz"
+  sh(U .. " set " .. f .. "=redirect; " .. U .. " set " .. f .. ".name='KT DMZ'; " .. U .. " set " .. f .. ".src=wan; " .. U .. " set " .. f .. ".dest=lan; " ..
+    U .. " set " .. f .. ".target=DNAT; " .. U .. " set " .. f .. ".proto='tcp udp'; " .. U .. " set " .. f .. ".dest_ip=" .. q(ip) .. "; " .. U .. " commit firewall")
+  st.dmz = { mac = mac }; saveState(st)
+  if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/firewall reload") end
+  reply({ ok = true, ip = ip })
+
 elseif act == "pf_list" then
   reply({ ok = true, list = loadState().pf })
 
