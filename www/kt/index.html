@@ -259,6 +259,12 @@ table.mini-t{width:100%;border-collapse:collapse}
 .tiles>div.on{border-color:var(--accent)}
 .tiles .l{font-size:12px;color:var(--tx2)}.tiles .v{font-size:20px;font-weight:700;letter-spacing:-.02em}.tiles .v small{font-size:12px;color:var(--tx2);font-weight:600;margin-inline-start:3px}
 .upd-notes{white-space:pre-wrap;font-size:13px;color:var(--tx2);background:var(--card2);border-radius:12px;padding:12px;margin-top:12px;max-height:180px;overflow:auto}
+.sheet{position:relative}
+.sheet .xbtn{position:absolute;top:12px;inset-inline-end:12px;width:32px;height:32px;border-radius:50%;border:0;background:color-mix(in srgb,var(--tx) 12%,transparent);color:var(--tx2);cursor:pointer;display:grid;place-items:center;padding:0;z-index:2;touch-action:manipulation}
+.sheet .xbtn:hover{background:color-mix(in srgb,var(--tx) 20%,transparent);color:var(--tx)}
+.sheet .xbtn svg{width:16px;height:16px}
+.sheet h3{padding-inline-end:40px}
+@media(pointer:coarse){.sheet .xbtn{width:40px;height:40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -444,8 +450,8 @@ let sheetPrev=null;
 function sheet(html,mount){
   closeSheet();sheetPrev=document.activeElement;
   const s=document.createElement('div');s.className='scrim';s.id='scrim';
-  s.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
-  s.addEventListener('mousedown',e=>{if(e.target===s)closeSheet()});
+  s.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><button class="xbtn" data-act="shclose" aria-label="${t('close')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="grab"></div>${html}</div>`;
+  s.addEventListener('pointerdown',e=>{if(e.target===s)closeSheet()});
   document.body.appendChild(s);
   const f=$('input,select,textarea,button',s.firstElementChild);if(f&&!/Mobi/.test(navigator.userAgent))f.focus();
   mount&&mount(s.firstElementChild);return s.firstElementChild;

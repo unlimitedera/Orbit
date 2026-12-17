@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.7.1
+- Every pop-up now has a close button (a cross) in the corner. Tapping outside it or pressing Esc still closes it too.
+
 ## 2.7.0
 - Ad blocking now counts what it blocks: today, in total, the last 7 days and the most blocked sites.
 - You can turn ad blocking off for a single device. Open the device and use its ad blocking switch.
