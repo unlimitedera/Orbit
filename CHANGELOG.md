@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.9.2
+- Fixed adult site blocking. It now uses a list of about 77,000 adult sites kept on the router, so sites like xvideos and OnlyFans are blocked on devices with the switch on. The list updates itself every week.
+- New Adult site blocking card in the Filters tab shows how many sites were blocked today, in total, over the last 7 days, and for each device. Site names are not saved.
+
 ## 2.9.1
 - Devices that do not share their name, such as iPhones with Private Wi-Fi Address, now show as Unnamed device with the end of their address. Open the device and tap rename, and Orbit remembers the name.
 - The new device notification says when a device is probably an iPhone or iPad.

@@ -795,6 +795,9 @@ local function adKill()
   os.remove(AD_PID)
 end
 local FAM_PORT = 5354
+FAM_SAVE, FAM_LIST, FAM_LOG = "/etc/kt/adult.gz", "/tmp/kt_adult.conf", "/tmp/kt_fam.log"
+FAM_URL = "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn-only/hosts"
+FAM_STAT_TMP, FAM_STAT_FLASH = "/tmp/kt_famstat.json", "/etc/kt/famstat.json"
 local FAM_CONF, FAM_PID, FAM_DNS = "/tmp/kt_fam.conf", "/tmp/kt_fam.pid", "208.67.222.123"
 local function famAlive()
   local pid = trim(readfile(FAM_PID) or "")
@@ -844,6 +847,12 @@ local function famStart()
   local lines = { "port=" .. FAM_PORT, "listen-address=" .. lanIp(), "bind-interfaces", "no-resolv", "no-hosts", "no-poll", "cache-size=0",
     "server=" .. FAM_DNS, "user=dnsmasq", "group=dnsmasq", "pid-file=" .. FAM_PID }
   if st.adblock.enabled and exists(AD_LIST) then lines[#lines + 1] = "conf-file=" .. AD_LIST end
+  if exists(FAM_SAVE) then
+    os.execute("gzip -dc " .. FAM_SAVE .. " > " .. FAM_LIST .. "; chmod 644 " .. FAM_LIST)
+    lines[#lines + 1] = "conf-file=" .. FAM_LIST
+  end
+  os.execute(": > " .. FAM_LOG .. "; chown dnsmasq:dnsmasq " .. FAM_LOG)
+  lines[#lines + 1] = "log-queries=extra"; lines[#lines + 1] = "log-facility=" .. FAM_LOG; lines[#lines + 1] = "log-async=25"
   writefile(FAM_CONF, table.concat(lines, "\n") .. "\n")
   sh("dnsmasq -C " .. FAM_CONF)
   for _ = 1, 45 do if famAlive() and trim(sh("netstat -lun | grep -c ':" .. FAM_PORT .. " '")) ~= "0" then break end os.execute("sleep 1") end
@@ -962,11 +971,67 @@ local function adCount()
   writefile(AD_STAT_TMP, s2)
   if tonumber(os.date("%M")) == 0 then writefile(AD_STAT_FLASH, s2) end
 end
+function famUpdate()
+  adStatus("fam_downloading")
+  os.execute("rm -f /tmp/fam.txt /tmp/fam.conf")
+  local function size() return tonumber(trim(sh("wc -c < /tmp/fam.txt"))) or 0 end
+  sh("curl -sL -m 90 -o /tmp/fam.txt " .. q(FAM_URL))
+  if size() < 200000 and running() then sh("curl -sL -m 120 -x http://127.0.0.1:7890 -o /tmp/fam.txt " .. q(FAM_URL)) end
+  if size() < 200000 then os.remove("/tmp/fam.txt"); return false end
+  sh([[grep -E '^0\.0\.0\.0 [a-z0-9._-]+$' /tmp/fam.txt | awk '{print $2}' | grep '\.' | grep -v '^0\.0\.0\.0$' | sort -u | awk '{print "address=/"$1"/0.0.0.0"}' > /tmp/fam.conf]])
+  local n = tonumber(trim(sh("wc -l < /tmp/fam.conf"))) or 0
+  if n < 5000 then os.execute("rm -f /tmp/fam.txt /tmp/fam.conf"); return false end
+  os.execute("mkdir -p /etc/kt; gzip -c /tmp/fam.conf > " .. FAM_SAVE .. "; rm -f /tmp/fam.txt /tmp/fam.conf")
+  local st = loadState(); st.family.count, st.family.updated = n, os.time(); saveState(st)
+  famStart()
+  return true
+end
+function famLoadStat()
+  local a = json.parse(readfile(FAM_STAT_TMP) or readfile(FAM_STAT_FLASH) or "") or {}
+  a.total, a.days, a.devs, a.tot = a.total or 0, a.days or {}, a.devs or {}, a.tot or {}
+  return a
+end
+function famCount()
+  local data = readfile(FAM_LOG)
+  if not data or data == "" then return end
+  os.execute(": > " .. FAM_LOG)
+  local qtype = {}
+  for id, t2 in data:gmatch("(%d+) %d+%.%d+%.%d+%.%d+/%d+ query%[(%w+)%]") do qtype[id] = t2 end
+  local ip2mac = {}
+  for mac, n in pairs(neighbors()) do ip2mac[n.ip] = mac end
+  local a = famLoadStat()
+  local day = os.date("%Y-%m-%d")
+  a.days[day] = a.days[day] or 0
+  a.devs[day] = a.devs[day] or {}
+  local n = 0
+  for id, ip in data:gmatch("(%d+) (%d+%.%d+%.%d+%.%d+)/%d+ config %S+ is 0%.0%.0%.0") do
+    if qtype[id] == nil or qtype[id] == "A" then
+      n = n + 1
+      local mac = ip2mac[ip]
+      if mac then a.devs[day][mac] = (a.devs[day][mac] or 0) + 1; a.tot[mac] = (a.tot[mac] or 0) + 1 end
+    end
+  end
+  if n == 0 then return end
+  a.total = a.total + n
+  a.days[day] = a.days[day] + n
+  local keys = {}
+  for d in pairs(a.days) do keys[#keys + 1] = d end
+  table.sort(keys)
+  while #keys > 90 do local d = table.remove(keys, 1); a.days[d] = nil; a.devs[d] = nil end
+  local s2 = json.stringify(a)
+  writefile(FAM_STAT_TMP, s2)
+  if tonumber(os.date("%M")) == 0 then writefile(FAM_STAT_FLASH, s2) end
+end
 local function adTick(st)
   local ab = st.adblock
   local fn = 0
   for _ in pairs(st.family.macs) do fn = fn + 1 end
   if fn > 0 and not famAlive() and not exists("/tmp/kt_famfail") then if not famStart() then writefile("/tmp/kt_famfail", "1") end end
+  if fn > 0 then
+    if not exists(FAM_SAVE) and not exists("/tmp/kt_famtry") then writefile("/tmp/kt_famtry", "1"); bg("nice -n 15 /www/cgi-bin/kt famupdate") end
+    if famAlive() then pcall(famCount) end
+    if exists(FAM_SAVE) and (os.time() - (st.family.updated or 0)) > 7 * 86400 and tonumber(os.date("%H")) == 4 and tonumber(os.date("%M")) == 40 then bg("nice -n 15 /www/cgi-bin/kt famupdate") end
+  end
   if not ab.enabled then return end
   if not exists(AD_SAVE) then
     if not exists("/tmp/kt_adupd.json") then bg("nice -n 15 /www/cgi-bin/kt adupdate") end
@@ -1205,6 +1270,7 @@ end
 
 if arg and arg[1] == "apply" then refresh(true); os.exit(0) end
 if arg and arg[1] == "adupdate" then adUpdate(); os.exit(0) end
+if arg and arg[1] == "famupdate" then famUpdate(); os.exit(0) end
 if arg and arg[1] == "adstart" then adStart(); os.exit(0) end
 if arg and arg[1] == "tick" then tick(); os.exit(0) end
 
@@ -1686,14 +1752,25 @@ elseif act == "ad_allow_add" or act == "ad_allow_del" then
   if st.adblock.enabled and exists(AD_SAVE) then bg("/www/cgi-bin/kt adstart") end
   reply({ ok = true })
 
+elseif act == "fam_get" then
+  local st = loadState()
+  local a = famLoadStat()
+  local today = os.date("%Y-%m-%d")
+  local week = {}
+  for i = 6, 0, -1 do week[#week + 1] = a.days[os.date("%Y-%m-%d", os.time() - i * 86400)] or 0 end
+  local devs, ls = {}, leases()
+  for mac in pairs(st.family.macs) do devs[#devs + 1] = { mac = mac, name = nameFor(st, ls, mac), today = (a.devs[today] or {})[mac] or 0, total = a.tot[mac] or 0 } end
+  reply({ ok = true, today = a.days[today] or 0, total = a.total, week = week, devs = devs, count = st.family.count or 0, ready = exists(FAM_SAVE), active = famAlive() })
+
 elseif act == "family_set" then
   if not isMac(req.mac) then reply({ ok = false }) end
   local st = loadState()
   local mac = req.mac:lower()
   st.family.macs[mac] = req.on and true or nil
   saveState(st)
-  os.remove("/tmp/kt_famfail")
+  os.remove("/tmp/kt_famfail"); os.remove("/tmp/kt_famtry")
   local ok = famStart()
+  if req.on and not exists(FAM_SAVE) then writefile("/tmp/kt_famtry", "1"); bg("nice -n 15 /www/cgi-bin/kt famupdate") end
   reply({ ok = ok, error = (not ok) and "dns" or nil })
 
 elseif act == "alert_set" then
