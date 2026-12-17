@@ -1314,6 +1314,60 @@ function rzGet()
   end
   return out
 end
+-- ---------- router speed test (measures the router's own internet link, not the phone's) ----------
+RS_ST = "/tmp/kt_rs.json"
+function rsWrite(t) t.ts = os.time(); writefile(RS_ST, json.stringify(t)) end
+function rsBytes(dir)
+  local wan = trim(sh("uci -q get network.wan.device")); if wan == "" then wan = "wan" end
+  return tonumber(trim(readfile("/sys/class/net/" .. wan .. "/statistics/" .. dir .. "_bytes") or "")) or 0
+end
+function rsPhase(name, dir, secs, launch, st)
+  os.execute(launch)
+  local rates, last = {}, rsBytes(dir)
+  for i = 1, secs do
+    os.execute("sleep 1")
+    local now = rsBytes(dir)
+    local mbps = (now - last) * 8 / 1e6
+    if mbps < 0 then mbps = 0 end
+    last = now
+    rates[#rates + 1] = mbps
+    st.phase, st.rate = name, mbps
+    rsWrite(st)
+  end
+  os.execute("pkill -f 'speed.cloudflare.com|cachefly' 2>/dev/null")
+  local sum, n, peak = 0, 0, 0
+  for i, r in ipairs(rates) do
+    if i > 2 then sum = sum + r; n = n + 1 end
+    if r > peak then peak = r end
+  end
+  return n > 0 and sum / n or peak
+end
+function rsRun()
+  local st = { phase = "ping", rate = 0, busy = true }
+  rsWrite(st)
+  local times = {}
+  for t2 in sh("ping -c 8 -W 2 1.1.1.1"):gmatch("time=([%d%.]+)") do times[#times + 1] = tonumber(t2) end
+  if #times > 3 then table.remove(times, 1) end
+  if #times > 0 then
+    local mn, mx = 1e9, 0
+    for _, t2 in ipairs(times) do mn = math.min(mn, t2); mx = math.max(mx, t2) end
+    table.sort(times)
+    st.ping, st.jitter = times[math.ceil(#times / 2)], mx - mn
+  end
+  rsWrite(st)
+  local function dl(url)
+    return "for i in 1 2 3 4; do curl -s -m 12 -o /dev/null " .. url .. " & done"
+  end
+  st.down = rsPhase("down", "rx", 9, dl("https://speed.cloudflare.com/__down?bytes=40000000"), st)
+  if st.down < 1 then st.down = rsPhase("down", "rx", 9, dl("http://cachefly.cachefly.net/100mb.test"), st) end
+  os.execute("sleep 1")
+  os.execute("head -c 3000000 /dev/urandom > /tmp/kt_up.bin")
+  local upl = "for i in 1 2 3; do (end=$(( $(date +%s) + 10 )); while [ $(date +%s) -lt $end ]; do curl -s -m 12 -X POST --data-binary @/tmp/kt_up.bin -o /dev/null https://speed.cloudflare.com/__up; done) & done"
+  st.up = rsPhase("up", "tx", 9, upl, st)
+  os.remove("/tmp/kt_up.bin")
+  st.phase, st.busy, st.rate = "done", false, 0
+  rsWrite(st)
+end
 -- ---------- updater (public GitHub repo, no token needed) ----------
 local function installedVersion() return trim(readfile("/www/kt/VERSION") or "0.0.0") end
 local function verNum(v)
@@ -1536,6 +1590,7 @@ if arg and arg[1] == "adupdate" then adUpdate(); os.exit(0) end
 if arg and arg[1] == "famupdate" then famUpdate(); os.exit(0) end
 if arg and arg[1] == "pcapply" then pcApply(true); os.exit(0) end
 if arg and arg[1] == "rzsetup" then rzSetup(arg[2] or ""); os.exit(0) end
+if arg and arg[1] == "rsrun" then rsRun(); os.exit(0) end
 if arg and arg[1] == "adstart" then adStart(); os.exit(0) end
 if arg and arg[1] == "tick" then tick(); os.exit(0) end
 
@@ -2085,6 +2140,18 @@ elseif act == "remote_set" then
   bg("/www/cgi-bin/kt rzsetup " .. id)
   rzStatus("installing")
   reply({ ok = true })
+
+elseif act == "rspeed_start" then
+  local cur = json.parse(readfile(RS_ST) or "") or {}
+  if cur.busy and (os.time() - (cur.ts or 0)) < 60 then reply({ ok = true, busy = true }) end
+  rsWrite({ phase = "ping", rate = 0, busy = true })
+  bg("nice -n 5 /www/cgi-bin/kt rsrun")
+  reply({ ok = true })
+
+elseif act == "rspeed_get" then
+  local cur = json.parse(readfile(RS_ST) or "") or {}
+  if cur.busy and (os.time() - (cur.ts or 0)) > 60 then cur.busy = false; cur.phase = "fail" end
+  reply({ ok = true, r = cur })
 
 elseif act == "family_set" then
   if not isMac(req.mac) then reply({ ok = false }) end

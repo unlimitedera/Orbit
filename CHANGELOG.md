@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.12.0
+- The speed test can now run on the router. Choose Router in the speed test to measure the router's own internet line. Away from home, the old This device mode only shows your phone's connection.
+
 ## 2.11.2
 - Fixed remote access. Connections arriving through ZeroTier were being cut off by the VPN engine, so the panel would not open away from home. They now skip it.
 
