@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.9.3
+- Top sites, Live and Recent requests now show site names instead of numbers where the router has seen the device look the site up. Old entries turn into names over time as the router learns them.
+
 ## 2.9.2
 - Fixed adult site blocking. It now uses a list of about 77,000 adult sites kept on the router, so sites like xvideos and OnlyFans are blocked on devices with the switch on. The list updates itself every week.
 - New Adult site blocking card in the Filters tab shows how many sites were blocked today, in total, over the last 7 days, and for each device. Site names are not saved.

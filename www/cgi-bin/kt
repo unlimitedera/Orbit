@@ -616,6 +616,7 @@ local function liveConns(st)
   for mac, n in pairs(neighbors()) do ip2mac[n.ip] = mac end
   local ls = leases()
   local out, seenPort = {}, {}
+  local nm = ipNameMap()
   local cj = os.getenv("KT_CLASH_JSON") and (readfile(os.getenv("KT_CLASH_JSON")) or "") or clash("/connections", 3)
   local c = json.parse(cj) or {}
   for _, k in ipairs(c.connections or {}) do
@@ -625,7 +626,7 @@ local function liveConns(st)
       local ch = k.chains or {}
       local direct = (#ch == 1 and ch[1] == "DIRECT") or ch[1] == "DIRECT"
       local host = (m.host and m.host ~= "") and m.host or (m.remoteDestination and m.remoteDestination ~= "" and m.remoteDestination) or (m.destinationIP or "")
-      out[#out + 1] = { id = k.id, mac = mac, dev = nameFor(st, ls, mac), host = host, ip = m.destinationIP or m.remoteDestination or "", port = tonumber(m.destinationPort) or 0, net = m.network,
+      out[#out + 1] = { id = k.id, mac = mac, dev = nameFor(st, ls, mac), host = nm(host), ip = m.destinationIP or m.remoteDestination or "", port = tonumber(m.destinationPort) or 0, net = m.network,
         up = k.upload or 0, down = k.download or 0, rule = k.rule, via = direct and "direct" or "vpn", chain = ch[1] or "", start = k.start }
       seenPort[(m.sourceIP or "") .. ":" .. (m.sourcePort or "")] = true
     end
@@ -639,7 +640,7 @@ local function liveConns(st)
       if src and ip2mac[src] and not isPrivate(dst) and not seenPort[src .. ":" .. sp] then
         local b1, b2 = line:match("bytes=(%d+).-bytes=(%d+)")
         local mac = ip2mac[src]
-        out[#out + 1] = { id = "ct:" .. src .. sp .. dst .. dp .. proto, mac = mac, dev = nameFor(st, ls, mac), host = dst, ip = dst, port = tonumber(dp), net = proto,
+        out[#out + 1] = { id = "ct:" .. src .. sp .. dst .. dp .. proto, mac = mac, dev = nameFor(st, ls, mac), host = nm(dst), ip = dst, port = tonumber(dp), net = proto,
           up = tonumber(b1) or 0, down = tonumber(b2) or 0, rule = "", via = "outside", chain = "" }
       end
     end
@@ -699,6 +700,38 @@ local function saveActFlash()
 end
 
 
+-- ---------- ip to name map (learned from DNS answers, so lists show names instead of addresses) ----------
+IPN_FILE = "/tmp/kt_ipname.json"
+function ipNameLoad() return json.parse(readfile(IPN_FILE) or "") or {} end
+function ipNameHarvest(data)
+  if not data or data == "" then return end
+  local m = ipNameLoad()
+  local now, added = os.time(), 0
+  for name, ip in data:gmatch("reply (%S+) is (%d+%.%d+%.%d+%.%d+)") do
+    if not name:match("%.arpa$") and name ~= ip then m[ip] = { n = name, t = now }; added = added + 1 end
+  end
+  if added == 0 then return end
+  local cnt = 0
+  for _ in pairs(m) do cnt = cnt + 1 end
+  if cnt > 4000 then
+    local arr = {}
+    for ip, v in pairs(m) do arr[#arr + 1] = { ip, v.t } end
+    table.sort(arr, function(a, b) return a[2] > b[2] end)
+    m = {}
+    for i = 1, 3000 do if arr[i] then m[arr[i][1]] = { n = nil, t = arr[i][2] } end end
+    local old = ipNameLoad()
+    for ip in pairs(m) do m[ip].n = (old[ip] or {}).n end
+    for ip, v in pairs(m) do if not v.n then m[ip] = nil end end
+  end
+  writefile(IPN_FILE, json.stringify(m))
+end
+function ipNameMap()
+  local m = ipNameLoad()
+  return function(h)
+    if type(h) == "string" and h:match("^%d+%.%d+%.%d+%.%d+$") and m[h] then return m[h].n end
+    return h
+  end
+end
 -- ---------- notifications ----------
 local NOTES = "/etc/kt/notes.json"
 local function loadNotes() return json.parse(readfile(NOTES) or "") or {} end
@@ -933,6 +966,7 @@ local function adCount()
   local data = readfile(AD_LOG)
   if not data or data == "" then return end
   os.execute(": > " .. AD_LOG)
+  pcall(ipNameHarvest, data)
   local qtype = {}
   for id, t2 in data:gmatch("(%d+) %d+%.%d+%.%d+%.%d+/%d+ query%[(%w+)%]") do qtype[id] = t2 end
   local ip2mac = {}
@@ -995,6 +1029,7 @@ function famCount()
   local data = readfile(FAM_LOG)
   if not data or data == "" then return end
   os.execute(": > " .. FAM_LOG)
+  pcall(ipNameHarvest, data)
   local qtype = {}
   for id, t2 in data:gmatch("(%d+) %d+%.%d+%.%d+%.%d+/%d+ query%[(%w+)%]") do qtype[id] = t2 end
   local ip2mac = {}
@@ -1539,11 +1574,13 @@ elseif act == "act_hist" then
   local nd = math.max(1, math.min(14, tonumber(req.days) or 1))
   local from = os.date("%Y-%m-%d", os.time() - (nd - 1) * 86400)
   local agg = {}
+  local nm = ipNameMap()
   for day, devs in pairs(a.agg) do
     if day >= from then
       for mac, hosts in pairs(devs) do
         if not req.mac or req.mac == mac then
-          for h, v in pairs(hosts) do
+          for h0, v in pairs(hosts) do
+            local h = nm(h0)
             local k = h .. "|" .. (req.mac and "" or mac)
             agg[k] = agg[k] or { host = h, mac = (not req.mac) and mac or nil, n = 0, d = 0, u = 0 }
             agg[k].n, agg[k].d, agg[k].u = agg[k].n + v.n, agg[k].d + v.d, agg[k].u + v.u
@@ -1559,7 +1596,7 @@ elseif act == "act_hist" then
   local recent = {}
   for _, r in ipairs(a.recent) do
     if not req.mac or r.mac == req.mac then
-      r.dev = nameFor(st, ls, r.mac); recent[#recent + 1] = r
+      r.dev = nameFor(st, ls, r.mac); r.host = nm(r.host); recent[#recent + 1] = r
       if #recent >= 100 then break end
     end
   end
