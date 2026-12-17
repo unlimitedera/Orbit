@@ -6,8 +6,17 @@ set -e
 URL="https://codeload.github.com/unlimitedera/Orbit/tar.gz/refs/heads/main"
 T=/tmp/orbit_install
 rm -rf $T; mkdir -p $T
+# needs a Lua web server (uhttpd) and about 2 MB of free space
+[ -f /etc/openwrt_release ] || { echo "This is not an OpenWrt router. Nothing installed."; exit 1; }
+FREE=$(df -k /overlay 2>/dev/null | tail -1 | awk '{print $4}')
+[ -z "$FREE" ] || [ "$FREE" -ge 2000 ] || { echo "Not enough free space on the router. Nothing installed."; exit 1; }
 echo "Downloading Orbit..."
-if command -v curl >/dev/null 2>&1; then curl -sL -m 60 -o $T/o.tgz "$URL"; else wget -q -O $T/o.tgz "$URL"; fi
+if command -v curl >/dev/null 2>&1; then
+  curl -sL -m 60 -o $T/o.tgz "$URL"
+  # some networks block GitHub: try the router's own VPN proxy when it is running
+  tar tzf $T/o.tgz >/dev/null 2>&1 || curl -sL -m 90 -x http://127.0.0.1:7890 -o $T/o.tgz "$URL"
+else wget -q -O $T/o.tgz "$URL"; fi
+tar tzf $T/o.tgz >/dev/null 2>&1 || { echo "Could not download Orbit. Check the router has internet. Nothing installed."; exit 1; }
 tar xzf $T/o.tgz -C $T
 D=$(ls -d $T/*/ | head -1)
 [ -f "$D/VERSION" ] && [ -f "$D/www/cgi-bin/kt" ] || { echo "Download looks wrong, nothing installed."; exit 1; }

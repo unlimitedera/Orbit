@@ -7,6 +7,7 @@ button{background:#0a84ff;color:#fff;border:0;border-radius:12px;padding:13px 16
 .row{display:flex;flex-wrap:wrap;gap:0}.top{display:flex;justify-content:space-between;align-items:center}html[dir=rtl] input{text-align:left}html[dir=rtl] button{margin:6px 0 0 6px}
 </style></head><body>
 <div class="top"><h1 id="t"></h1><button class="g" id="lg" style="margin:0"></button></div><p class="mu" id="s"></p>
+<div class="card"><div class="row"><button class="g" id="inst"></button></div><p class="sm mu" id="instd" style="margin:8px 0 0"></p></div>
 <h2 id="hc"></h2><div class="card" id="chk"></div><div class="row"><button class="g" id="rescan"></button></div>
 <h2 id="h1"></h2><div class="card"><p class="sm mu" id="hd"></p><input id="home" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="192.168.2.1"></div>
 <h2 id="h2"></h2><div class="card">
@@ -18,12 +19,12 @@ button{background:#0a84ff;color:#fff;border:0;border-radius:12px;padding:13px 16
 <div class="step"><span class="n">6</span><div><span id="a6"></span><input id="remote" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="10.x.x.x"></div></div></div>
 <p class="sm mu" id="note"></p><div class="row"><button id="save"></button></div>
 <script>
-var T={en:{t:"Orbit setup",s:"Control your router at home, and from anywhere once remote access is set up.",h1:"At home",hd:"The router address on your home WiFi. The default works for most routers.",h2:"Away from home (optional)",
+var T={en:{inst:"Install Orbit on a router",instd:"The router does not have Orbit yet? Install it from here.",t:"Orbit setup",s:"Control your router at home, and from anywhere once remote access is set up.",h1:"At home",hd:"The router address on your home WiFi. The default works for most routers.",h2:"Away from home (optional)",
 a1:"Make a free account at my.zerotier.com and create a network. Copy its 16 character Network ID.",b1:"Open ZeroTier website",a2:"Paste your own Network ID here. Every person uses their own network.",b2:"Copy ID",
 a3:"At home, open Orbit, go to More, System, Remote access, paste the ID and tap Connect router.",a4:"On the ZeroTier website, open your network and tick Auth next to the router in the Members list.",b4:"Open ZeroTier website",
 a5:"Install the ZeroTier One app, join your network and switch it on. Tick Auth for your phone in the Members list too.",b5:"Open ZeroTier app",a6:"Paste the remote address shown in Orbit under Remote access (it looks like http://10.x.x.x/kt/).",
 note:"The ZeroTier app must be on when you are away. Orbit tries your home address first and then the remote address.",save:"Save and open Orbit",lg:"العربية",bad:"Enter the router address first"},
-ar:{t:"إعداد Orbit",s:"تحكم في الراوتر وانت في البيت، ومن أي مكان بعد ما تفعّل الوصول عن بعد.",h1:"في البيت",hd:"عنوان الراوتر على واي فاي البيت. العنوان الافتراضي بيناسب أغلب الراوترات.",h2:"بعيد عن البيت (اختياري)",
+ar:{inst:"تثبيت Orbit على راوتر",instd:"الراوتر لسه مفيهوش Orbit؟ ثبّته من هنا.",t:"إعداد Orbit",s:"تحكم في الراوتر وانت في البيت، ومن أي مكان بعد ما تفعّل الوصول عن بعد.",h1:"في البيت",hd:"عنوان الراوتر على واي فاي البيت. العنوان الافتراضي بيناسب أغلب الراوترات.",h2:"بعيد عن البيت (اختياري)",
 a1:"اعمل حساب مجاني على my.zerotier.com واعمل شبكة. انسخ رقم الشبكة (16 حرف ورقم).",b1:"فتح موقع ZeroTier",a2:"الصق رقم شبكتك هنا. كل شخص بيستخدم شبكته الخاصة.",b2:"نسخ الرقم",
 a3:"وانت في البيت افتح Orbit، روح للمزيد ثم النظام ثم الوصول عن بعد، الصق الرقم واضغط ربط الراوتر.",a4:"في موقع ZeroTier افتح شبكتك وعلّم Auth جنب الراوتر في قائمة Members.",b4:"فتح موقع ZeroTier",
 a5:"نزّل تطبيق ZeroTier One، انضم لشبكتك وشغّله. وعلّم Auth لموبايلك كمان في قائمة Members.",b5:"فتح تطبيق ZeroTier",a6:"الصق العنوان البعيد الظاهر في Orbit تحت الوصول عن بعد (شكله http://10.x.x.x/kt/).",
@@ -50,7 +51,7 @@ function chkText(){var x=CT[lang];document.getElementById("hc").textContent=x.hc
 function paint(){chkText();var x=T[lang];document.documentElement.dir=lang=="ar"?"rtl":"ltr";document.documentElement.lang=lang;for(var k in x){var e=$(k);if(e)e.textContent=x[k]}}
 $("home").value=cfg.home||"http://192.168.2.1/kt/";$("remote").value=cfg.remote||"";$("net").value=cfg.net||"";paint();
 $("lg").onclick=function(){lang=lang=="ar"?"en":"ar";paint();chkRun()};
-$("rescan").onclick=chkRun;chkRun();
+$("rescan").onclick=chkRun;$("inst").onclick=function(){location.href="install.html"};chkRun();
 $("b1").onclick=$("b4").onclick=function(){Orbit.open("https://my.zerotier.com/")};
 $("b2").onclick=function(){Orbit.copy($("net").value.trim())};
 $("b5").onclick=function(){Orbit.openZeroTier($("net").value.trim())};

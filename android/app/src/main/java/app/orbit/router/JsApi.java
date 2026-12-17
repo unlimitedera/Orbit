@@ -80,6 +80,22 @@ JsApi(MainActivity a) { this.a = a; }
         }).start();
     }
 
+    // Installs Orbit on a router over SSH. Progress comes back through onInstallLog and onInstallDone.
+    @JavascriptInterface
+    public void install(String ip, String password) {
+        if (!a.trusted()) return;
+        final String host = ip == null ? "" : ip.trim();
+        final String pw = password == null ? "" : password;
+        if (!host.matches("[A-Za-z0-9.\\-]{3,80}")) {
+            a.runOnUiThread(new Ui(a, 6, "window.onInstallDone&&window.onInstallDone('err:ip','')"));
+            return;
+        }
+        new Thread(() -> {
+            String res = InstallCore.run(host, pw, new WebLog(a));
+            a.runOnUiThread(new Ui(a, 6, "window.onInstallDone&&window.onInstallDone(" + org.json.JSONObject.quote(res) + "," + org.json.JSONObject.quote(host) + ")"));
+        }).start();
+    }
+
     @JavascriptInterface
     public void done() {
         if (!a.trusted()) return;

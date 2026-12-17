@@ -8,6 +8,8 @@ ap.add_argument("--sdk", required=True)
 ap.add_argument("--jdk", required=True)
 ap.add_argument("--key", required=True, help="keystore file (created on first run if missing)")
 ap.add_argument("--out", default="Orbit.apk")
+ap.add_argument("--r8", default=None, help="newer r8.jar to use instead of the build-tools d8")
+ap.add_argument("--libs", default=None, help="folder with jar libraries to bundle (jsch.jar)")
 ap.add_argument("--version-name", default=None)
 ap.add_argument("--version-code", type=int, default=None)
 a = ap.parse_args()
@@ -48,13 +50,15 @@ run([os.path.join(bt, "aapt2" + exe), "link", "-o", base, "-I", jar, "--manifest
 classes = os.path.join(work, "classes")
 os.makedirs(classes)
 srcs = glob.glob(os.path.join(app, "java", "**", "*.java"), recursive=True)
-run([os.path.join(jb, "javac" + exe), "--release", "8", "-g:none", "-Xlint:-options", "-classpath", jar, "-d", classes] + srcs)
+libjars = sorted(glob.glob(os.path.join(a.libs, "*.jar"))) if a.libs else []
+run([os.path.join(jb, "javac" + exe), "--release", "8", "-g:none", "-Xlint:-options", "-classpath", os.pathsep.join([jar] + libjars), "-d", classes] + srcs)
 cls = [os.path.join(work, "classes.jar")]
 run([os.path.join(jb, "jar" + exe), "--create", "--file", cls[0], "-C", classes, "."])
 dexdir = os.path.join(work, "dex")
 os.makedirs(dexdir)
 env = dict(os.environ, JAVA_HOME=a.jdk)
-r = subprocess.run([os.path.join(bt, "d8" + bat), "--min-api", "21", "--lib", jar, "--output", dexdir] + cls, capture_output=True, text=True, env=env)
+d8cmd = [os.path.join(jb, "java" + exe), "-cp", a.r8, "com.android.tools.r8.D8"] if a.r8 else [os.path.join(bt, "d8" + bat)]
+r = subprocess.run(d8cmd + ["--min-api", "21", "--lib", jar, "--output", dexdir] + cls + libjars, capture_output=True, text=True, env=env)
 if r.returncode != 0:
     print(r.stdout, r.stderr)
     sys.exit(1)

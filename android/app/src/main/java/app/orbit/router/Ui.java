@@ -20,6 +20,7 @@ class Ui implements Runnable {
     public void run() {
         if (what == 1) a.connect();
         else if (what == 2) a.web.loadUrl(MainActivity.SETUP);
+        else if (what == 6) a.web.evaluateJavascript(arg, null);
         else if (what == 3) {
             ((ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Orbit", arg));
             Toast.makeText(a, "Copied", Toast.LENGTH_SHORT).show();

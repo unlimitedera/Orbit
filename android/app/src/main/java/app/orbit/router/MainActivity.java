@@ -153,6 +153,7 @@ public class MainActivity extends Activity {
         if (splash.getVisibility() == View.VISIBLE) { super.onBackPressed(); return; }
         if (u != null && u.startsWith("file:")) {
             // Setup goes back to the panel when it is configured. The "can't reach" page just leaves the app.
+            if (u.endsWith("/install.html")) { web.loadUrl(SETUP); return; }
             if (u.equals(SETUP) && configured()) { connect(); return; }
             super.onBackPressed();
             return;

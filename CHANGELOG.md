@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.14.0
+- Android app: new Install Orbit on a router screen. Enter the router address and its root password (leave it empty if there is none) and the app installs the dashboard over SSH, showing progress as it goes.
+- The installer now checks the router before it installs, and falls back to the router's VPN if GitHub is blocked on its network.
+
 ## 2.13.0
 - You now stay signed in when you refresh the panel, and across router restarts, for 30 days. A slow or dropped connection no longer signs you out.
 - New Router password in System. Set a password for the router's own login page and SSH, and change it later.
