@@ -69,6 +69,7 @@ local function loadState()
   st.cycle = st.cycle or { day = 1, cap = 0, resets = {} }
   st.adblock = st.adblock or { enabled = true, auto = true, allow = {}, count = 0, updated = 0 }
   st.adblock.allow = st.adblock.allow or {}
+  st.adblock.off = st.adblock.off or {}
   st.cycle.resets = st.cycle.resets or {}
   st.next_id = st.next_id or 1
   return st
@@ -692,45 +693,83 @@ local function saveActFlash()
 end
 
 
--- ---------- ad blocking (DNS layer in dnsmasq, works with the VPN on or off) ----------
+-- ---------- ad blocking ----------
+-- A small dedicated dnsmasq (port 5353) holds the block list. LAN DNS queries are redirected to it and
+-- everything that is not blocked is forwarded to the normal router DNS (127.0.0.1). The main DNS is never
+-- restarted when the list changes, and a device can be excluded by skipping the redirect.
 local AD_SAVE = "/etc/kt/adblock.gz"
 local AD_URL = "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt"
+local AD_STAT_TMP, AD_STAT_FLASH = "/tmp/kt_adstat.json", "/etc/kt/adstat.json"
+local AD_PORT = 5353
+local AD_CONF, AD_LIST, AD_LOG, AD_PID = "/tmp/kt_adns.conf", "/tmp/kt_adlist.conf", "/tmp/kt_adns.log", "/tmp/kt_adns.pid"
 local AD_KEEP = { "github.com", "githubusercontent.com", "codeload.github.com", "api.github.com", "cloudflare.com", "ip-api.com", "gstatic.com", "connectivitycheck.gstatic.com", "msftconnecttest.com", "orbit.home" }
-local function adDir()
-  local d = trim(sh("grep -h '^conf-dir=' /var/etc/dnsmasq.conf.* | head -1")):match("^conf%-dir=([^,]+)")
-  return d or "/tmp/dnsmasq.d"
+local function lanIp() return trim(sh("uci -q get network.lan.ipaddr")) end
+local function adMainDir()
+  return trim(sh("grep -h '^conf-dir=' /var/etc/dnsmasq.conf.* | head -1")):match("^conf%-dir=([^,]+)") or "/tmp/dnsmasq.d"
 end
-local function adConf() return adDir() .. "/kt-adblock.conf" end
+local function adAlive()
+  local pid = trim(readfile(AD_PID) or "")
+  return pid:match("^%d+$") ~= nil and exists("/proc/" .. pid)
+end
+local function adListening() return trim(sh("netstat -lun | grep -c ':" .. AD_PORT .. " '")) ~= "0" end
 local function adStatus(state, extra)
   local t = extra or {}
   t.state, t.ts = state, os.time()
   writefile("/tmp/kt_adupd.json", json.stringify(t))
 end
-local function adRestartDns()
-  sh("/etc/init.d/dnsmasq restart")
-  for _ = 1, 15 do
-    if trim(sh("pidof dnsmasq")) ~= "" and trim(sh("nslookup github.com 127.0.0.1 | grep -c Address")) ~= "0" then return true end
-    os.execute("sleep 1")
-  end
-  return false
+local function adKill()
+  local pid = trim(readfile(AD_PID) or "")
+  if pid:match("^%d+$") then sh("kill " .. pid) end
+  sh("for p in $(ps | grep '[k]t_adns.conf' | awk '{print $1}'); do kill $p; done")
+  for _ = 1, 10 do if trim(sh("ps | grep -c '[k]t_adns.conf'")) == "0" then break end os.execute("sleep 1") end
+  os.remove(AD_PID)
 end
-local function adInstall()
+local function adNftApply()
+  sh("nft delete table inet kt_dns")
+  local st = loadState()
+  if not st.adblock.enabled or not adAlive() or not adListening() then return end
+  local lan = lanIp()
+  local off = {}
+  for mac in pairs(st.adblock.off) do off[#off + 1] = mac end
+  local excl = #off > 0 and ("ether saddr != { " .. table.concat(off, ", ") .. " } ") or ""
+  local f = "table inet kt_dns {\n chain pre {\n  type nat hook prerouting priority -150; policy accept;\n"
+  for _, pr in ipairs({ "udp", "tcp" }) do
+    f = f .. "  meta nfproto ipv4 iifname \"br-lan\" " .. excl .. pr .. " dport 53 counter dnat ip to " .. lan .. ":" .. AD_PORT .. "\n"
+  end
+  f = f .. " }\n}\n"
+  writefile("/tmp/kt_dns.nft", f)
+  sh("nft -f /tmp/kt_dns.nft")
+end
+local function adStart()
   if not exists(AD_SAVE) then return false, "nolist" end
   local st = loadState()
-  os.execute("mkdir -p " .. adDir())
-  os.execute("gzip -dc " .. AD_SAVE .. " > " .. adConf())
+  sh("nft delete table inet kt_dns")
+  adKill()
+  os.execute("gzip -dc " .. AD_SAVE .. " > " .. AD_LIST)
   local extra = {}
   for _, d in ipairs(st.adblock.allow) do extra[#extra + 1] = "server=/" .. d .. "/#" end
-  if #extra > 0 then
-    local f = io.open(adConf(), "a"); if f then f:write(table.concat(extra, "\n") .. "\n"); f:close() end
+  if #extra > 0 then local f = io.open(AD_LIST, "a"); if f then f:write(table.concat(extra, "\n") .. "\n"); f:close() end end
+  writefile(AD_CONF, table.concat({ "port=" .. AD_PORT, "listen-address=" .. lanIp(), "bind-interfaces", "no-resolv", "no-hosts", "no-poll", "cache-size=0",
+    "server=127.0.0.1", "log-queries=extra", "log-facility=" .. AD_LOG, "log-async=25", "user=dnsmasq", "group=dnsmasq", "pid-file=" .. AD_PID, "conf-file=" .. AD_LIST }, "\n") .. "\n")
+  os.execute(": > " .. AD_LOG .. "; chown dnsmasq:dnsmasq " .. AD_LOG .. "; chmod 644 " .. AD_LIST .. " " .. AD_CONF)
+  sh("dnsmasq -C " .. AD_CONF)
+  for _ = 1, 45 do if adAlive() and adListening() then break end os.execute("sleep 1") end
+  if not (adAlive() and adListening()) then adKill(); return false, "dns" end
+  -- move off the older design that kept the list inside the main DNS
+  local old = adMainDir() .. "/kt-adblock.conf"
+  if exists(old) then
+    os.remove(old)
+    sh("uci -q delete dhcp.@dnsmasq[0].logqueries; uci -q delete dhcp.@dnsmasq[0].logfacility; uci commit dhcp; /etc/init.d/dnsmasq restart")
+    for _ = 1, 25 do if trim(sh("nslookup github.com 127.0.0.1 | grep -c 'Address: [0-9]'")) ~= "0" then break end os.execute("sleep 1") end
   end
-  if adRestartDns() then return true end
-  os.remove(adConf()); adRestartDns()
-  return false, "dns"
+  adNftApply()
+  return true
 end
-local function adRemove()
-  os.remove(adConf())
-  adRestartDns()
+local function adStop()
+  sh("nft delete table inet kt_dns")
+  adKill()
+  local old = adMainDir() .. "/kt-adblock.conf"
+  if exists(old) then os.remove(old); sh("/etc/init.d/dnsmasq restart") end
 end
 local function adUpdate()
   local st = loadState()
@@ -755,20 +794,77 @@ awk '{n=split($0,a,"."); s=a[n]; for(i=n-1;i>=1;i--) s=s"."a[i]; print s}' /tmp/
   saveState(st)
   if st.adblock.enabled then
     adStatus("installing", { count = count })
-    local ok, err = adInstall()
+    local ok, err = adStart()
     if not ok then adStatus("error", { err = err or "dns" }); return false end
   end
   adStatus("done", { count = count })
   return true
 end
+local function adLoadStat()
+  local a = json.parse(readfile(AD_STAT_TMP) or readfile(AD_STAT_FLASH) or "") or {}
+  a.total, a.days, a.top, a.devs = a.total or 0, a.days or {}, a.top or {}, a.devs or {}
+  return a
+end
+local function adCount()
+  local data = readfile(AD_LOG)
+  if not data or data == "" then return end
+  os.execute(": > " .. AD_LOG)
+  local qtype = {}
+  for id, t2 in data:gmatch("(%d+) %d+%.%d+%.%d+%.%d+/%d+ query%[(%w+)%]") do qtype[id] = t2 end
+  local ip2mac = {}
+  for mac, n in pairs(neighbors()) do ip2mac[n.ip] = mac end
+  local a = adLoadStat()
+  local day = os.date("%Y-%m-%d")
+  a.days[day] = a.days[day] or 0
+  a.devs[day] = a.devs[day] or {}
+  local n = 0
+  for id, ip, dom in data:gmatch("(%d+) (%d+%.%d+%.%d+%.%d+)/%d+ config (%S+) is NXDOMAIN") do
+    local ty = qtype[id]
+    if ty == nil or ty == "A" then
+      n = n + 1
+      a.top[dom] = (a.top[dom] or 0) + 1
+      local mac = ip2mac[ip]
+      if mac then a.devs[day][mac] = (a.devs[day][mac] or 0) + 1 end
+    end
+  end
+  if n == 0 then return end
+  a.total = a.total + n
+  a.days[day] = a.days[day] + n
+  local cnt = 0
+  for _ in pairs(a.top) do cnt = cnt + 1 end
+  if cnt > 300 then
+    local arr = {}
+    for d, c in pairs(a.top) do arr[#arr + 1] = { d, c } end
+    table.sort(arr, function(x, y) return x[2] > y[2] end)
+    a.top = {}
+    for i = 1, 100 do if arr[i] then a.top[arr[i][1]] = arr[i][2] end end
+  end
+  local keys = {}
+  for d in pairs(a.days) do keys[#keys + 1] = d end
+  table.sort(keys)
+  while #keys > 90 do local d = table.remove(keys, 1); a.days[d] = nil; a.devs[d] = nil end
+  local s2 = json.stringify(a)
+  writefile(AD_STAT_TMP, s2)
+  if tonumber(os.date("%M")) == 0 then writefile(AD_STAT_FLASH, s2) end
+end
 local function adTick(st)
   local ab = st.adblock
   if not ab.enabled then return end
-  if not exists(adConf()) and exists(AD_SAVE) and not exists("/tmp/kt_adfail") then
-    local ok = adInstall()
-    if not ok then writefile("/tmp/kt_adfail", "1") end
+  if not exists(AD_SAVE) then
+    if not exists("/tmp/kt_adupd.json") then bg("nice -n 15 /www/cgi-bin/kt adupdate") end
+    return
   end
-  if not exists(AD_SAVE) and not exists("/tmp/kt_adupd.json") then bg("nice -n 15 /www/cgi-bin/kt adupdate"); return end
+  local alive = adAlive() and adListening()
+  local hasRule = trim(sh("nft list table inet kt_dns")) ~= ""
+  if alive and not hasRule then adNftApply()
+  elseif not alive then
+    if hasRule then sh("nft delete table inet kt_dns") end
+    if not exists("/tmp/kt_adfail") then
+      local ok = adStart()
+      if not ok then writefile("/tmp/kt_adfail", "1") end
+    end
+  end
+  if alive then pcall(adCount) end
   if ab.auto and (os.time() - (ab.updated or 0)) > 7 * 86400 and tonumber(os.date("%H")) == 4 and tonumber(os.date("%M")) == 30 then
     bg("nice -n 15 /www/cgi-bin/kt adupdate")
   end
@@ -989,6 +1085,7 @@ end
 
 if arg and arg[1] == "apply" then refresh(true); os.exit(0) end
 if arg and arg[1] == "adupdate" then adUpdate(); os.exit(0) end
+if arg and arg[1] == "adstart" then adStart(); os.exit(0) end
 if arg and arg[1] == "tick" then tick(); os.exit(0) end
 
 -- ---------- request plumbing ----------
@@ -1146,7 +1243,8 @@ elseif act == "devices" then
       local md, mu = monthUsage(usage, mac)
       list[#list + 1] = { mac = mac, ip = n.ip, name = nameFor(st, ls, mac), alias = st.names[mac], band = w and w.band or "LAN", signal = w and w.signal or nil,
         online = (w ~= nil) or n.state == "REACHABLE", vpn = not byp[mac], blocked = false, down = l.down or 0, up = l.up or 0,
-        static = stat[mac], today = t, month = { d = md, u = mu }, quota = st.quota[mac] or 0 }
+        static = stat[mac], today = t, month = { d = md, u = mu }, quota = st.quota[mac] or 0,
+        ads = not st.adblock.off[mac], adn = ((adLoadStat().devs[os.date("%Y-%m-%d")] or {})[mac]) or 0 }
     end
   end
   local seen = {}
@@ -1406,10 +1504,18 @@ elseif act == "data_reset_undo" then
 elseif act == "ad_get" then
   local st = loadState()
   local ab = st.adblock
+  local a = adLoadStat()
+  local today = os.date("%Y-%m-%d")
+  local top = {}
+  for d, c in pairs(a.top) do top[#top + 1] = { domain = d, n = c } end
+  table.sort(top, function(x, y) return x.n > y.n end)
+  while #top > 8 do table.remove(top) end
+  local week = {}
+  for i = 6, 0, -1 do week[#week + 1] = a.days[os.date("%Y-%m-%d", os.time() - i * 86400)] or 0 end
   local up = json.parse(readfile("/tmp/kt_adupd.json") or "") or {}
   local busy = (up.state == "downloading" or up.state == "processing" or up.state == "installing") and (os.time() - (up.ts or 0)) < 300
   reply({ ok = true, enabled = ab.enabled, auto = ab.auto, count = ab.count, updated = ab.updated, allow = ab.allow, source = "AdGuard DNS filter",
-    active = exists(adConf()), update = { busy = busy, state = up.state, err = up.err } })
+    active = adAlive() and adListening(), today = a.days[today] or 0, total = a.total, top = top, week = week, update = { busy = busy, state = up.state, err = up.err } })
 
 elseif act == "ad_set" then
   local st = loadState()
@@ -1418,13 +1524,13 @@ elseif act == "ad_set" then
   os.remove("/tmp/kt_adfail")
   if st.adblock.enabled then
     if exists(AD_SAVE) then
-      local ok, err = adInstall()
+      local ok, err = adStart()
       reply({ ok = ok, error = err })
     end
     bg("nice -n 15 /www/cgi-bin/kt adupdate")
     reply({ ok = true, updating = true })
   end
-  adRemove()
+  adStop()
   reply({ ok = true })
 
 elseif act == "ad_auto" then
@@ -1439,6 +1545,15 @@ elseif act == "ad_update" then
   bg("nice -n 15 /www/cgi-bin/kt adupdate")
   reply({ ok = true })
 
+elseif act == "ad_dev" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  local st = loadState()
+  local mac = req.mac:lower()
+  st.adblock.off[mac] = (not req.on) and true or nil
+  saveState(st)
+  adNftApply()
+  reply({ ok = true })
+
 elseif act == "ad_allow_add" or act == "ad_allow_del" then
   local v = trim(req.domain):lower()
   if not (v:match("^[%w%-]+%.[%w%.%-]+$") and #v < 100 and not v:match("%.%.")) then reply({ ok = false, error = "value" }) end
@@ -1448,7 +1563,7 @@ elseif act == "ad_allow_add" or act == "ad_allow_del" then
   if act == "ad_allow_add" and not found then out[#out + 1] = v end
   st.adblock.allow = out
   saveState(st)
-  if st.adblock.enabled and exists(AD_SAVE) then adInstall() end
+  if st.adblock.enabled and exists(AD_SAVE) then bg("/www/cgi-bin/kt adstart") end
   reply({ ok = true })
 
 elseif act == "history" then

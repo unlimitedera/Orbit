@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.7.0
+- Ad blocking now counts what it blocks: today, in total, the last 7 days and the most blocked sites.
+- You can turn ad blocking off for a single device. Open the device and use its ad blocking switch.
+- Ad blocking runs as its own small service, so updating the list or changing the allow list no longer touches your normal internet lookups.
+
 ## 2.6.0
 - New ad blocking in the Filters tab (the old Exceptions tab). It uses the AdGuard DNS filter, blocks ads and trackers for every device, and works with the VPN on or off.
 - The list updates itself every week, or whenever you tap Update list. You can allow any site you need.
