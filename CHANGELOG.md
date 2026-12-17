@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.12.1
+- The country flag now shows next to the IP address and country name on the home page, in the server switch progress and in the IP check.
+
 ## 2.12.0
 - The speed test can now run on the router. Choose Router in the speed test to measure the router's own internet line. Away from home, the old This device mode only shows your phone's connection.
 

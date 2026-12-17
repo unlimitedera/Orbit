@@ -528,6 +528,8 @@ const A={};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act]){e.preventDefault();A[b.dataset.act](b,e)}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('.li.tap[data-act]')){e.preventDefault();e.target.click()}});
 const devName=d=>d.name||((d.priv?t('unnamed_priv'):t('unnamed'))+' '+(d.mac||'').slice(-5));
+const flagEmoji=cc=>/^[A-Za-z]{2}$/.test(cc||'')?String.fromCodePoint(...cc.toUpperCase().split('').map(c=>127397+c.charCodeAt(0))):'';
+const flag=cc=>{if(!/^[A-Za-z]{2}$/.test(cc||''))return'';const c=cc.toLowerCase();return `<img src="https://flagcdn.com/w40/${c}.png" width="20" height="15" alt="${cc.toUpperCase()}" style="vertical-align:-2px;border-radius:2px;margin-inline-end:5px" onerror="this.outerHTML='<span>${flagEmoji(cc)}</span> '">`};
 function paintBell(){const b=$('#bellBtn');if(!b)return;const n=C.unread||0;b.innerHTML=ic('bell')+(n?`<span style="position:absolute;top:-3px;inset-inline-end:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px">${n>9?'9+':n}</span>`:'')}
 const noteText=n=>{const k=t('n_'+n.kind);if(n.kind==='pc_limit')return{t:k,s:n.a};if(n.kind==='new_device'){const p=/ P$/.test(n.b||'');return{t:k,s:`${n.a||(p?t('unnamed_priv'):t('unnamed'))} · ${String(n.b||'').replace(/ P$/,'')}`}}return{t:k,s:`${n.a} · ${n.b} GB ${t('n_this_month')}`}};
 A.bell=async()=>{const r=await api('notes_get');if(!r.ok)return;await api('notes_read');C.unread=0;paintBell();
@@ -579,7 +581,7 @@ function paintHero(){
   $('#rDl').innerHTML=`<span class="num">${dv}</span><small>${du}</small>`;$('#rUl').innerHTML=`<span class="num">${uv}</span><small>${uu}</small>`;
   const td=C.hs?(C.hs.today.d+C.hs.today.u):0;
   $('#mUsed').textContent=fmtBytes(td);$('#mDev').textContent=s.devices;$('#mRam').textContent=s.ram_used+'/'+s.ram_total+' MB';$('#mUp').textContent=fmtDur(s.uptime);
-  if(s.ip)$('#hIp').textContent=s.ip+' · '+(s.country||'')+(s.isp?' · '+s.isp:'');
+  if(s.ip)$('#hIp').innerHTML=esc(s.ip)+' · '+flag(s.cc)+esc(s.country||'')+(s.isp?' · '+esc(s.isp):'');
   const tg=$('#hToggle');tg.className='btn fill';tg.textContent=s.running?t('switch_conn'):t('turn_on');
   spark($('#hSpark'),[C.hist.dl,C.hist.ul],[CD,CU]);
   const ub=$('#updBanner');if(ub)ub.innerHTML=s.update?`<div class="banner" style="cursor:pointer" data-act="gotab" data-k="system" role="button" tabindex="0"><div><b>${t('upd_banner')}: ${esc(s.update)}</b></div></div>`:'';
@@ -614,7 +616,7 @@ function vHome(el){
 }
 A.gotab=b=>go(b.dataset.k);
 A.ip=async b=>{const h=$('#hChk');const r=await busy(h||b,()=>api('ip'));
-  if(r.ok){const m=r.ip+' · '+r.country+(r.isp?' · '+r.isp:'');if($('#hIp'))$('#hIp').textContent=m;toast(t('ip_is')+': '+r.ip+' ('+r.country+')')}else toast(t('ip_fail'))};
+  if(r.ok){const m=esc(r.ip)+' · '+flag(r.cc)+esc(r.country)+(r.isp?' · '+esc(r.isp):'');if($('#hIp'))$('#hIp').innerHTML=m;toast(t('ip_is')+': '+r.ip+' ('+r.country+')')}else toast(t('ip_fail'))};
 /* connection switcher and progress */
 A.switch=()=>{
   const cf=C.cfgs||[],on=C.st&&C.st.running;
@@ -653,7 +655,7 @@ async function watchVpn(kind,label,mark){
       $('#pgBar',el).style.width='100%';
       if(kind==='stop'){$('#pgEnd',el).innerHTML=`<div class="pill ok">${t('p_off')}</div>`}
       else{$('#pgEnd',el).innerHTML=`<div class="pill ok" style="font-size:14px">${t('p_on')}${r.ms?' · '+t('p_lat')+' '+r.ms+' ms':''}</div><div class="mu sm ltr" id="pgIp" style="margin-top:8px">...</div>`;
-        (async()=>{for(let i=0;i<4&&el.isConnected;i++){const x=await api('ip');if(x.ok){if($('#pgIp',el))$('#pgIp',el).textContent=x.ip+' · '+x.country;break}await new Promise(o=>setTimeout(o,2000))}
+        (async()=>{for(let i=0;i<4&&el.isConnected;i++){const x=await api('ip');if(x.ok){if($('#pgIp',el))$('#pgIp',el).innerHTML=esc(x.ip)+' · '+flag(x.cc)+esc(x.country);break}await new Promise(o=>setTimeout(o,2000))}
           if(!r.ms&&el.isConnected&&r.config){const m=await api('test',{name:r.config});if(m.ms&&$('#pgEnd .pill',el))$('#pgEnd .pill',el).textContent+=' · '+t('p_lat')+' '+m.ms+' ms'}
           if($('#pgIp',el)&&$('#pgIp',el).textContent==='...')$('#pgIp',el).textContent=''})()}
       $('#pgSub',el).textContent='';$('#pgClose',el).textContent=t('close');$('#pgClose',el).className='btn fill';
@@ -1115,7 +1117,7 @@ async function vSystem(el){
   loadLeds();loadPf();loadDmz();loadAddr();loadRemote();paintInst();loadPerf();loadUpd();paintAbout();
 }
 A.ipcheck=async b=>{const r=await busy(b,()=>api('ip_check'));if(!r.ok)return toast(t('failed'));
-  const row=(l,x)=>`<div class="li"><div class="grow mu">${l}</div><div class="ltr" style="text-align:end">${x?esc(x.ip)+' · '+esc(x.country):'-'}</div></div>`;
+  const row=(l,x)=>`<div class="li"><div class="grow mu">${l}</div><div class="ltr" style="text-align:end">${x?esc(x.ip)+' · '+flag(x.cc)+esc(x.country):'-'}</div></div>`;
   $('#ipcOut').innerHTML=`<div class="list">${row(t('ipc_direct'),r.direct)}${row(t('ipc_vpn'),r.vpn)}</div><p class="sm ${r.same?'':'mu'}" style="margin:10px 2px 0;${r.same?'color:var(--warn)':''}">${r.same?t('ipc_same'):t('ipc_ok')}</p>`};
 A.tzset=async b=>{const r=await busy(b,()=>api('tz_set',{zone:$('#tzS').value}));toast(r.ok?t('saved'):t('failed'))};
 A.pwchg=async b=>{const r=await busy(b,()=>api('pw_change',{old:$('#pwO').value,new:$('#pwN').value}));

@@ -1674,20 +1674,20 @@ if act == "status" then
   local ipinfo = json.parse(readfile("/tmp/kt_ip.json") or "") or {}
   reply({ ok = true, running = run, config = activeName(), proxy = cfg.proxy, ram_used = math.floor((total - avail) / 1024),
     ram_total = math.floor(total / 1024), uptime = up, rx = rx, tx = tx, used = used, ts = os.time(), devices = dev,
-    ip = ipinfo.query, country = ipinfo.country, isp = ipinfo.isp, version = installedVersion(), unread = (function() local c = 0; for _, n in ipairs(loadNotes()) do if not n.read then c = c + 1 end end return c end)(),
+    ip = ipinfo.query, country = ipinfo.country, cc = ipinfo.countryCode, isp = ipinfo.isp, version = installedVersion(), unread = (function() local c = 0; for _, n in ipairs(loadNotes()) do if not n.read then c = c + 1 end end return c end)(),
     update = (json.parse(readfile(UPD_CACHE) or "") or {}).newer and (json.parse(readfile(UPD_CACHE) or "") or {}).latest or nil })
 
 elseif act == "ip" then
-  local out = sh("curl -s -m 8 -x http://127.0.0.1:7890 'http://ip-api.com/json?fields=query,country,isp,status'")
+  local out = sh("curl -s -m 8 -x http://127.0.0.1:7890 'http://ip-api.com/json?fields=query,country,countryCode,isp,status'")
   local r = json.parse(out)
-  if r and r.status == "success" then writefile("/tmp/kt_ip.json", out); reply({ ok = true, ip = r.query, country = r.country, isp = r.isp }) end
+  if r and r.status == "success" then writefile("/tmp/kt_ip.json", out); reply({ ok = true, ip = r.query, country = r.country, cc = r.countryCode, isp = r.isp }) end
   reply({ ok = false })
 
 elseif act == "ip_check" then
   local function look(proxy)
-    local out = sh("curl -s -m 8 " .. (proxy and "-x http://127.0.0.1:7890 " or "") .. "'http://ip-api.com/json?fields=query,country,isp,status'")
+    local out = sh("curl -s -m 8 " .. (proxy and "-x http://127.0.0.1:7890 " or "") .. "'http://ip-api.com/json?fields=query,country,countryCode,isp,status'")
     local r = json.parse(out)
-    if r and r.status == "success" then return { ip = r.query, country = r.country, isp = r.isp } end
+    if r and r.status == "success" then return { ip = r.query, country = r.country, cc = r.countryCode, isp = r.isp } end
     return nil
   end
   local d, v = look(false), look(true)
