@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+# Builds the Orbit Android app without Gradle. Needs: JDK 17+, Android SDK build-tools 34 and platform 34.
+# Usage: python build.py --sdk E:/KT708/android-sdk --jdk <jdk dir> --key <keystore.jks> --out Orbit.apk
+import argparse, os, shutil, subprocess, sys, glob
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--sdk", required=True)
+ap.add_argument("--jdk", required=True)
+ap.add_argument("--key", required=True, help="keystore file (created on first run if missing)")
+ap.add_argument("--out", default="Orbit.apk")
+ap.add_argument("--version-name", default=None)
+ap.add_argument("--version-code", type=int, default=1)
+a = ap.parse_args()
+
+here = os.path.dirname(os.path.abspath(__file__))
+app = os.path.join(here, "app", "src", "main")
+bt = os.path.join(a.sdk, "build-tools", "34.0.0")
+jar = os.path.join(a.sdk, "platforms", "android-34", "android.jar")
+exe = ".exe" if os.name == "nt" else ""
+bat = ".bat" if os.name == "nt" else ""
+jb = os.path.join(a.jdk, "bin")
+import tempfile
+work = os.path.join(tempfile.gettempdir(), "orbit-build")
+shutil.rmtree(work, ignore_errors=True)
+os.makedirs(work, exist_ok=True)
+vname = a.version_name or open(os.path.join(here, "..", "VERSION")).read().strip()
+
+
+def run(cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        print("FAILED:", " ".join(cmd), "\n", r.stdout, r.stderr)
+        sys.exit(1)
+    return r.stdout
+
+
+# 1 resources
+res_zip = os.path.join(work, "res.zip")
+run([os.path.join(bt, "aapt2" + exe), "compile", "--dir", os.path.join(app, "res"), "-o", res_zip])
+base = os.path.join(work, "base.apk")
+run([os.path.join(bt, "aapt2" + exe), "link", "-o", base, "-I", jar, "--manifest", os.path.join(app, "AndroidManifest.xml"),
+     "-A", os.path.join(app, "assets"), "--min-sdk-version", "21", "--target-sdk-version", "34",
+     "--version-code", str(a.version_code), "--version-name", vname, res_zip])
+# 2 java
+classes = os.path.join(work, "classes")
+os.makedirs(classes)
+srcs = glob.glob(os.path.join(app, "java", "**", "*.java"), recursive=True)
+run([os.path.join(jb, "javac" + exe), "--release", "8", "-g:none", "-Xlint:-options", "-classpath", jar, "-d", classes] + srcs)
+cls = [os.path.join(work, "classes.jar")]
+run([os.path.join(jb, "jar" + exe), "--create", "--file", cls[0], "-C", classes, "."])
+dexdir = os.path.join(work, "dex")
+os.makedirs(dexdir)
+env = dict(os.environ, JAVA_HOME=a.jdk)
+r = subprocess.run([os.path.join(bt, "d8" + bat), "--min-api", "21", "--lib", jar, "--output", dexdir] + cls, capture_output=True, text=True, env=env)
+if r.returncode != 0:
+    print(r.stdout, r.stderr)
+    sys.exit(1)
+# 3 add dex
+import zipfile
+unsigned = os.path.join(work, "unsigned.apk")
+shutil.copy(base, unsigned)
+with zipfile.ZipFile(unsigned, "a", zipfile.ZIP_DEFLATED) as z:
+    z.write(os.path.join(dexdir, "classes.dex"), "classes.dex")
+aligned = os.path.join(work, "aligned.apk")
+run([os.path.join(bt, "zipalign" + exe), "-f", "4", unsigned, aligned])
+# 4 sign
+if not os.path.exists(a.key):
+    os.makedirs(os.path.dirname(os.path.abspath(a.key)), exist_ok=True)
+    pw = "orbit-" + os.urandom(6).hex()
+    run([os.path.join(jb, "keytool" + exe), "-genkeypair", "-keystore", a.key, "-alias", "orbit", "-keyalg", "RSA", "-keysize", "2048",
+         "-validity", "10000", "-storepass", pw, "-keypass", pw, "-dname", "CN=Orbit, O=UnlimitedEra"])
+    open(a.key + ".pass", "w").write(pw)
+    print("created keystore", a.key, "(keep it safe, updates must use the same key)")
+pw = open(a.key + ".pass").read().strip()
+r = subprocess.run([os.path.join(bt, "apksigner" + bat), "sign", "--ks", a.key, "--ks-key-alias", "orbit", "--ks-pass", "pass:" + pw,
+                    "--key-pass", "pass:" + pw, "--out", a.out, aligned], capture_output=True, text=True, env=env)
+if r.returncode != 0:
+    print(r.stdout, r.stderr)
+    sys.exit(1)
+out = run([os.path.join(bt, "apksigner" + bat), "verify", "--print-certs", a.out]) if False else ""
+print("built", a.out, os.path.getsize(a.out), "bytes, version", vname)

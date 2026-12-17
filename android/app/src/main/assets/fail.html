@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbit</title><style>*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f7;font:16px/1.45 -apple-system,Roboto,"Segoe UI",sans-serif;padding:20px 18px 40px;-webkit-text-size-adjust:100%}
+h1{font-size:26px;margin:6px 0 4px}h2{font-size:15px;margin:26px 0 8px;color:#9a9aa6;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.mu{color:#9a9aa6}.sm{font-size:14px}.card{background:#1c1c1e;border-radius:16px;padding:14px 16px;margin:10px 0}
+.step{display:flex;gap:12px;align-items:flex-start;margin:10px 0}.n{flex:none;width:26px;height:26px;border-radius:50%;background:#0a84ff33;color:#4da3ff;display:grid;place-items:center;font-weight:700;font-size:14px}
+input{width:100%;background:#2c2c2e;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;margin:6px 0;direction:ltr;text-align:left}
+button{background:#0a84ff;color:#fff;border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:600;margin:6px 6px 0 0;min-height:46px}button.g{background:#2c2c2e}
+.row{display:flex;flex-wrap:wrap;gap:0}.top{display:flex;justify-content:space-between;align-items:center}html[dir=rtl] input{text-align:left}html[dir=rtl] button{margin:6px 0 0 6px}
+body{display:grid;place-items:center;min-height:100vh;text-align:center}</style></head><body><div>
+<h1 id="t"></h1><p class="mu" id="s"></p><div class="row" style="justify-content:center"><button id="r"></button><button class="g" id="u"></button></div><p class="sm mu" id="n" style="margin-top:22px"></p></div>
+<script>
+var T={en:{t:"Can't reach your router",s:"Check you are on your home WiFi. Away from home, switch on the ZeroTier app and try again.",r:"Try again",u:"Setup",n:"Orbit tries your home address first and then your remote address."},
+ar:{t:"مش قادر أوصل للراوتر",s:"اتأكد إنك على واي فاي البيت. وانت بعيد، شغّل تطبيق ZeroTier وجرب تاني.",r:"حاول تاني",u:"الإعداد",n:"Orbit بيجرب عنوان البيت الأول وبعدين العنوان البعيد."}};
+var lang="en";try{var c=JSON.parse(Orbit.get());lang=c.lang||((navigator.language||"").indexOf("ar")==0?"ar":"en")}catch(e){}
+document.documentElement.dir=lang=="ar"?"rtl":"ltr";var x=T[lang];for(var k in x)document.getElementById(k).textContent=x[k];
+document.getElementById("r").onclick=function(){Orbit.retry()};document.getElementById("u").onclick=function(){Orbit.setup()};
+</script></body></html>

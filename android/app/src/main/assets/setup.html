@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbit setup</title><style>*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f7;font:16px/1.45 -apple-system,Roboto,"Segoe UI",sans-serif;padding:20px 18px 40px;-webkit-text-size-adjust:100%}
+h1{font-size:26px;margin:6px 0 4px}h2{font-size:15px;margin:26px 0 8px;color:#9a9aa6;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.mu{color:#9a9aa6}.sm{font-size:14px}.card{background:#1c1c1e;border-radius:16px;padding:14px 16px;margin:10px 0}
+.step{display:flex;gap:12px;align-items:flex-start;margin:10px 0}.n{flex:none;width:26px;height:26px;border-radius:50%;background:#0a84ff33;color:#4da3ff;display:grid;place-items:center;font-weight:700;font-size:14px}
+input{width:100%;background:#2c2c2e;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;margin:6px 0;direction:ltr;text-align:left}
+button{background:#0a84ff;color:#fff;border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:600;margin:6px 6px 0 0;min-height:46px}button.g{background:#2c2c2e}
+.row{display:flex;flex-wrap:wrap;gap:0}.top{display:flex;justify-content:space-between;align-items:center}html[dir=rtl] input{text-align:left}html[dir=rtl] button{margin:6px 0 0 6px}
+</style></head><body>
+<div class="top"><h1 id="t"></h1><button class="g" id="lg" style="margin:0"></button></div><p class="mu" id="s"></p>
+<h2 id="h1"></h2><div class="card"><p class="sm mu" id="hd"></p><input id="home" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="192.168.2.1"></div>
+<h2 id="h2"></h2><div class="card">
+<div class="step"><span class="n">1</span><div><span id="a1"></span><div class="row"><button class="g" id="b1"></button></div></div></div>
+<div class="step"><span class="n">2</span><div><span id="a2"></span><input id="net" maxlength="16" autocapitalize="off" spellcheck="false" placeholder="0123456789abcdef"><div class="row"><button class="g" id="b2"></button></div></div></div>
+<div class="step"><span class="n">3</span><div><span id="a3"></span></div></div>
+<div class="step"><span class="n">4</span><div><span id="a4"></span><div class="row"><button class="g" id="b4"></button></div></div></div>
+<div class="step"><span class="n">5</span><div><span id="a5"></span><div class="row"><button class="g" id="b5"></button></div></div></div>
+<div class="step"><span class="n">6</span><div><span id="a6"></span><input id="remote" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="10.x.x.x"></div></div></div>
+<p class="sm mu" id="note"></p><div class="row"><button id="save"></button></div>
+<script>
+var T={en:{t:"Orbit setup",s:"Control your router at home, and from anywhere once remote access is set up.",h1:"At home",hd:"The router address on your home WiFi. The default works for most routers.",h2:"Away from home (optional)",
+a1:"Make a free account at my.zerotier.com and create a network. Copy its 16 character Network ID.",b1:"Open ZeroTier website",a2:"Paste your own Network ID here. Every person uses their own network.",b2:"Copy ID",
+a3:"At home, open Orbit, go to More, System, Remote access, paste the ID and tap Connect router.",a4:"On the ZeroTier website, open your network and tick Auth next to the router in the Members list.",b4:"Open ZeroTier website",
+a5:"Install the ZeroTier One app, join your network and switch it on. Tick Auth for your phone in the Members list too.",b5:"Open ZeroTier app",a6:"Paste the remote address shown in Orbit under Remote access (it looks like http://10.x.x.x/kt/).",
+note:"The ZeroTier app must be on when you are away. Orbit tries your home address first and then the remote address.",save:"Save and open Orbit",lg:"العربية",bad:"Enter the router address first"},
+ar:{t:"إعداد Orbit",s:"تحكم في الراوتر وانت في البيت، ومن أي مكان بعد ما تفعّل الوصول عن بعد.",h1:"في البيت",hd:"عنوان الراوتر على واي فاي البيت. العنوان الافتراضي بيناسب أغلب الراوترات.",h2:"بعيد عن البيت (اختياري)",
+a1:"اعمل حساب مجاني على my.zerotier.com واعمل شبكة. انسخ رقم الشبكة (16 حرف ورقم).",b1:"فتح موقع ZeroTier",a2:"الصق رقم شبكتك هنا. كل شخص بيستخدم شبكته الخاصة.",b2:"نسخ الرقم",
+a3:"وانت في البيت افتح Orbit، روح للمزيد ثم النظام ثم الوصول عن بعد، الصق الرقم واضغط ربط الراوتر.",a4:"في موقع ZeroTier افتح شبكتك وعلّم Auth جنب الراوتر في قائمة Members.",b4:"فتح موقع ZeroTier",
+a5:"نزّل تطبيق ZeroTier One، انضم لشبكتك وشغّله. وعلّم Auth لموبايلك كمان في قائمة Members.",b5:"فتح تطبيق ZeroTier",a6:"الصق العنوان البعيد الظاهر في Orbit تحت الوصول عن بعد (شكله http://10.x.x.x/kt/).",
+note:"لازم تطبيق ZeroTier يكون شغال وانت بعيد. Orbit بيجرب عنوان البيت الأول وبعدين العنوان البعيد.",save:"حفظ وفتح Orbit",lg:"English",bad:"اكتب عنوان الراوتر الأول"}};
+var cfg={};try{cfg=JSON.parse(Orbit.get())}catch(e){}
+var lang=cfg.lang||((navigator.language||"").indexOf("ar")==0?"ar":"en");
+function $(i){return document.getElementById(i)}
+function paint(){var x=T[lang];document.documentElement.dir=lang=="ar"?"rtl":"ltr";document.documentElement.lang=lang;for(var k in x){var e=$(k);if(e)e.textContent=x[k]}}
+$("home").value=cfg.home||"http://192.168.2.1/kt/";$("remote").value=cfg.remote||"";$("net").value=cfg.net||"";paint();
+$("lg").onclick=function(){lang=lang=="ar"?"en":"ar";paint()};
+$("b1").onclick=$("b4").onclick=function(){Orbit.open("https://my.zerotier.com/")};
+$("b2").onclick=function(){Orbit.copy($("net").value.trim())};
+$("b5").onclick=function(){Orbit.openZeroTier($("net").value.trim())};
+$("save").onclick=function(){var h=$("home").value.trim();if(!h&&!$("remote").value.trim()){alert(T[lang].bad);return}Orbit.save(h,$("remote").value,$("net").value,lang);Orbit.done()};
+</script></body></html>
