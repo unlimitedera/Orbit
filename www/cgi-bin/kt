@@ -729,7 +729,8 @@ local function newDeviceTick(st)
       nt.known[mac] = true; changed = true
       if nt.new_devices then
         local name = nameFor(st, ls, mac)
-        notify(st, "new_device", name ~= "" and name or mac, l.ip .. " " .. mac, "New device on your network", (name ~= "" and name or "Unknown device") .. " joined (" .. l.ip .. ", " .. mac .. ")")
+        local priv = ("26ae"):find(mac:sub(2, 2), 1, true) ~= nil
+        notify(st, "new_device", name, l.ip .. " " .. mac .. (priv and " P" or ""), "New device on your network", (name ~= "" and name or (priv and "Unnamed device (private WiFi address, often an iPhone or iPad)" or "Unnamed device")) .. " joined (" .. l.ip .. ", " .. mac .. ")")
       end
     end
   end
@@ -1360,7 +1361,7 @@ elseif act == "devices" then
       local l = st.limits[mac] or {}
       local t = usage[today] and usage[today][mac] or { d = 0, u = 0 }
       local md, mu = monthUsage(usage, mac)
-      list[#list + 1] = { mac = mac, ip = n.ip, name = nameFor(st, ls, mac), alias = st.names[mac], band = w and w.band or "LAN", signal = w and w.signal or nil,
+      list[#list + 1] = { mac = mac, ip = n.ip, name = nameFor(st, ls, mac), alias = st.names[mac], priv = (("26ae"):find(mac:sub(2, 2), 1, true) ~= nil), band = w and w.band or "LAN", signal = w and w.signal or nil,
         online = (w ~= nil) or n.state == "REACHABLE", vpn = not byp[mac], blocked = false, down = l.down or 0, up = l.up or 0,
         static = stat[mac], today = t, month = { d = md, u = mu }, quota = st.quota[mac] or 0,
         ads = not st.adblock.off[mac], fam = st.family.macs[mac] and true or false, alert = st.alerts[mac] or 0, adn = ((adLoadStat().devs[os.date("%Y-%m-%d")] or {})[mac]) or 0 }

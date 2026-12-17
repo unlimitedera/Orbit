@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.9.1
+- Devices that do not share their name, such as iPhones with Private Wi-Fi Address, now show as Unnamed device with the end of their address. Open the device and tap rename, and Orbit remembers the name.
+- The new device notification says when a device is probably an iPhone or iPad.
+
 ## 2.9.0
 - Parental control: each device has a switch to block adult websites. It also keeps ad blocking on for that device.
 - Notifications: a bell in the header lists new devices that join and usage alerts. Set a usage alert per device, and you are told when a device is close to or over its data limit.
