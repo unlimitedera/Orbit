@@ -68,7 +68,7 @@ You need the app on your phone and the phone on the router's WiFi. No computer, 
 
 <div align="center">
 <a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-install-android-en.mp4"><img src="docs/video/orbit-install-android-en.gif" width="720" alt="Video: install Orbit on a router from the Android app"></a>
-<br><sub>Tap to watch the full video (1 minute, captions only, no sound)</sub>
+<br><sub>Tap the video to open the full quality MP4 (1 minute, captions only, no sound)</sub>
 </div>
 
 <div align="center">
@@ -256,7 +256,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 
 <div align="center">
 <a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-install-android-ar.mp4"><img src="docs/video/orbit-install-android-ar.gif" width="720" alt="فيديو: تثبيت Orbit على راوتر من تطبيق الأندرويد"></a>
-<br><sub>اضغط عشان تشوف الفيديو كامل (دقيقة، بالترجمة بس ومن غير صوت)</sub>
+<br><sub>اضغط على الفيديو عشان تفتحه بجودة كاملة MP4 (دقيقة، ترجمة مكتوبة بس ومن غير صوت)</sub>
 </div>
 
 
