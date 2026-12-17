@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.9.0
+- Parental control: each device has a switch to block adult websites. It also keeps ad blocking on for that device.
+- Notifications: a bell in the header lists new devices that join and usage alerts. Set a usage alert per device, and you are told when a device is close to or over its data limit.
+- Optional phone notifications through the free ntfy app.
+
 ## 2.8.0
 - New DMZ in System. Pick one device and all incoming internet traffic goes to it. The device also gets a fixed address, and Orbit warns you if the router sits behind another router that needs its own DMZ.
 

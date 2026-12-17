@@ -70,6 +70,12 @@ local function loadState()
   st.adblock = st.adblock or { enabled = true, auto = true, allow = {}, count = 0, updated = 0 }
   st.adblock.allow = st.adblock.allow or {}
   st.adblock.off = st.adblock.off or {}
+  st.family = st.family or { macs = {} }
+  st.family.macs = st.family.macs or {}
+  st.alerts = st.alerts or {}
+  st.notify = st.notify or { new_devices = true, usage = true, ntfy = "", known = {}, seeded = false, alerted = {} }
+  st.notify.known = st.notify.known or {}
+  st.notify.alerted = st.notify.alerted or {}
   st.cycle.resets = st.cycle.resets or {}
   st.next_id = st.next_id or 1
   return st
@@ -693,6 +699,69 @@ local function saveActFlash()
 end
 
 
+-- ---------- notifications ----------
+local NOTES = "/etc/kt/notes.json"
+local function loadNotes() return json.parse(readfile(NOTES) or "") or {} end
+local function pushNtfy(st, title, msg)
+  local topic = st.notify.ntfy or ""
+  if topic == "" then return end
+  local cmd = "-H " .. q("Title: " .. title) .. " -H 'Tags: bell' -d " .. q(msg) .. " " .. q("https://ntfy.sh/" .. topic)
+  bg("curl -s -m 20 " .. cmd .. " || curl -s -m 25 -x http://127.0.0.1:7890 " .. cmd)
+end
+local function notify(st, kind, a, b, title, msg)
+  local n = loadNotes()
+  table.insert(n, 1, { ts = os.time(), kind = kind, a = a, b = b, read = false })
+  while #n > 60 do table.remove(n) end
+  os.execute("mkdir -p /etc/kt"); writefile(NOTES, json.stringify(n))
+  pushNtfy(st, title or "Orbit", msg or kind)
+end
+local function newDeviceTick(st)
+  local nt = st.notify
+  local ls = leases()
+  if not nt.seeded then
+    for mac in pairs(ls) do nt.known[mac] = true end
+    for mac in pairs(neighbors()) do nt.known[mac] = true end
+    nt.seeded = true; saveState(st); return
+  end
+  local changed = false
+  for mac, l in pairs(ls) do
+    if not nt.known[mac] then
+      nt.known[mac] = true; changed = true
+      if nt.new_devices then
+        local name = nameFor(st, ls, mac)
+        notify(st, "new_device", name ~= "" and name or mac, l.ip .. " " .. mac, "New device on your network", (name ~= "" and name or "Unknown device") .. " joined (" .. l.ip .. ", " .. mac .. ")")
+      end
+    end
+  end
+  if changed then saveState(st) end
+end
+local function usageNotifyTick(st)
+  local nt = st.notify
+  if not nt.usage then return end
+  local ym = os.date("%Y-%m")
+  for k in pairs(nt.alerted) do if k:sub(-7) ~= ym then nt.alerted[k] = nil end end
+  local u = loadUsage()
+  local ls = leases()
+  local changed = false
+  local function chk(mac, gb, kind, title)
+    local key = mac .. ":" .. kind .. ":" .. ym
+    if nt.alerted[key] then return end
+    local d, up = monthUsage(u, mac)
+    local used = d + up
+    local need = kind == "q90" and gb * 0.9 or gb
+    if used >= need * 1073741824 then
+      nt.alerted[key] = true; changed = true
+      local name = nameFor(st, ls, mac); if name == "" then name = mac end
+      notify(st, kind, name, string.format("%.1f/%s", used / 1073741824, tostring(gb)), title, name .. ": " .. string.format("%.1f", used / 1073741824) .. " GB used this month (limit " .. tostring(gb) .. " GB)")
+    end
+  end
+  for mac, gb in pairs(st.alerts) do if (tonumber(gb) or 0) > 0 then chk(mac, tonumber(gb), "alert", "Usage alert") end end
+  for mac, gb in pairs(st.quota) do
+    if (tonumber(gb) or 0) > 0 then chk(mac, tonumber(gb), "q90", "Almost at the data limit"); chk(mac, tonumber(gb), "qhit", "Data limit reached") end
+  end
+  if changed then saveState(st) end
+end
+
 -- ---------- ad blocking ----------
 -- A small dedicated dnsmasq (port 5353) holds the block list. LAN DNS queries are redirected to it and
 -- everything that is not blocked is forwarded to the normal router DNS (127.0.0.1). The main DNS is never
@@ -724,21 +793,62 @@ local function adKill()
   for _ = 1, 10 do if trim(sh("ps | grep -c '[k]t_adns.conf'")) == "0" then break end os.execute("sleep 1") end
   os.remove(AD_PID)
 end
+local FAM_PORT = 5354
+local FAM_CONF, FAM_PID, FAM_DNS = "/tmp/kt_fam.conf", "/tmp/kt_fam.pid", "208.67.222.123"
+local function famAlive()
+  local pid = trim(readfile(FAM_PID) or "")
+  return pid:match("^%d+$") ~= nil and exists("/proc/" .. pid)
+end
 local function adNftApply()
   sh("nft delete table inet kt_dns")
   local st = loadState()
-  if not st.adblock.enabled or not adAlive() or not adListening() then return end
   local lan = lanIp()
-  local off = {}
-  for mac in pairs(st.adblock.off) do off[#off + 1] = mac end
-  local excl = #off > 0 and ("ether saddr != { " .. table.concat(off, ", ") .. " } ") or ""
+  local fam, off = {}, {}
+  if famAlive() then for mac in pairs(st.family.macs) do fam[#fam + 1] = mac end end
+  local adOk = st.adblock.enabled and adAlive() and adListening()
+  if adOk then for mac in pairs(st.adblock.off) do off[#off + 1] = mac end end
+  if #fam == 0 and not adOk then return end
   local f = "table inet kt_dns {\n chain pre {\n  type nat hook prerouting priority -150; policy accept;\n"
-  for _, pr in ipairs({ "udp", "tcp" }) do
-    f = f .. "  meta nfproto ipv4 iifname \"br-lan\" " .. excl .. pr .. " dport 53 counter dnat ip to " .. lan .. ":" .. AD_PORT .. "\n"
+  if #fam > 0 then
+    for _, pr in ipairs({ "udp", "tcp" }) do
+      f = f .. "  meta nfproto ipv4 iifname \"br-lan\" ether saddr { " .. table.concat(fam, ", ") .. " } " .. pr .. " dport 53 counter dnat ip to " .. lan .. ":" .. FAM_PORT .. "\n"
+    end
+  end
+  if adOk then
+    local skip = {}
+    for _, m in ipairs(off) do skip[#skip + 1] = m end
+    for _, m in ipairs(fam) do skip[#skip + 1] = m end
+    local excl = #skip > 0 and ("ether saddr != { " .. table.concat(skip, ", ") .. " } ") or ""
+    for _, pr in ipairs({ "udp", "tcp" }) do
+      f = f .. "  meta nfproto ipv4 iifname \"br-lan\" " .. excl .. pr .. " dport 53 counter dnat ip to " .. lan .. ":" .. AD_PORT .. "\n"
+    end
   end
   f = f .. " }\n}\n"
   writefile("/tmp/kt_dns.nft", f)
   sh("nft -f /tmp/kt_dns.nft")
+end
+local function famKill()
+  local pid = trim(readfile(FAM_PID) or "")
+  if pid:match("^%d+$") then sh("kill " .. pid) end
+  sh("for p in $(ps | grep '[k]t_fam.conf' | awk '{print $1}'); do kill $p; done")
+  for _ = 1, 10 do if trim(sh("ps | grep -c '[k]t_fam.conf'")) == "0" then break end os.execute("sleep 1") end
+  os.remove(FAM_PID)
+end
+local function famStart()
+  local st = loadState()
+  famKill()
+  local n = 0
+  for _ in pairs(st.family.macs) do n = n + 1 end
+  if n == 0 then adNftApply(); return true end
+  local lines = { "port=" .. FAM_PORT, "listen-address=" .. lanIp(), "bind-interfaces", "no-resolv", "no-hosts", "no-poll", "cache-size=0",
+    "server=" .. FAM_DNS, "user=dnsmasq", "group=dnsmasq", "pid-file=" .. FAM_PID }
+  if st.adblock.enabled and exists(AD_LIST) then lines[#lines + 1] = "conf-file=" .. AD_LIST end
+  writefile(FAM_CONF, table.concat(lines, "\n") .. "\n")
+  sh("dnsmasq -C " .. FAM_CONF)
+  for _ = 1, 45 do if famAlive() and trim(sh("netstat -lun | grep -c ':" .. FAM_PORT .. " '")) ~= "0" then break end os.execute("sleep 1") end
+  if not famAlive() then famKill(); adNftApply(); return false end
+  adNftApply()
+  return true
 end
 local function adStart()
   if not exists(AD_SAVE) then return false, "nolist" end
@@ -763,11 +873,15 @@ local function adStart()
     for _ = 1, 25 do if trim(sh("nslookup github.com 127.0.0.1 | grep -c 'Address: [0-9]'")) ~= "0" then break end os.execute("sleep 1") end
   end
   adNftApply()
+  local fn = 0
+  for _ in pairs(st.family.macs) do fn = fn + 1 end
+  if fn > 0 then famStart() end
   return true
 end
 local function adStop()
   sh("nft delete table inet kt_dns")
   adKill()
+  adNftApply()
   local old = adMainDir() .. "/kt-adblock.conf"
   if exists(old) then os.remove(old); sh("/etc/init.d/dnsmasq restart") end
 end
@@ -849,6 +963,9 @@ local function adCount()
 end
 local function adTick(st)
   local ab = st.adblock
+  local fn = 0
+  for _ in pairs(st.family.macs) do fn = fn + 1 end
+  if fn > 0 and not famAlive() and not exists("/tmp/kt_famfail") then if not famStart() then writefile("/tmp/kt_famfail", "1") end end
   if not ab.enabled then return end
   if not exists(AD_SAVE) then
     if not exists("/tmp/kt_adupd.json") then bg("nice -n 15 /www/cgi-bin/kt adupdate") end
@@ -1071,6 +1188,8 @@ local function tick()
   pcall(ledNightTick, st)
   pcall(profTick)
   pcall(adTick, st)
+  pcall(newDeviceTick, st)
+  pcall(usageNotifyTick, st)
   if tonumber(os.date("%H")) % 6 == 0 and tonumber(os.date("%M")) == 7 then pcall(checkUpdate) end
   local min = tonumber(os.date("%M"))
   if min == 0 then saveUsage(loadUsage(), true); if st.track.enabled then pcall(saveActFlash) end end
@@ -1168,7 +1287,7 @@ if act == "status" then
   local ipinfo = json.parse(readfile("/tmp/kt_ip.json") or "") or {}
   reply({ ok = true, running = run, config = activeName(), proxy = cfg.proxy, ram_used = math.floor((total - avail) / 1024),
     ram_total = math.floor(total / 1024), uptime = up, rx = rx, tx = tx, used = used, ts = os.time(), devices = dev,
-    ip = ipinfo.query, country = ipinfo.country, isp = ipinfo.isp, version = installedVersion(),
+    ip = ipinfo.query, country = ipinfo.country, isp = ipinfo.isp, version = installedVersion(), unread = (function() local c = 0; for _, n in ipairs(loadNotes()) do if not n.read then c = c + 1 end end return c end)(),
     update = (json.parse(readfile(UPD_CACHE) or "") or {}).newer and (json.parse(readfile(UPD_CACHE) or "") or {}).latest or nil })
 
 elseif act == "ip" then
@@ -1244,7 +1363,7 @@ elseif act == "devices" then
       list[#list + 1] = { mac = mac, ip = n.ip, name = nameFor(st, ls, mac), alias = st.names[mac], band = w and w.band or "LAN", signal = w and w.signal or nil,
         online = (w ~= nil) or n.state == "REACHABLE", vpn = not byp[mac], blocked = false, down = l.down or 0, up = l.up or 0,
         static = stat[mac], today = t, month = { d = md, u = mu }, quota = st.quota[mac] or 0,
-        ads = not st.adblock.off[mac], adn = ((adLoadStat().devs[os.date("%Y-%m-%d")] or {})[mac]) or 0 }
+        ads = not st.adblock.off[mac], fam = st.family.macs[mac] and true or false, alert = st.alerts[mac] or 0, adn = ((adLoadStat().devs[os.date("%Y-%m-%d")] or {})[mac]) or 0 }
     end
   end
   local seen = {}
@@ -1564,6 +1683,54 @@ elseif act == "ad_allow_add" or act == "ad_allow_del" then
   st.adblock.allow = out
   saveState(st)
   if st.adblock.enabled and exists(AD_SAVE) then bg("/www/cgi-bin/kt adstart") end
+  reply({ ok = true })
+
+elseif act == "family_set" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  local st = loadState()
+  local mac = req.mac:lower()
+  st.family.macs[mac] = req.on and true or nil
+  saveState(st)
+  os.remove("/tmp/kt_famfail")
+  local ok = famStart()
+  reply({ ok = ok, error = (not ok) and "dns" or nil })
+
+elseif act == "alert_set" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  local gb = tonumber(req.gb) or 0
+  if gb < 0 or gb > 100000 then reply({ ok = false }) end
+  local st = loadState()
+  st.alerts[req.mac:lower()] = gb > 0 and gb or nil
+  for k in pairs(st.notify.alerted) do if k:sub(1, 17) == req.mac:lower() then st.notify.alerted[k] = nil end end
+  saveState(st); reply({ ok = true })
+
+elseif act == "notes_get" then
+  local st = loadState()
+  reply({ ok = true, notes = loadNotes(), new_devices = st.notify.new_devices, usage = st.notify.usage, ntfy = st.notify.ntfy or "" })
+
+elseif act == "notes_read" then
+  local n = loadNotes()
+  for _, x in ipairs(n) do x.read = true end
+  writefile(NOTES, json.stringify(n)); reply({ ok = true })
+
+elseif act == "notes_clear" then
+  os.remove(NOTES); reply({ ok = true })
+
+elseif act == "notify_set" then
+  local st = loadState()
+  if req.new_devices ~= nil then st.notify.new_devices = req.new_devices and true or false end
+  if req.usage ~= nil then st.notify.usage = req.usage and true or false end
+  if req.ntfy ~= nil then
+    local t2 = trim(req.ntfy)
+    if t2 ~= "" and not t2:match("^[%w_%-]+$") or #t2 > 64 or (t2 ~= "" and #t2 < 6) then reply({ ok = false, error = "topic" }) end
+    st.notify.ntfy = t2
+  end
+  saveState(st); reply({ ok = true })
+
+elseif act == "notify_test" then
+  local st = loadState()
+  if (st.notify.ntfy or "") == "" then reply({ ok = false, error = "notopic" }) end
+  pushNtfy(st, "Orbit test", "Notifications from your router work.")
   reply({ ok = true })
 
 elseif act == "history" then
