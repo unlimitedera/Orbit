@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.11.2
+- Fixed remote access. Connections arriving through ZeroTier were being cut off by the VPN engine, so the panel would not open away from home. They now skip it.
+
 ## 2.11.1
 - Fixed the Android app: the setup buttons now work.
 
