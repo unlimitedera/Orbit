@@ -487,7 +487,7 @@ function appearance(){
 /* ============ shell ============ */
 const TABS=[['home','home','nav_home'],['devices','devices','nav_devices'],['data','chart','nav_data'],['live','live','nav_live'],['bypass','shield','nav_bypass'],['sched','clock','nav_sched'],['wifi','wifi','nav_wifi'],['system','sliders','nav_system']];
 let tab=(location.hash||'#home').slice(1);if(!TABS.some(x=>x[0]===tab))tab='home';
-const C={hist:{dl:Array(60).fill(0),ul:Array(60).fill(0)},prev:null,st:null};
+const C={hist:{dl:Array(120).fill(0),ul:Array(120).fill(0)},prev:null,st:null};
 const MQ=matchMedia('(max-width:860px)');
 const PRIMARY=['home','devices','data','live'];
 function renderNav(){
@@ -550,11 +550,17 @@ A.morego=b=>{closeSheet();go(b.dataset.k)};
 MQ.addEventListener&&MQ.addEventListener('change',()=>renderNav());
 
 /* ============ status polling ============ */
+async function ratePoll(){
+  if(document.hidden||!(tab==='home'||tab==='live'))return;
+  const r=await api('rate');if(!r.ok)return;
+  const p=C.rprev;C.rprev=r;
+  if(p&&r.t>p.t){const dt=r.t-p.t,dl=Math.max(0,(r.rx-p.rx)/dt),ul=Math.max(0,(r.tx-p.tx)/dt);
+    C.hist.dl.push(dl);C.hist.ul.push(ul);C.hist.dl.shift();C.hist.ul.shift();C.rate={dl,ul};
+    if(tab==='home')paintHero();if(tab==='live')paintLiveGraph()}
+}
+clearInterval(ratePoll.t);ratePoll.t=setInterval(ratePoll,1000);
 async function poll(){
   const s=await api('status');if(!s.ok)return;
-  if(C.prev&&s.ts>C.prev.ts){const dt=s.ts-C.prev.ts;
-    const dl=Math.max(0,(s.rx-C.prev.rx)/dt),ul=Math.max(0,(s.tx-C.prev.tx)/dt);
-    C.hist.dl.push(dl);C.hist.ul.push(ul);C.hist.dl.shift();C.hist.ul.shift();C.rate={dl,ul}}
   C.prev=s;C.st=s;C.devN=s.devices;if(s.unread!==C.unread){C.unread=s.unread;paintBell()}
   $('#hdot').className='dot '+(s.running?'on':'');
   if(tab==='home')paintHero();if(tab==='live')paintLiveGraph();

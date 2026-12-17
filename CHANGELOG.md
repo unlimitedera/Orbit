@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.15.0
+- The live download and upload meter now updates every second and keeps the last 2 minutes on the graph, so short bursts like video streaming show up.
+- Hardware offload on the router is switched off so the meter counts all traffic. Software offload stays on.
+
 ## 2.14.1
 - Android app: the Install Orbit on a router screen now starts with 192.168.2.1.
 
