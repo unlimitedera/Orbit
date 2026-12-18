@@ -1459,11 +1459,25 @@ function rsPhase(name, dir, secs, launch, st)
   end
   return n > 0 and sum / n or peak
 end
-function rsRun()
-  local st = { phase = "ping", rate = 0, busy = true }
+RS_PX = "http://127.0.0.1:7890"
+-- viaVpn: send the test through the router's VPN (the local proxy of OpenClash) instead of straight out of the WAN.
+function rsRun(viaVpn)
+  local st = { phase = "ping", rate = 0, busy = true, via = viaVpn and "vpn" or "direct" }
   rsWrite(st)
+  local px = viaVpn and ("-x " .. RS_PX .. " ") or ""
   local times = {}
-  for t2 in sh("ping -c 8 -W 2 1.1.1.1"):gmatch("time=([%d%.]+)") do times[#times + 1] = tonumber(t2) end
+  if viaVpn then
+    -- a ping cannot go through a VPN proxy, so time small web requests through it instead
+    for _ = 1, 7 do
+      local t2 = tonumber(trim(sh("curl -s -o /dev/null -m 6 " .. px .. "-w '%{time_total}' http://cp.cloudflare.com/generate_204")))
+      if t2 and t2 > 0 then times[#times + 1] = t2 * 1000 end
+    end
+    local tr = sh("curl -s -m 8 " .. px .. "https://speed.cloudflare.com/cdn-cgi/trace")
+    st.exit = tr:match("colo=(%u+)")
+    st.exit_ip = tr:match("ip=([%x%.:]+)")
+  else
+    for t2 in sh("ping -c 8 -W 2 1.1.1.1"):gmatch("time=([%d%.]+)") do times[#times + 1] = tonumber(t2) end
+  end
   if #times > 3 then table.remove(times, 1) end
   if #times > 0 then
     local mn, mx = 1e9, 0
@@ -1473,13 +1487,13 @@ function rsRun()
   end
   rsWrite(st)
   local function dl(url)
-    return "for i in 1 2 3 4; do curl -s -m 12 -o /dev/null " .. url .. " & done"
+    return "for i in 1 2 3 4; do curl -s -m 12 " .. px .. "-o /dev/null " .. url .. " & done"
   end
   st.down = rsPhase("down", "rx", 9, dl("https://speed.cloudflare.com/__down?bytes=40000000"), st)
   if st.down < 1 then st.down = rsPhase("down", "rx", 9, dl("http://cachefly.cachefly.net/100mb.test"), st) end
   os.execute("sleep 1")
   os.execute("head -c 3000000 /dev/urandom > /tmp/kt_up.bin")
-  local upl = "for i in 1 2 3; do (end=$(( $(date +%s) + 10 )); while [ $(date +%s) -lt $end ]; do curl -s -m 12 -X POST --data-binary @/tmp/kt_up.bin -o /dev/null https://speed.cloudflare.com/__up; done) & done"
+  local upl = "for i in 1 2 3; do (end=$(( $(date +%s) + 10 )); while [ $(date +%s) -lt $end ]; do curl -s -m 12 " .. px .. "-X POST --data-binary @/tmp/kt_up.bin -o /dev/null https://speed.cloudflare.com/__up; done) & done"
   st.up = rsPhase("up", "tx", 9, upl, st)
   os.remove("/tmp/kt_up.bin")
   st.phase, st.busy, st.rate = "done", false, 0
@@ -1708,7 +1722,7 @@ if arg and arg[1] == "adupdate" then adUpdate(); os.exit(0) end
 if arg and arg[1] == "famupdate" then famUpdate(); os.exit(0) end
 if arg and arg[1] == "pcapply" then pcApply(true); os.exit(0) end
 if arg and arg[1] == "rzsetup" then rzSetup(arg[2] or ""); os.exit(0) end
-if arg and arg[1] == "rsrun" then rsRun(); os.exit(0) end
+if arg and arg[1] == "rsrun" then rsRun(arg[2] == "vpn"); os.exit(0) end
 if arg and arg[1] == "adstart" then adStart(); os.exit(0) end
 if arg and arg[1] == "tick" then tick(); os.exit(0) end
 
@@ -2384,8 +2398,10 @@ elseif act == "remote_set" then
 elseif act == "rspeed_start" then
   local cur = json.parse(readfile(RS_ST) or "") or {}
   if cur.busy and (os.time() - (cur.ts or 0)) < 60 then reply({ ok = true, busy = true }) end
-  rsWrite({ phase = "ping", rate = 0, busy = true })
-  bg("nice -n 5 /www/cgi-bin/kt rsrun")
+  local vpn = req.via == "vpn"
+  if vpn and not running() then reply({ ok = false, error = "novpn" }) end
+  rsWrite({ phase = "ping", rate = 0, busy = true, via = vpn and "vpn" or "direct" })
+  bg("nice -n 5 /www/cgi-bin/kt rsrun" .. (vpn and " vpn" or ""))
   reply({ ok = true })
 
 elseif act == "rspeed_get" then

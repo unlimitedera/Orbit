@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.20.0
+- Speed test: new Router + VPN option. The router runs the test through its own VPN, so you see the speed your VPN really gives, how slow it is to respond, and which country it leaves from. If the VPN is off, it tells you instead of running.
+
 ## 2.19.0
 - Devices: offline devices now show below the connected ones, with when they were last seen. You can still open them to rename, set a limit or wake them up. Remove a device you no longer want from the list with Remove from list, or clear all offline devices at once. A removed device shows up again if it connects later, and its usage history stays in Data.
 - Data: tap any day to open its details. It shows the total, how it compares with the day before and with your average, the busiest time, which devices used it, which connections carried it, how many ads and trackers were blocked and which sites were blocked most, and the websites used most.

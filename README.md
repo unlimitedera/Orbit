@@ -166,10 +166,11 @@ The ZeroTier app on your phone must be on while you are away.
 
 ## Speed test
 
-Orbit can test from two places. Pick one under the gauge.
+Orbit can test from three places. Pick one under the gauge.
 
 - **This device** measures your phone or computer to the internet. Away from home this shows your phone's connection, not the router's.
 - **Router** makes the router download and upload on its own line. Use this when you are away. It skips the VPN and counts anything else using the internet at that moment.
+- **Router + VPN** does the same, but through the router's VPN. It shows the speed your VPN really gives, the delay, and the country it leaves from.
 
 <div align="center">
 <img src="docs/img/speed.png" width="260" alt="Speed test in Router mode">
