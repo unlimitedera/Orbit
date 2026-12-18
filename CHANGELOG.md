@@ -1,6 +1,8 @@
 # Orbit changelog
 
 ## 2.18.0
+- Android app: "Install Orbit on a router" now checks the router first. It shows if Orbit is already there and which version, compares it with the newest one, and offers Install, Update, Reinstall or Uninstall to match. Updating and reinstalling keep your settings. Uninstall asks you to confirm first.
+- The remove script now also stops the ad blocking and parental filter services and clears their rules.
 - Ad blocking now uses two lists together: the AdGuard DNS filter and HaGeZi Pro. In a test of 131 well-known ad, tracker and phone-maker domains it blocks 129, up from 105.
 - Updating the lists shows a real progress bar with the percent, the name of the list and the MB downloaded, instead of "takes about 2 minutes".
 - The first time the router sees this version it fetches the new lists by itself. If the router is short on memory it keeps using the AdGuard list only and tells you.

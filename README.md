@@ -142,7 +142,7 @@ Copy `uninstall.sh` to the router and run `sh uninstall.sh`. Your firmware goes 
 The app opens your panel like any other app. At home it uses your router address. Away from home it uses your ZeroTier address.
 
 - **Connection check.** One screen tells you if the home router is found, whether ZeroTier is connected, and which address Orbit will use.
-- **Install on a router.** Put Orbit on another router straight from your phone.
+- **Install on a router.** Put Orbit on another router straight from your phone. If it is already there, the app shows its version, tells you when an update is out, and can update, reinstall or remove it.
 - **Back swipe works.** It goes back inside the panel, then leaves the app.
 - **Same panel, same login.** Nothing to learn twice.
 

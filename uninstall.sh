@@ -1,16 +1,24 @@
 #!/bin/sh
-# Removes the KT layer completely. Run on the router.
+# Removes Orbit from the router completely. Settings kept in /etc/kt are deleted too.
+# Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved. See LICENSE.
 /etc/init.d/kt disable 2>/dev/null
 sed -i "/www\/cgi-bin\/kt tick/d" /etc/crontabs/root 2>/dev/null
-wifi up 2>/dev/null; /etc/init.d/led restart 2>/dev/null
+/etc/init.d/cron restart >/dev/null 2>&1
+# ad blocking and parental filter run as their own small DNS services
+for p in $(ps | grep -E '[k]t_adns.conf|[k]t_fam.conf' | awk '{print $1}'); do kill $p 2>/dev/null; done
+nft delete table inet kt_dns 2>/dev/null
 nft delete table inet kt 2>/dev/null
+wifi up 2>/dev/null; /etc/init.d/led restart 2>/dev/null
 tc qdisc del dev br-lan root 2>/dev/null; tc qdisc del dev br-lan ingress 2>/dev/null; tc qdisc del dev ifb0 root 2>/dev/null
 [ -f /etc/kt/orig_custom_rules.list ] && cp /etc/kt/orig_custom_rules.list /etc/openclash/custom/openclash_custom_rules.list
 for cfg in wireless network dhcp firewall; do
-  for sec in $(uci -q show $cfg | grep -oE "^$cfg\.kt_[A-Za-z0-9_]+=" | tr -d '=' ); do uci -q delete $sec; done
+  for sec in $(uci -q show $cfg | grep -oE "^$cfg\.kt_[A-Za-z0-9_]+=" | tr -d '='); do uci -q delete $sec; done
   uci commit $cfg
 done
 [ -f /etc/kt/orig_index.html ] && cp /etc/kt/orig_index.html /www/index.html
-rm -f /tmp/kt_* /tmp/kt.nft
+rm -f /tmp/kt_* /tmp/kt.nft /tmp/ad.*
 rm -rf /www/kt /www/cgi-bin/kt /etc/init.d/kt /etc/kt
-echo "KT layer removed. (OpenClash bypass rules were restored; restart OpenClash to apply.)"
+/etc/init.d/dnsmasq restart >/dev/null 2>&1
+# apply the removed guest WiFi after this script has finished, so the connection that runs it is not cut
+( sleep 5; /etc/init.d/network reload ) >/dev/null 2>&1 </dev/null &
+echo "Orbit removed. (OpenClash bypass rules were restored; restart OpenClash to apply.)"

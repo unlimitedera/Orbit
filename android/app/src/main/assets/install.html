@@ -1,11 +1,11 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Install Orbit</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbit on your router</title><style>
 *{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f7;font:16px/1.45 -apple-system,Roboto,"Segoe UI",sans-serif;padding:20px 18px 40px;-webkit-text-size-adjust:100%}
 h1{font-size:24px;margin:6px 0 4px}.mu{color:#9a9aa6}.sm{font-size:14px}.card{background:#1c1c1e;border-radius:16px;padding:14px 16px;margin:12px 0}
 input{width:100%;background:#2c2c2e;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;margin:6px 0 10px;direction:ltr;text-align:left}
 button{background:#0a84ff;color:#fff;border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:600;margin:6px 6px 0 0;min-height:46px}button.g{background:#2c2c2e}button:disabled{opacity:.5}
 .row{display:flex;flex-wrap:wrap}.top{display:flex;justify-content:space-between;align-items:center}html[dir=rtl] button{margin:6px 0 0 6px}
 pre{background:#0b0b0d;border-radius:12px;padding:12px;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word;max-height:38vh;overflow:auto;margin:10px 0;direction:ltr;text-align:left}
-.ok{color:#30d158}.bad{color:#ff453a}
+.ok{color:#30d158}.bad{color:#ff453a}.warn{color:#ff9f0a}button.d{background:#ff453a}.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #2c2c2e}
 </style></head><body>
 <div class="top"><div style="display:flex;align-items:center;gap:12px"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjUwOCIgaGVpZ2h0PSI1MDgiIHJ4PSIxMTQiIGZpbGw9IiMwYjBiMGYiLz48Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjEzMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjYwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1kYXNoYXJyYXk9IjY0MCAxNzYuOCIvPjxjaXJjbGUgY3g9IjM1NyIgY3k9IjE3NC4yIiByPSIzMCIgZmlsbD0iIzMwZDE1OCIvPjwvc3ZnPg==" width="40" height="40" alt="" style="border-radius:10px;flex:none"><h1 id="t" style="margin:0"></h1></div><button class="g" id="lg" style="margin:0"></button></div><p class="mu" id="s"></p>
 <div class="card"><p class="sm mu" id="a"></p>
@@ -14,27 +14,61 @@ pre{background:#0b0b0d;border-radius:12px;padding:12px;font:12px/1.5 ui-monospac
 <p class="sm mu" id="h"></p><div class="row"><button id="go"></button><button class="g" id="back"></button></div></div>
 <pre id="log" hidden></pre><div class="card" id="res" hidden></div>
 <script>
-var T={en:{t:"Install Orbit on a router",s:"Adds the Orbit dashboard to an OpenWrt or ImmortalWrt router that does not have it yet.",a:"This phone must be on the router's WiFi. Orbit connects to the router over SSH and installs the dashboard. Nothing else on the router is changed.",
-l1:"Router address",l2:"Router password",h:"Leave the password empty if the router has none. The password is only used for this install and is not saved.",go:"Install",back:"Back",lg:"العربية",
-busy:"Installing...",ok:"Orbit is installed",ok2:"Open the dashboard and choose a panel password.",open:"Open dashboard",
+var T={en:{t:"Orbit on your router",s:"Check if your router has Orbit, then install, update or remove it.",a:"This phone must be on the router's WiFi. Orbit connects to the router over SSH. Nothing else on the router is changed.",
+l1:"Router address",l2:"Router password",h:"Leave the password empty if the router has none. The password is only used for this and is not saved.",go:"Check router",back:"Back",lg:"العربية",
+busy:"Working...",none:"Orbit is not on this router",noneS:"Install it to get the dashboard.",found:"Orbit on the router",latest:"Latest version",unk:"unknown",
+uptodate:"Up to date",upd:"Update available",nolatest:"Could not check the newest version. Your phone and router may be offline.",unkver:"Orbit files were found but the version could not be read. Reinstall to repair it.",
+i_install:"Install",i_update:"Update to ",i_re:"Reinstall",i_un:"Uninstall",i_open:"Open dashboard",i_again:"Check again",
+cf_t:"Remove Orbit from this router?",cf_s:"This deletes the dashboard and all its saved settings, including the panel password, device names, rules and usage history. The router's own settings stay as they were.",cf_y:"Yes, remove it",cf_n:"Cancel",
+ok_install:"Orbit is installed",ok_update:"Orbit is up to date",ok_re:"Orbit was reinstalled",ok2:"Open the dashboard and choose a panel password.",ok_un:"Orbit was removed from the router",ok_un2:"Restart OpenClash if you use it, so its rules reload.",
 e_ip:"Enter the router address, for example 192.168.2.1",e_auth:"The router did not accept that password",e_connect:"Could not connect. Check the address, and that this phone is on the router's WiFi.",
-e_notowrt:"This does not look like an OpenWrt or ImmortalWrt router.",e_space:"The router does not have enough free space.",e_nolua:"The router is missing parts Orbit needs (LuCI with Lua). Install LuCI first.",e_nocurl:"Could not install curl on the router. Check it has internet.",e_failed:"The install did not finish. See the log above. Check the router has internet and try again."},
-ar:{t:"تثبيت Orbit على راوتر",s:"بيضيف لوحة Orbit لراوتر OpenWrt أو ImmortalWrt مفيهوش اللوحة لسه.",a:"لازم الموبايل يكون على واي فاي الراوتر. Orbit بيتصل بالراوتر عن طريق SSH وبيثبّت اللوحة. مفيش حاجة تانية في الراوتر بتتغير.",
-l1:"عنوان الراوتر",l2:"باسورد الراوتر",h:"سيب الباسورد فاضي لو الراوتر ملوش باسورد. الباسورد بيتستخدم للتثبيت ده بس ومش بيتحفظ.",go:"تثبيت",back:"رجوع",lg:"English",
-busy:"جاري التثبيت...",ok:"تم تثبيت Orbit",ok2:"افتح اللوحة واختار باسورد للوحة.",open:"فتح اللوحة",
+e_notowrt:"This does not look like an OpenWrt or ImmortalWrt router.",e_space:"The router does not have enough free space.",e_nolua:"The router is missing parts Orbit needs (LuCI with Lua). Install LuCI first.",e_nocurl:"Could not install curl on the router. Check it has internet.",e_failed:"That did not finish. See the log above. Check the router has internet and try again."},
+ar:{t:"Orbit على الراوتر",s:"اتأكد لو الراوتر عليه Orbit، وبعدين ثبّته أو حدّثه أو شيله.",a:"لازم الموبايل يكون على واي فاي الراوتر. Orbit بيتصل بالراوتر عن طريق SSH. مفيش حاجة تانية في الراوتر بتتغير.",
+l1:"عنوان الراوتر",l2:"باسورد الراوتر",h:"سيب الباسورد فاضي لو الراوتر ملوش باسورد. الباسورد بيتستخدم هنا بس ومش بيتحفظ.",go:"افحص الراوتر",back:"رجوع",lg:"English",
+busy:"جاري الشغل...",none:"Orbit مش موجود على الراوتر ده",noneS:"ثبّته عشان تاخد اللوحة.",found:"Orbit على الراوتر",latest:"آخر نسخة",unk:"مش معروفة",
+uptodate:"محدّث",upd:"في تحديث جديد",nolatest:"مقدرتش أعرف آخر نسخة. ممكن الموبايل أو الراوتر مفيهمش إنترنت.",unkver:"لقيت ملفات Orbit بس معرفتش أقرأ النسخة. أعد التثبيت عشان يتصلح.",
+i_install:"تثبيت",i_update:"تحديث إلى ",i_re:"إعادة تثبيت",i_un:"إزالة",i_open:"فتح اللوحة",i_again:"افحص تاني",
+cf_t:"تشيل Orbit من الراوتر ده؟",cf_s:"ده بيمسح اللوحة وكل إعداداتها المحفوظة، ومنها باسورد اللوحة وأسماء الأجهزة والقواعد وسجل الاستهلاك. إعدادات الراوتر نفسه بتفضل زي ما هي.",cf_y:"أيوه، شيله",cf_n:"إلغاء",
+ok_install:"تم تثبيت Orbit",ok_update:"Orbit بقى محدّث",ok_re:"تمت إعادة تثبيت Orbit",ok2:"افتح اللوحة واختار باسورد للوحة.",ok_un:"تم شيل Orbit من الراوتر",ok_un2:"لو بتستخدم OpenClash اعمله إعادة تشغيل عشان القواعد تتحمل.",
 e_ip:"اكتب عنوان الراوتر، مثلاً 192.168.2.1",e_auth:"الراوتر مقبلش الباسورد ده",e_connect:"مقدرتش أتصل. اتأكد من العنوان وإن الموبايل على واي فاي الراوتر.",
-e_notowrt:"ده مش شكله راوتر OpenWrt أو ImmortalWrt.",e_space:"الراوتر مفيهوش مساحة فاضية كفاية.",e_nolua:"الراوتر ناقصه حاجات Orbit محتاجها (LuCI مع Lua). ثبّت LuCI الأول.",e_nocurl:"مقدرتش أثبّت curl على الراوتر. اتأكد إن عنده إنترنت.",e_failed:"التثبيت مخلصش. شوف السجل فوق. اتأكد إن الراوتر عنده إنترنت وجرب تاني."}};
+e_notowrt:"ده مش شكله راوتر OpenWrt أو ImmortalWrt.",e_space:"الراوتر مفيهوش مساحة فاضية كفاية.",e_nolua:"الراوتر ناقصه حاجات Orbit محتاجها (LuCI مع Lua). ثبّت LuCI الأول.",e_nocurl:"مقدرتش أثبّت curl على الراوتر. اتأكد إن عنده إنترنت.",e_failed:"ده مخلصش. شوف السجل فوق. اتأكد إن الراوتر عنده إنترنت وجرب تاني."}};
 var lang="en",cfg={};try{cfg=JSON.parse(Orbit.get());lang=cfg.lang||((navigator.language||"").indexOf("ar")==0?"ar":"en")}catch(e){}
 function $(i){return document.getElementById(i)}
-function paint(){var x=T[lang];document.documentElement.dir=lang=="ar"?"rtl":"ltr";document.documentElement.lang=lang;for(var k in x){var e=$(k);if(e)e.textContent=x[k]}}
-paint();$("ip").value="192.168.2.1";var running=false;
+var running=false,last=null;
+function paint(){var x=T[lang];document.documentElement.dir=lang=="ar"?"rtl":"ltr";document.documentElement.lang=lang;for(var k in x){var e=$(k);if(e)e.textContent=x[k]}if(!running)$("go").textContent=x.go;if(last)show(last)}
+paint();$("ip").value=cfg.routerIp||"192.168.2.1";
 $("lg").onclick=function(){lang=lang=="ar"?"en":"ar";paint()};
 $("back").onclick=function(){Orbit.setup()};
+function num(v){var p=String(v).split(".");return p.length==3?(+p[0])*10000+(+p[1])*100+(+p[2]):0}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 window.onInstallLog=function(l){var p=$("log");p.hidden=false;p.textContent+=l+"\n";p.scrollTop=p.scrollHeight};
-window.onInstallDone=function(r,host){running=false;$("go").disabled=false;$("go").textContent=T[lang].go;var x=T[lang],e=$("res");e.hidden=false;
- if(r.indexOf("ok:")==0){e.innerHTML='<b class="ok">'+x.ok+' ('+r.slice(3)+')</b><p class="sm mu">'+x.ok2+'</p><div class="row"><button id="op">'+x.open+'</button></div>';
-  $("op").onclick=function(){Orbit.save("http://"+host+"/kt/",cfg.remote||"",cfg.net||"",lang);Orbit.done()}}
- else{var k=r.replace("err:","");e.innerHTML='<b class="bad">'+(x["e_"+k]||x.e_failed)+'</b>'}};
-$("go").onclick=function(){if(running)return;var ip=$("ip").value.trim();if(!ip){alert(T[lang].e_ip);return}
- running=true;$("go").disabled=true;$("go").textContent=T[lang].busy;$("res").hidden=true;$("log").textContent="";$("log").hidden=true;Orbit.install(ip,$("pw").value)};
+function busy(on){running=on;$("go").disabled=on;$("go").textContent=on?T[lang].busy:T[lang].go;var b=document.querySelectorAll("#res button");for(var i=0;i<b.length;i++)b[i].disabled=on}
+function start(act){var ip=$("ip").value.trim();if(!ip){alert(T[lang].e_ip);return}if(running)return;busy(true);$("log").textContent="";$("log").hidden=true;
+ if(act!="inspect")$("res").hidden=true;Orbit[act](ip,$("pw").value)}
+$("go").onclick=function(){start("inspect")};
+// state: {kind:"none"|"found"|"done"|"gone"|"err"|"confirm", ver, latest, msg}
+function show(s){last=s;var x=T[lang],e=$("res"),h="";e.hidden=false;
+ if(s.kind=="err"){h='<b class="bad">'+esc(x["e_"+s.msg]||x.e_failed)+'</b>'}
+ else if(s.kind=="none"){h='<b>'+x.none+'</b><p class="sm mu">'+x.noneS+'</p><div class="row"><button data-a="install">'+x.i_install+'</button></div>'}
+ else if(s.kind=="found"){var unk=s.ver=="?",nl=!s.latest,newer=!unk&&s.latest&&num(s.latest)>num(s.ver);
+  h='<div class="kv"><span class="mu">'+x.found+'</span><b>'+(unk?x.unk:esc(s.ver))+'</b></div><div class="kv"><span class="mu">'+x.latest+'</span><b>'+(nl?x.unk:esc(s.latest))+'</b></div>';
+  if(unk)h+='<p class="sm bad">'+x.unkver+'</p>';else if(nl)h+='<p class="sm mu">'+x.nolatest+'</p>';else h+='<p class="sm '+(newer?'warn':'ok')+'"><b>'+(newer?x.upd:x.uptodate)+'</b></p>';
+  h+='<div class="row">'+(newer?'<button data-a="install">'+x.i_update+esc(s.latest)+'</button>':'')+'<button class="g" data-a="install">'+x.i_re+'</button><button class="g" data-a="open">'+x.i_open+'</button><button class="d" data-a="confirm">'+x.i_un+'</button></div>'}
+ else if(s.kind=="confirm"){h='<b class="bad">'+x.cf_t+'</b><p class="sm mu">'+x.cf_s+'</p><div class="row"><button class="d" data-a="uninstall">'+x.cf_y+'</button><button class="g" data-a="cancel">'+x.cf_n+'</button></div>'}
+ else if(s.kind=="done"){h='<b class="ok">'+esc(s.msg)+(s.ver?' ('+esc(s.ver)+')':'')+'</b><p class="sm mu">'+x.ok2+'</p><div class="row"><button data-a="open">'+x.i_open+'</button><button class="g" data-a="inspect">'+x.i_again+'</button></div>'}
+ else if(s.kind=="gone"){h='<b class="ok">'+x.ok_un+'</b><p class="sm mu">'+x.ok_un2+'</p><div class="row"><button data-a="inspect">'+x.i_again+'</button></div>'}
+ e.innerHTML=h;var b=e.querySelectorAll("button");for(var i=0;i<b.length;i++)b[i].onclick=act}
+function act(ev){var a=ev.currentTarget.getAttribute("data-a");
+ if(a=="open"){Orbit.save("http://"+$("ip").value.trim()+"/kt/",cfg.remote||"",cfg.net||"",lang);Orbit.done()}
+ else if(a=="confirm")show({kind:"confirm"});
+ else if(a=="cancel")show(lastFound);
+ else start(a)}
+var lastFound=null,pendingAct="";
+window.onInstallDone=function(r,host,a){busy(false);pendingAct=a;
+ if(r.indexOf("err:")==0){show({kind:"err",msg:r.slice(4)});return}
+ if(a=="inspect"){if(r.indexOf("none")==0){lastFound={kind:"none"};show(lastFound)}else{var p=r.slice(6).split("|");lastFound={kind:"found",ver:p[0],latest:p[1]||""};show(lastFound)}return}
+ if(a=="uninstall"){show({kind:"gone"});return}
+ var was=lastFound&&lastFound.kind=="found"?lastFound:null,v=r.slice(3),m=!was?T[lang].ok_install:(v==was.ver?T[lang].ok_re:T[lang].ok_update);
+ if(!was)m=T[lang].ok_install;
+ show({kind:"done",msg:m,ver:v});lastFound={kind:"found",ver:v,latest:was?was.latest:""}};
 </script></body></html>

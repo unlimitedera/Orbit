@@ -80,21 +80,32 @@ JsApi(MainActivity a) { this.a = a; }
         }).start();
     }
 
-    // Installs Orbit on a router over SSH. Progress comes back through onInstallLog and onInstallDone.
-    @JavascriptInterface
-    public void install(String ip, String password) {
+    // Router actions over SSH: check, install (also update and reinstall) and remove.
+    // Progress comes back through onInstallLog and the result through onInstallDone(result, host, action).
+    private void routerJob(final String act, String ip, String password) {
         if (!a.trusted()) return;
         final String host = ip == null ? "" : ip.trim();
         final String pw = password == null ? "" : password;
         if (!host.matches("[A-Za-z0-9.\\-]{3,80}")) {
-            a.runOnUiThread(new Ui(a, 6, "window.onInstallDone&&window.onInstallDone('err:ip','')"));
+            a.runOnUiThread(new Ui(a, 6, "window.onInstallDone&&window.onInstallDone('err:ip','','" + act + "')"));
             return;
         }
         new Thread(() -> {
-            String res = InstallCore.run(host, pw, new WebLog(a));
-            a.runOnUiThread(new Ui(a, 6, "window.onInstallDone&&window.onInstallDone(" + org.json.JSONObject.quote(res) + "," + org.json.JSONObject.quote(host) + ")"));
+            WebLog log = new WebLog(a);
+            String res = act.equals("inspect") ? InstallCore.inspect(host, pw, log)
+                : act.equals("uninstall") ? InstallCore.uninstall(host, pw, log) : InstallCore.run(host, pw, log);
+            a.runOnUiThread(new Ui(a, 6, "window.onInstallDone&&window.onInstallDone(" + org.json.JSONObject.quote(res) + "," + org.json.JSONObject.quote(host) + ",'" + act + "')"));
         }).start();
     }
+
+    @JavascriptInterface
+    public void inspect(String ip, String password) { routerJob("inspect", ip, password); }
+
+    @JavascriptInterface
+    public void install(String ip, String password) { routerJob("install", ip, password); }
+
+    @JavascriptInterface
+    public void uninstall(String ip, String password) { routerJob("uninstall", ip, password); }
 
     @JavascriptInterface
     public String appVersion() { return a.up.version(); }
