@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.28.0
+- Seasonal themes now switch on by themselves the first time you open Orbit during their season. You can pick any other theme at any time and Orbit keeps your choice. When the season ends, your own theme and accent come back. A switch in Appearance turns the automatic switching off.
+- New Eid al-Adha theme in emerald and gold, with crescent and sheep ornaments and drifting golden sparkles. The Eid theme is now Eid al-Fitr, shown for the first days of Shawwal. Eid al-Adha shows from Arafat day to the end of Tashreeq.
+- Redesigned the festive touches around the Orbit icon: a soft glow, a thin orbit ring with a small body circling it, and a round badge in the corner (snowflake, crescent, sparkle or sheep).
+
 ## 2.27.0
 - Appearance: each theme now picks a matching accent colour by itself. Choose a colour to use your own, or tap Auto to go back. Changing the theme picks a fresh matching accent.
 - New seasonal themes with animation: Christmas (snow, hanging ornaments, string lights), Ramadan (twinkling stars, lanterns, crescent moon) and Eid (fireworks, confetti, bunting, balloons). Each one also decorates the Orbit logo. They appear in Appearance only around the time: Christmas from 15 December to 8 January, Ramadan, and the days of both Eids. A switch turns the effects off, and they stay still if your phone has reduced motion turned on.

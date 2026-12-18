@@ -209,14 +209,14 @@ Blocking happens in the router's DNS. If a child turns on Private DNS or a VPN a
 
 Pick from 15 themes and 14 accent colours in **System → Appearance**. Each theme chooses a matching accent for you. Pick a colour to use your own, or tap Auto to go back. Auto follows your phone's light or dark setting. On the light themes the bright accents use a deeper shade so text stays readable.
 
-Around Christmas, Ramadan and both Eids an extra animated theme appears for a few days, with snow, lanterns or fireworks and a decorated logo. You can switch the effects off.
+During Christmas, Ramadan, Eid al-Fitr and Eid al-Adha a seasonal theme switches on by itself, with snow, lanterns, fireworks or sheep ornaments and a festive badge on the logo. Pick any other theme and Orbit keeps it. When the season ends your own theme comes back. You can also switch the effects off.
 
 <div align="center">
 <img src="docs/img/themes.png" width="900" alt="Six of the themes: Nord, Forest, Dusk, Sunset, Lavender and Mocha, each with a different accent colour">
 </div>
 
 <div align="center">
-<img src="docs/img/festive.png" width="720" alt="The seasonal themes: Christmas with snow and ornaments, Ramadan with lanterns and a crescent moon, Eid with bunting and fireworks">
+<img src="docs/img/festive.png" width="720" alt="The seasonal themes: Christmas with snow and ornaments, Ramadan with lanterns and a crescent moon, Eid al-Fitr with bunting and fireworks, Eid al-Adha with crescent and sheep ornaments">
 </div>
 
 ## Set a router password
@@ -304,14 +304,14 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 
 فيه 15 ثيم و14 لون مميز تختار منهم من **النظام ← المظهر**. كل ثيم بيختارلك لون مناسب لوحده. اختار لون لو عايز لونك، أو دوس تلقائي ترجع. الثيم التلقائي بيمشي على وضع موبايلك فاتح أو داكن.
 
-وقت الكريسماس ورمضان والعيدين بيظهر ثيم متحرك زيادة لكام يوم، بتلج أو فوانيس أو ألعاب نارية ولوجو متزيّن. وتقدر تقفل المؤثرات. وفي الثيمات الفاتحة الألوان الفاتحة بتتغير لدرجة أغمق عشان الكلام يفضل مقروء.
+وقت الكريسماس ورمضان وعيد الفطر وعيد الأضحى بيشتغل ثيم موسمي لوحده، بتلج أو فوانيس أو ألعاب نارية أو زينة خرفان وشارة مميزة على اللوجو. لو اخترت ثيم تاني بيفضل زي ما اخترته، ولما الموسم يخلص ثيمك بيرجع. وتقدر تقفل المؤثرات. وفي الثيمات الفاتحة الألوان الفاتحة بتتغير لدرجة أغمق عشان الكلام يفضل مقروء.
 
 <div align="center">
 <img src="docs/img/themes.png" width="900" alt="ست ثيمات: Nord وForest وDusk وSunset وLavender وMocha، كل واحد بلون مميز مختلف">
 </div>
 
 <div align="center">
-<img src="docs/img/festive.png" width="720" alt="الثيمات الموسمية: كريسماس بتلج وزينة، ورمضان بفوانيس وهلال، والعيد بزينة وألعاب نارية">
+<img src="docs/img/festive.png" width="720" alt="الثيمات الموسمية: كريسماس بتلج وزينة، ورمضان بفوانيس وهلال، وعيد الفطر بزينة وألعاب نارية، وعيد الأضحى بزينة هلال وخرفان">
 </div>
 </div>
 
