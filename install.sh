@@ -27,6 +27,7 @@ cp -f $D/www/kt/* /www/kt/
 cp -f $D/VERSION /www/kt/VERSION
 cp -f $D/www/cgi-bin/kt /www/cgi-bin/kt && chmod 755 /www/cgi-bin/kt
 cp -f $D/etc/init.d/kt /etc/init.d/kt && chmod 755 /etc/init.d/kt && /etc/init.d/kt enable
+[ -f $D/uninstall.sh ] && cp -f $D/uninstall.sh /etc/kt/uninstall.sh && chmod 755 /etc/kt/uninstall.sh
 cp -f $D/www/index.html /www/index.html
 grep -q "kt tick" /etc/crontabs/root 2>/dev/null || echo "* * * * * flock -n /tmp/kt.lock /www/cgi-bin/kt tick" >> /etc/crontabs/root
 /etc/init.d/cron restart >/dev/null 2>&1 || true

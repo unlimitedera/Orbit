@@ -88,19 +88,21 @@ Two ways to install and one way to update. Both installs give you the same panel
 You need the app on your phone and the phone on the router's WiFi. No computer, no terminal.
 
 1. Tap [**Download Orbit.apk**](https://github.com/unlimitedera/Orbit/releases/latest/download/Orbit.apk) on your phone and open it. Allow installs from your browser or files app if Android asks.
-2. Open **Orbit** and tap **Install Orbit on a router**.
+2. Open **Orbit** and tap **Install, update or remove Orbit**.
 3. Type the router address, usually `192.168.2.1`.
 4. Type the router password. Leave it empty if the router has none.
-5. Tap **Install**. You will see each step as it happens.
+5. Tap **Check router**. If Orbit is not there yet, tap **Install**. You will see each step as it happens.
 6. Tap **Open dashboard** and choose a panel password.
+
+Already installed? The same screen shows the version on your router and offers **Update**, **Reinstall** or **Uninstall**.
 
 <div align="center">
 <a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-install-android-en.mp4"><img src="docs/video/orbit-install-android-en.gif" width="720" alt="Video: install Orbit on a router from the Android app"></a>
-<br><sub>Tap the video to open the full quality MP4 (1 minute, captions only, no sound)</sub>
+<br><sub>Tap the video to open the full quality MP4 (about a minute, captions only, no sound)</sub>
 </div>
 
 <div align="center">
-<img src="docs/img/app_strip.png" width="720" alt="The Orbit Android app: setup, install on a router, and the connection check">
+<img src="docs/img/app_strip.png" width="720" alt="The Orbit Android app: the setup screen, checking a router that already has Orbit, and removing it">
 </div>
 
 The app checks the router first. It must be OpenWrt or ImmortalWrt, have about 3 MB free, and have LuCI.
@@ -149,7 +151,7 @@ Copy `uninstall.sh` to the router and run `sh uninstall.sh`. Your firmware goes 
 The app opens your panel like any other app. At home it uses your router address. Away from home it uses your ZeroTier address.
 
 - **Connection check.** One screen tells you if the home router is found, whether ZeroTier is connected, and which address Orbit will use.
-- **Install on a router.** Put Orbit on another router straight from your phone. If it is already there, the app shows its version, tells you when an update is out, and can update, reinstall or remove it.
+- **Install, update or remove Orbit on a router.** One button on the setup screen. The app checks the router first. If Orbit is not there it offers to install it. If it is, it shows the version, tells you when an update is out, and can update, reinstall or remove it.
 - **Alerts on your phone.** A notification when a new device joins, a device nears its data limit, or a child's daily internet time runs out. The app checks about every 15 minutes, and Android may delay it when the phone is idle.
 - **Back swipe works.** It goes back inside the panel, then leaves the app.
 - **Same panel, same login.** Nothing to learn twice.
@@ -299,15 +301,21 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 محتاج التطبيق على موبايلك، والموبايل يكون على واي فاي الراوتر. من غير كمبيوتر ومن غير تيرمنال.
 
 1. [**نزّل Orbit.apk**](https://github.com/unlimitedera/Orbit/releases/latest/download/Orbit.apk) على موبايلك وافتحه. اسمح بالتثبيت من المتصفح أو من الملفات لو أندرويد سألك.
-2. افتح **Orbit** واضغط **تثبيت Orbit على راوتر**.
+2. افتح **Orbit** واضغط **تثبيت أو تحديث أو إزالة Orbit**.
 3. اكتب عنوان الراوتر، غالبًا `192.168.2.1`.
 4. اكتب باسورد الراوتر. سيبه فاضي لو الراوتر ملوش باسورد.
-5. اضغط **تثبيت**. هتشوف كل خطوة وهي بتحصل.
+5. اضغط **افحص الراوتر**. لو Orbit مش موجود لسه، اضغط **تثبيت**. هتشوف كل خطوة وهي بتحصل.
 6. اضغط **فتح اللوحة** واختار باسورد للوحة.
+
+مثبّت قبل كده؟ نفس الشاشة بتعرض النسخة اللي على راوترك وبتقدّمك **تحديث** أو **إعادة تثبيت** أو **إزالة**.
 
 <div align="center">
 <a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-install-android-ar.mp4"><img src="docs/video/orbit-install-android-ar.gif" width="720" alt="فيديو: تثبيت Orbit على راوتر من تطبيق الأندرويد"></a>
 <br><sub>اضغط على الفيديو عشان تفتحه بجودة كاملة MP4 (دقيقة، ترجمة مكتوبة بس ومن غير صوت)</sub>
+</div>
+
+<div align="center">
+<img src="docs/img/app_strip_ar.png" width="720" alt="تطبيق Orbit للأندرويد: شاشة الإعداد، وفحص راوتر عليه Orbit، وإزالته">
 </div>
 
 
@@ -365,7 +373,7 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 التطبيق بيفتح اللوحة زي أي تطبيق. في البيت بيستخدم عنوان الراوتر. وانت بعيد بيستخدم عنوان ZeroTier.
 
 - **فحص الاتصال.** شاشة واحدة بتقولك لو راوتر البيت اتلاقى، وZeroTier متصل ولا لأ، وأنهي عنوان Orbit هيستخدمه.
-- **تثبيت على راوتر.** ركّب Orbit على راوتر تاني من موبايلك على طول. ولو موجود أصلًا، التطبيق بيعرضلك نسخته وبيقولك لو فيه تحديث، وتقدر تحدّثه أو تعيد تثبيته أو تشيله.
+- **تثبيت أو تحديث أو إزالة Orbit على راوتر.** زرار واحد في شاشة الإعداد. التطبيق بيفحص الراوتر الأول. لو Orbit مش موجود بيعرض تثبيته. ولو موجود بيعرض نسخته وبيقولك لو فيه تحديث، وتقدر تحدّثه أو تعيد تثبيته أو تشيله.
 - **تنبيهات على موبايلك.** إشعار لما جهاز جديد يدخل، أو جهاز يقرّب من حد البيانات، أو طفل يخلّص وقت الإنترنت اليومي. التطبيق بيفحص كل 15 دقيقة تقريبًا، وأندرويد ممكن يأخّره لما الموبايل يكون ساكن.
 - **سحب الرجوع شغال.** بيرجع جوه اللوحة وبعدين بيخرج من التطبيق.
 - **نفس اللوحة ونفس الدخول.** مفيش حاجة تتعلمها مرتين.

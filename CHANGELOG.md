@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.24.0
+- System, About and updates: new Uninstall option. It asks for the panel password, tells you what will be removed, and puts the router back to how it was. Your router, WiFi and VPN settings are not touched.
+- Android app 2.20.0: the router button on the setup screen is now called Install, update or remove Orbit, with a short explanation, and the next screen lists the three things you can do. The tutorial video shows the new Check router step.
+
 ## 2.23.0
 - Updates: Roll back now shows the earlier versions to choose from, each with a short note about what it changed, instead of only the previous one. Your settings and history stay.
 

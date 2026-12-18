@@ -1556,6 +1556,7 @@ local function installUpdate(ref, want)
   os.execute("cp -f " .. dir .. "/VERSION /www/kt/VERSION")
   if exists(dir .. "/www/index.html") then os.execute("cp -f " .. dir .. "/www/index.html /www/index.html") end
   if exists(dir .. "/etc/init.d/kt") then os.execute("cp -f " .. dir .. "/etc/init.d/kt /etc/init.d/kt; chmod 755 /etc/init.d/kt") end
+  if exists(dir .. "/uninstall.sh") then os.execute("cp -f " .. dir .. "/uninstall.sh /etc/kt/uninstall.sh; chmod 755 /etc/kt/uninstall.sh") end
   os.execute("cp -f " .. dir .. "/www/cgi-bin/kt /www/cgi-bin/kt.new && chmod 755 /www/cgi-bin/kt.new && mv -f /www/cgi-bin/kt.new /www/cgi-bin/kt")
   os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz")
   os.remove(UPD_CACHE)
@@ -2928,6 +2929,24 @@ elseif act == "update_check" then
 elseif act == "update_install" then
   pcall(saveUsage, loadUsage(), true); pcall(saveProf, loadProf(), true)
   reply(installUpdate())
+
+elseif act == "uninstall" then
+  -- needs the panel password again, so a stolen sign-in cannot remove Orbit
+  local dry = os.getenv("KT_UNINSTALL_DRY")
+  local salt, h = (readfile((dry and os.getenv("KT_AUTH")) or AUTH) or ""):match("^(%S+) (%x+)")
+  if not salt or hash(salt, tostring(req.password or "")) ~= h then os.execute("sleep 1"); reply({ ok = false, error = "bad_password" }) end
+  -- the remove script is kept on the router; routers installed before that fetch it from GitHub
+  local script = readfile("/etc/kt/uninstall.sh") or ""
+  if not script:match("^#!") then
+    local body, code = ghFetch("https://raw.githubusercontent.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/main/uninstall.sh")
+    if code == 200 and body:match("^#!") then script = body end
+  end
+  if not script:match("^#!") then reply({ ok = false, error = "net" }) end
+  script = script:gsub("\r", "")
+  if dry then writefile("/tmp/kt_un_dry.sh", script); reply({ ok = true, dry = true }) end
+  writefile("/tmp/kt_un.sh", script)
+  bg("sleep 2; sh /tmp/kt_un.sh > /tmp/kt_un.log 2>&1; rm -f /tmp/kt_un.sh")
+  reply({ ok = true })
 
 elseif act == "update_versions" then
   local c = json.parse(readfile("/tmp/kt_vers.json") or "") or {}
