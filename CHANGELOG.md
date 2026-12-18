@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.18.0
+- Ad blocking now uses two lists together: the AdGuard DNS filter and HaGeZi Pro. In a test of 131 well-known ad, tracker and phone-maker domains it blocks 129, up from 105.
+- Updating the lists shows a real progress bar with the percent, the name of the list and the MB downloaded, instead of "takes about 2 minutes".
+- The first time the router sees this version it fetches the new lists by itself. If the router is short on memory it keeps using the AdGuard list only and tells you.
+
 ## 2.17.2
 - Android app: fixed updating. Tapping Update now opens Android's install screen, and a progress box shows the download and what is happening. If something goes wrong it tells you what.
 - Android app: it looks for a new version every time you open it, and shows a red dot on the settings button in the panel when one is ready.

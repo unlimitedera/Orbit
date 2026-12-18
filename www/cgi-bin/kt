@@ -946,33 +946,95 @@ local function adStop()
   local old = adMainDir() .. "/kt-adblock.conf"
   if exists(old) then os.remove(old); sh("/etc/init.d/dnsmasq restart") end
 end
+AD_SRC = {
+  { id = "adguard", name = "AdGuard DNS filter", url = "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt", fmt = "adguard", size = 5068201 },
+  { id = "hagezi", name = "HaGeZi Pro", url = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro-onlydomains.txt", fmt = "plain", size = 4763871 },
+}
+-- Downloads one list and reports the real percentage from the size of the file on disk.
+function adDownload(src, file, lo, hi, state)
+  local total = tonumber((sh("curl -sIL -m 12 " .. q(src.url) .. " | grep -i '^content-length' | tail -1 | tr -dc '0-9'"):gsub("%s", ""))) or 0
+  if total < 100000 then total = src.size end
+  local function try(proxy)
+    writefile("/tmp/kt_adstep.sh", "curl -sL -m 240 " .. (proxy and "-x http://127.0.0.1:7890 " or "") .. "-o " .. file .. " " .. q(src.url) .. "\n")
+    os.execute("rm -f /tmp/kt_adstep.rc " .. file .. "; (sh /tmp/kt_adstep.sh; echo $? > /tmp/kt_adstep.rc) >/dev/null 2>&1 &")
+    local t0 = os.time()
+    while not exists("/tmp/kt_adstep.rc") and os.time() - t0 < 260 do
+      local sz = tonumber(trim(sh("[ -f " .. file .. " ] && wc -c < " .. file))) or 0
+      adStatus(state, { stage = "download", name = src.name, pct = math.floor(lo + (hi - lo) * math.min(0.98, sz / total)), got = sz, total = total })
+      os.execute("sleep 1")
+    end
+    return tonumber(trim(sh("[ -f " .. file .. " ] && wc -c < " .. file))) or 0
+  end
+  local sz = try(false)
+  if sz < 100000 and running() then sz = try(true) end
+  return sz >= 100000
+end
+-- Runs a shell script in the background and moves the bar from lo to hi while it works.
+function adStep(stage, name, lo, hi, est, script)
+  writefile("/tmp/kt_adstep.sh", script .. "\n")
+  os.execute("rm -f /tmp/kt_adstep.rc; (sh /tmp/kt_adstep.sh; echo $? > /tmp/kt_adstep.rc) >/dev/null 2>&1 &")
+  local t0 = os.time()
+  while not exists("/tmp/kt_adstep.rc") do
+    local f = math.min(0.95, (os.time() - t0) / math.max(est, 5))
+    adStatus("processing", { stage = stage, name = name, pct = math.floor(lo + (hi - lo) * f) })
+    os.execute("sleep 1")
+    if os.time() - t0 > 600 then break end
+  end
+  adStatus("processing", { stage = stage, name = name, pct = hi })
+  return os.time() - t0
+end
+function adClean()
+  os.execute("rm -f /tmp/ad.txt /tmp/ad.keep /tmp/ad.d1 /tmp/ad.d2 /tmp/ad.conf /tmp/kt_adstep.sh /tmp/kt_adstep.rc /etc/kt/adblock.new")
+end
 local function adUpdate()
   local st = loadState()
-  adStatus("downloading")
-  os.execute("rm -f /tmp/ad.txt /tmp/ad.d1 /tmp/ad.d2 /tmp/ad.conf")
-  local function size() return tonumber(trim(sh("wc -c < /tmp/ad.txt"))) or 0 end
-  sh("curl -sL -m 90 -o /tmp/ad.txt " .. q(AD_URL))
-  if size() < 100000 and running() then sh("curl -sL -m 120 -x http://127.0.0.1:7890 -o /tmp/ad.txt " .. q(AD_URL)) end
-  if size() < 100000 or trim(sh("grep -c '^||' /tmp/ad.txt")) == "0" then adStatus("error", { err = "fetch" }); os.remove("/tmp/ad.txt"); return false end
-  adStatus("processing")
+  adClean()
+  adStatus("downloading", { stage = "start", pct = 0 })
+  local avail = tonumber((readfile("/proc/meminfo") or ""):match("MemAvailable:%s+(%d+)")) or 0
+  local lowmem = avail > 0 and avail < 20000   -- free memory already counts the lists that are loaded now
+  local used = {}
   writefile("/tmp/ad.keep", table.concat(AD_KEEP, "\n") .. "\n")
-  sh([[grep -E '^\|\|[a-z0-9._-]+\^$' /tmp/ad.txt | sed 's/^||//; s/\^$//' | grep '\.' | sort -u > /tmp/ad.d1
-grep -E '^@@\|\|[a-z0-9._-]+\^$' /tmp/ad.txt | sed 's/^@@||//; s/\^$//' >> /tmp/ad.keep
-grep -vxFf /tmp/ad.keep /tmp/ad.d1 > /tmp/ad.d2
-awk '{n=split($0,a,"."); s=a[n]; for(i=n-1;i>=1;i--) s=s"."a[i]; print s}' /tmp/ad.d2 | sort -u | awk 'BEGIN{p=""} {if(p!=""&&index($0,p".")==1)next; print; p=$0}' | awk '{n=split($0,a,"."); s=a[n]; for(i=n-1;i>=1;i--) s=s"."a[i]; print "address=/"s"/"}' > /tmp/ad.conf]])
-  local count = tonumber(trim(sh("wc -l < /tmp/ad.conf"))) or 0
-  if count < 1000 then adStatus("error", { err = "empty" }); os.execute("rm -f /tmp/ad.txt /tmp/ad.keep /tmp/ad.d1 /tmp/ad.d2 /tmp/ad.conf"); return false end
-  os.execute("mkdir -p /etc/kt; gzip -c /tmp/ad.conf > " .. AD_SAVE)
-  os.execute("rm -f /tmp/ad.txt /tmp/ad.keep /tmp/ad.d1 /tmp/ad.d2 /tmp/ad.conf")
+  os.execute(": > /tmp/ad.d1")
+  local nsrc = lowmem and 1 or #AD_SRC
+  for i = 1, nsrc do
+    local src = AD_SRC[i]
+    local lo, hi = (i - 1) * 22, i * 22
+    if adDownload(src, "/tmp/ad.txt", lo, hi - 3, "downloading") then
+      adStatus("processing", { stage = "parse", name = src.name, pct = hi - 2 })
+      if src.fmt == "adguard" then
+        sh([[grep -E '^\|\|[a-z0-9._-]+\^$' /tmp/ad.txt | sed 's/^||//; s/\^$//' | grep '\.' >> /tmp/ad.d1
+grep -E '^@@\|\|[a-z0-9._-]+\^$' /tmp/ad.txt | sed 's/^@@||//; s/\^$//' >> /tmp/ad.keep]])
+      else
+        sh([[grep -E '^[a-z0-9._-]+\.[a-z0-9-]+$' /tmp/ad.txt >> /tmp/ad.d1]])
+      end
+      used[#used + 1] = src.name
+    end
+    os.remove("/tmp/ad.txt")
+  end
+  if #used == 0 then adStatus("error", { err = "fetch" }); adClean(); return false end
   st = loadState()
-  st.adblock.count, st.adblock.updated = count, os.time()
+  st.adblock.est = st.adblock.est or {}
+  local dm = adStep("merge", nil, 46, 58, st.adblock.est.merge or 25,
+    "sort -u /tmp/ad.d1 > /tmp/ad.d2; rm -f /tmp/ad.d1; grep -vxFf /tmp/ad.keep /tmp/ad.d2 > /tmp/ad.d1; rm -f /tmp/ad.d2 /tmp/ad.keep")
+  local db = adStep("build", nil, 58, 88, st.adblock.est.build or 75, [[mkdir -p /etc/kt
+awk '{n=split($0,a,"."); s=a[n]; for(i=n-1;i>=1;i--) s=s"."a[i]; print s}' /tmp/ad.d1 | sort -u | awk 'BEGIN{p=""} {if(p!=""&&index($0,p".")==1)next; print; p=$0}' | awk '{n=split($0,a,"."); s=a[n]; for(i=n-1;i>=1;i--) s=s"."a[i]; print "address=/"s"/"}' | gzip -c > /etc/kt/adblock.new
+rm -f /tmp/ad.d1]])
+  adStatus("processing", { stage = "save", pct = 89 })
+  local count = tonumber(trim(sh("gzip -dc /etc/kt/adblock.new | wc -l"))) or 0
+  if count < 1000 then adStatus("error", { err = "empty" }); adClean(); return false end
+  os.execute("mv /etc/kt/adblock.new " .. AD_SAVE)
+  adClean()
+  st = loadState()
+  st.adblock.count, st.adblock.updated, st.adblock.sources, st.adblock.ver = count, os.time(), used, 2
+  st.adblock.est = st.adblock.est or {}
+  st.adblock.est.merge, st.adblock.est.build = dm, db
   saveState(st)
   if st.adblock.enabled then
-    adStatus("installing", { count = count })
+    adStatus("installing", { stage = "install", pct = 92, count = count })
     local ok, err = adStart()
     if not ok then adStatus("error", { err = err or "dns" }); return false end
   end
-  adStatus("done", { count = count })
+  adStatus("done", { count = count, pct = 100, lowmem = lowmem or nil, partial = (#used < #AD_SRC) or nil })
   return true
 end
 local function adLoadStat()
@@ -1090,6 +1152,7 @@ local function adTick(st)
     if not exists("/tmp/kt_adupd.json") then bg("nice -n 15 /www/cgi-bin/kt adupdate") end
     return
   end
+  if (ab.ver or 1) < 2 and not exists("/tmp/kt_adupd.json") then bg("nice -n 15 /www/cgi-bin/kt adupdate") end
   local alive = adAlive() and adListening()
   local hasRule = trim(sh("nft list table inet kt_dns")) ~= ""
   if alive and not hasRule then adNftApply()
@@ -2031,8 +2094,8 @@ elseif act == "ad_get" then
   for i = 6, 0, -1 do week[#week + 1] = a.days[os.date("%Y-%m-%d", os.time() - i * 86400)] or 0 end
   local up = json.parse(readfile("/tmp/kt_adupd.json") or "") or {}
   local busy = (up.state == "downloading" or up.state == "processing" or up.state == "installing") and (os.time() - (up.ts or 0)) < 300
-  reply({ ok = true, enabled = ab.enabled, auto = ab.auto, count = ab.count, updated = ab.updated, allow = ab.allow, source = "AdGuard DNS filter",
-    active = adAlive() and adListening(), today = a.days[today] or 0, total = a.total, top = top, week = week, update = { busy = busy, state = up.state, err = up.err } })
+  reply({ ok = true, enabled = ab.enabled, auto = ab.auto, count = ab.count, updated = ab.updated, allow = ab.allow, source = table.concat(ab.sources or { "AdGuard DNS filter" }, " + "),
+    active = adAlive() and adListening(), today = a.days[today] or 0, total = a.total, top = top, week = week, update = { busy = busy, state = up.state, err = up.err, stage = up.stage, name = up.name, pct = up.pct, got = up.got, total = up.total, lowmem = up.lowmem, partial = up.partial } })
 
 elseif act == "ad_set" then
   local st = loadState()
