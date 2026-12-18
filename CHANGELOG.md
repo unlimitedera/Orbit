@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.29.1
+- The update window now lists the steps (download, check, install) with a tick for each finished one, plus the amount downloaded.
+- The window closes and the panel reloads by itself when the update finishes, including when you go back to an older version. Before, it could stay on the screen.
+
 ## 2.29.0
 - Updating from the panel no longer freezes on slow connections. The update now runs in the background and the panel shows each step with a progress bar. If something goes wrong you get a clear message instead of a spinner that never ends.
 - The update download is about 100 times smaller (180 KB instead of 17 MB). It finishes much faster and needs far less router memory. This also makes the first update from an older version faster.

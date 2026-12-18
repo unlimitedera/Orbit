@@ -3081,7 +3081,7 @@ elseif act == "update_status" then
   local j = json.parse(readfile(UP.JOB) or "") or { state = "idle" }
   -- the job writes a status every second; silence for 2.5 minutes means it died
   if j.state == "running" and os.time() - (j.ts or 0) > 150 then j.state, j.error = "error", "timeout" end
-  reply({ ok = true, state = j.state, step = j.step, kb = j.kb, version = j.version, error = j.error, elapsed = os.time() - (j.t0 or os.time()) })
+  reply({ ok = true, state = j.state, step = j.step, kb = j.kb, n = j.n, of = j.of, version = j.version, error = j.error, elapsed = os.time() - (j.t0 or os.time()) })
 
 elseif act == "uninstall" then
   -- needs the panel password again, so a stolen sign-in cannot remove Orbit
