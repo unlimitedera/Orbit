@@ -5,7 +5,12 @@
 -- Orbit panel. Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved.
 local json = require "luci.jsonc"
 local GH_OWNER, GH_REPO = "unlimitedera", "Orbit"
-local UPD_CACHE = "/tmp/kt_upd.json"
+-- Updater settings. UP.RT is only ever set by the tests: it moves every path the updater writes into a scratch folder.
+local UP = { RT = os.getenv("KT_ROOT") or "" }
+local UPD_CACHE = UP.RT .. "/tmp/kt_upd.json"
+UP.JOB = UP.RT .. "/tmp/kt_updjob.json"
+UP.DIR = UP.RT .. "/tmp/kt_upd"
+UP.SELF = (arg and arg[0]) or "/www/cgi-bin/kt"   -- the script path as uhttpd runs it
 
 local STATE = "/etc/kt/state.json"
 local BYPASS = "/etc/kt/bypass.list"
@@ -35,17 +40,18 @@ local function exists(p) local f = io.open(p, "r"); if f then f:close(); return 
 
 -- The panel lives in /www/orbit. /www/kt stays as a link to it so old addresses, shortcuts and apps keep working.
 function webMigrate()
-  local f = io.open("/www/orbit/index.html", "r")
+  local R = UP.RT
+  local f = io.open(R .. "/www/orbit/index.html", "r")
   if f then
     f:close()
-    local g = io.open("/www/kt/index.html", "r")
-    if g then g:close() else os.execute("[ -e /www/kt ] || ln -s orbit /www/kt") end
+    local g = io.open(R .. "/www/kt/index.html", "r")
+    if g then g:close() else os.execute("[ -e " .. R .. "/www/kt ] || ln -s orbit " .. R .. "/www/kt") end
     return
   end
-  local g = io.open("/www/kt/index.html", "r")
+  local g = io.open(R .. "/www/kt/index.html", "r")
   if not g then return end
   g:close()
-  os.execute("[ -L /www/kt ] || { mv /www/kt /www/orbit && ln -s orbit /www/kt; }")
+  os.execute("[ -L " .. R .. "/www/kt ] || { mv " .. R .. "/www/kt " .. R .. "/www/orbit && ln -s orbit " .. R .. "/www/kt; }")
 end
 pcall(webMigrate)
 -- one time: the router's own firewall list shows Orbit instead of the old short name
@@ -1521,7 +1527,7 @@ function rsRun(viaVpn)
   rsWrite(st)
 end
 -- ---------- updater (public GitHub repo, no token needed) ----------
-local function installedVersion() return trim(readfile("/www/orbit/VERSION") or readfile("/www/kt/VERSION") or "0.0.0") end
+local function installedVersion() return trim(readfile(UP.RT .. "/www/orbit/VERSION") or readfile(UP.RT .. "/www/kt/VERSION") or "0.0.0") end
 local function verNum(v)
   local a, b, c = tostring(v):match("^(%d+)%.(%d+)%.(%d+)$")
   if not a then return nil end
@@ -1530,7 +1536,7 @@ end
 local function ghFetch(url, extra)
   -- direct first, then through the local proxy if the router cannot reach GitHub directly
   local function try(proxy)
-    local out = sh("curl -sL -m 40 -H 'User-Agent: orbit-updater' " .. (proxy and "-x http://127.0.0.1:7890 " or "") .. (extra or "") .. " -w '\\n%{http_code}' " .. q(url))
+    local out = sh("curl -sL --connect-timeout 5 -m " .. (proxy and 15 or 12) .. " -H 'User-Agent: orbit-updater' " .. (proxy and "-x http://127.0.0.1:7890 " or "") .. (extra or "") .. " -w '\\n%{http_code}' " .. q(url))
     local body, code = out:match("^(.*)\n(%d+)$")
     return body or "", tonumber(code) or 0
   end
@@ -1544,12 +1550,14 @@ local function rawFile(path)
   return body, code
 end
 local function checkUpdate()
+  local t0 = os.time()
   local ver, code = rawFile("VERSION")
   if code == 404 then return { ok = false, error = "no_access" } end
   ver = trim(ver)
   if code ~= 200 or not verNum(ver) then return { ok = false, error = "net" } end
   local notes = ""
-  local cl, c2 = rawFile("CHANGELOG.md")
+  local cl, c2 = "", 0
+  if os.time() - t0 < 8 then cl, c2 = rawFile("CHANGELOG.md") end
   if c2 == 200 then
     local first = cl:match("(## [^\n]*\n.-)\n## ") or cl:match("(## [^\n]*\n.*)")
     notes = first and first:sub(1, 1500) or ""
@@ -1559,33 +1567,123 @@ local function checkUpdate()
   writefile(UPD_CACHE, json.stringify(r))
   return r
 end
-local function installUpdate(ref, want)
-  os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz; mkdir -p /tmp/kt_upd")
-  local url = "https://codeload.github.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/tar.gz/" .. (ref or "refs/heads/main")
-  sh("curl -sL -m 60 -H 'User-Agent: orbit-updater' -o /tmp/kt_upd.tgz " .. q(url))
-  if trim(sh("tar tzf /tmp/kt_upd.tgz | head -1")) == "" and running() then sh("curl -sL -m 60 -x http://127.0.0.1:7890 -H 'User-Agent: orbit-updater' -o /tmp/kt_upd.tgz " .. q(url)) end
-  if trim(sh("tar tzf /tmp/kt_upd.tgz | head -1")) == "" then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "net" } end
-  sh("tar xzf /tmp/kt_upd.tgz -C /tmp/kt_upd")
-  local dir = trim(sh("ls -d /tmp/kt_upd/*/ | head -1")):gsub("/$", "")
-  if dir == "" then return { ok = false, error = "bad_pkg" } end
+-- ---------- self update ----------
+-- The update runs as a background job and the panel polls its progress, so the web server never has to hold one long request open
+-- (uhttpd stops a script after 60 s and serves only 3 requests at once, which is why a slow download used to freeze the panel).
+function UP.status(state, step, extra)
+  local r = extra or {}
+  local old = json.parse(readfile(UP.JOB) or "") or {}
+  r.state, r.step, r.ts = state, step, os.time()
+  r.t0 = r.t0 or old.t0 or os.time()
+  writefile(UP.JOB, json.stringify(r))
+end
+function UP.fail(code)
+  os.execute("rm -rf " .. UP.DIR)
+  UP.status("error", "", { error = code })
+end
+-- Checks done before anything is downloaded: enough free memory and space for the update.
+function UP.preflight()
+  local mem = tonumber(UP.RT ~= "" and os.getenv("KT_TEST_MEM") or "") or tonumber((readfile("/proc/meminfo") or ""):match("MemAvailable:%s+(%d+)")) or 0
+  if mem > 0 and mem < 6000 then return "lowmem" end
+  local tmp = tonumber(trim(sh("df -k /tmp | tail -1 | awk '{print $4}'"))) or 0
+  if tmp > 0 and tmp < 3000 then return "space" end
+  local ovl = tonumber(trim(sh("df -k /overlay 2>/dev/null | tail -1 | awk '{print $4}'"))) or 0
+  if ovl > 0 and ovl < 1500 then return "space" end
+  return nil
+end
+-- Downloads one URL with curl in the background and reports the bytes received every second.
+-- Gives up when the link stalls (under 1 KB/s for 20 s), after 110 s, or when the file grows past maxkb.
+-- Returns curl's exit code (0 is success, 99 means the file was too big).
+function UP.dl(url, out, proxy, maxkb, note)
+  local rc, pidf, scr = UP.DIR .. "/rc", UP.DIR .. "/pid", UP.DIR .. "/dl.sh"
+  os.remove(rc)
+  writefile(scr, "#!/bin/sh\necho $$ > " .. pidf .. "\nexec curl -sS -L -f --connect-timeout 8 -m 110 --speed-limit 1000 --speed-time 20 -H 'User-Agent: orbit-updater' "
+    .. (proxy and "-x http://127.0.0.1:7890 " or "") .. "-o " .. q(out) .. " " .. q(url) .. "\n")
+  bg("sh " .. scr .. "; echo $? > " .. rc)
+  local waited, big = 0, false
+  while true do
+    os.execute("sleep 1")
+    waited = waited + 1
+    local kb = math.floor((tonumber(trim(sh("[ -f " .. q(out) .. " ] && wc -c < " .. q(out)))) or 0) / 1024)
+    if note then note(kb) end
+    local c = trim(readfile(rc) or "")
+    if c ~= "" then return big and 99 or (tonumber(c) or 1) end
+    if maxkb and kb > maxkb and not big then big = true; os.execute("kill $(cat " .. pidf .. ") 2>/dev/null") end
+    if waited > 125 then os.execute("kill $(cat " .. pidf .. ") 2>/dev/null"); return 28 end
+  end
+end
+-- Fallback for a package that is too big for a small router (old releases carry large pictures and videos):
+-- fetch only the files Orbit needs, straight from GitHub, into the same layout as the package.
+function UP.fetchFiles(ref, dir, proxy)
+  local base = (UP.RT ~= "" and os.getenv("KT_TEST_RAW")) or ("https://raw.githubusercontent.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/" .. ref .. "/")
+  local panel = { "index.html", "manifest.json", "sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "qr.js" }
+  local body, code = ghFetch("https://api.github.com/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/contents/www/kt?ref=" .. ref)
+  local list = code == 200 and json.parse(body) or nil
+  if type(list) == "table" and #list > 0 then
+    panel = {}
+    for _, e in ipairs(list) do if e.type == "file" and tostring(e.name):match("^[%w._-]+$") then panel[#panel + 1] = e.name end end
+  end
+  local files = { "VERSION", "www/cgi-bin/kt", "www/index.html", "etc/init.d/kt", "uninstall.sh" }
+  for _, n in ipairs(panel) do files[#files + 1] = "www/kt/" .. n end
+  for i, f in ipairs(files) do
+    local sub = f:match("^(.*)/[^/]*$")
+    os.execute("mkdir -p " .. q(dir .. (sub and ("/" .. sub) or "")))
+    local rcode = UP.dl(base .. f, dir .. "/" .. f, proxy, 3000, function(kb) UP.status("running", "download", { kb = kb, n = i, of = #files }) end)
+    if rcode ~= 0 and not (f == "www/index.html" or f == "etc/init.d/kt" or f == "uninstall.sh") then return false end
+  end
+  return true
+end
+function UP.job(ref, want)
+  UP.status("running", "start", { t0 = os.time() })
+  os.execute("rm -rf " .. UP.DIR .. "; mkdir -p " .. UP.DIR)
+  local bad = UP.preflight()
+  if bad then return UP.fail(bad) end
+  local tagname = ref and ref:match("^refs/tags/(.+)$") or "main"
+  local url = (UP.RT ~= "" and os.getenv("KT_TEST_TAR")) or ("https://codeload.github.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/tar.gz/" .. (ref or "refs/heads/main"))
+  local dir
+  local note = function(kb) UP.status("running", "download", { kb = kb }) end
+  UP.status("running", "download")
+  -- 1) the whole package (a few hundred KB), direct first and through the router's own VPN proxy if GitHub is blocked
+  local tgz = UP.DIR .. "/o.tgz"
+  local rcode = UP.dl(url, tgz, false, 3000, note)
+  if rcode ~= 0 and rcode ~= 99 and running() then rcode = UP.dl(url, tgz, true, 3000, note) end
+  if rcode == 0 and trim(sh("tar tzf " .. tgz .. " | head -1")) ~= "" then
+    UP.status("running", "check")
+    os.execute("mkdir -p " .. UP.DIR .. "/x && tar xzf " .. tgz .. " -C " .. UP.DIR .. "/x")
+    dir = trim(sh("ls -d " .. UP.DIR .. "/x/*/ | head -1")):gsub("/$", "")
+    os.remove(tgz)
+  end
+  -- 2) too big or damaged: only the needed files
+  if (not dir or dir == "") and (rcode == 99 or rcode == 0) then
+    UP.status("running", "download", { kb = 0 })
+    local d2 = UP.DIR .. "/x/Orbit-files"
+    os.execute("mkdir -p " .. d2)
+    if UP.fetchFiles(tagname, d2, false) or (running() and UP.fetchFiles(tagname, d2, true)) then dir = d2 end
+  end
+  if not dir or dir == "" then return UP.fail(rcode == 0 and "bad_pkg" or "net") end
+  UP.status("running", "check")
   local newver = trim(readfile(dir .. "/VERSION") or "")
   local cgi, page = readfile(dir .. "/www/cgi-bin/kt"), readfile(dir .. "/www/kt/index.html")
-  if not verNum(newver) or (want and newver ~= want) or not cgi or not page or not page:find("</html>", 1, true) then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "bad_pkg" } end
-  if trim(sh("lua -e 'print(loadfile(\"" .. dir .. "/www/cgi-bin/kt\") and \"ok\" or \"bad\")'")) ~= "ok" then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "bad_pkg" } end
+  if not verNum(newver) or (want and newver ~= want) or not cgi or not page or not page:find("</html>", 1, true) then return UP.fail("bad_pkg") end
+  if trim(sh("lua -e 'print(loadfile(\"" .. dir .. "/www/cgi-bin/kt\") and \"ok\" or \"bad\")'")) ~= "ok" then return UP.fail("bad_pkg") end
+  UP.status("running", "install")
+  local R = UP.RT
   pcall(webMigrate)
-  os.execute("mkdir -p /etc/kt /www/orbit; tar czf /etc/kt/prev.tgz -C / www/orbit www/cgi-bin/kt etc/init.d/kt www/index.html 2>/dev/null")
-  os.execute("cp -f " .. dir .. "/www/kt/* /www/orbit/ 2>/dev/null")
-  os.execute("cp -f " .. dir .. "/VERSION /www/orbit/VERSION")
+  -- every file is written next to its place and then renamed, so a stopped update never leaves a half written file
+  local rc = os.execute("set -e; mkdir -p " .. R .. "/etc/kt " .. R .. "/www/orbit; "
+    .. "tar czf " .. R .. "/etc/kt/prev.tgz -C " .. (R == "" and "/" or R) .. " www/orbit www/cgi-bin/kt etc/init.d/kt www/index.html 2>/dev/null || true; "
+    .. "put() { cp -f \"$1\" \"$2.new\" && mv -f \"$2.new\" \"$2\"; }; D=" .. q(dir) .. "; O=" .. R .. "/www/orbit; "
+    .. "for f in $D/www/kt/*; do [ -f \"$f\" ] && put \"$f\" \"$O/$(basename \"$f\")\"; done; "
+    .. "put $D/VERSION $O/VERSION; "
+    .. "[ -f $D/www/index.html ] && put $D/www/index.html " .. R .. "/www/index.html; "
+    .. "[ -f $D/etc/init.d/kt ] && { put $D/etc/init.d/kt " .. R .. "/etc/init.d/kt; chmod 755 " .. R .. "/etc/init.d/kt; }; "
+    .. "[ -f $D/uninstall.sh ] && { put $D/uninstall.sh " .. R .. "/etc/kt/uninstall.sh; chmod 755 " .. R .. "/etc/kt/uninstall.sh; }; "
+    .. "chmod 755 $D/www/cgi-bin/kt; put $D/www/cgi-bin/kt " .. R .. "/www/cgi-bin/kt; true")
   pcall(webMigrate)
-  if exists(dir .. "/www/index.html") then os.execute("cp -f " .. dir .. "/www/index.html /www/index.html") end
-  if exists(dir .. "/etc/init.d/kt") then os.execute("cp -f " .. dir .. "/etc/init.d/kt /etc/init.d/kt; chmod 755 /etc/init.d/kt") end
-  if exists(dir .. "/uninstall.sh") then os.execute("cp -f " .. dir .. "/uninstall.sh /etc/kt/uninstall.sh; chmod 755 /etc/kt/uninstall.sh") end
-  os.execute("cp -f " .. dir .. "/www/cgi-bin/kt /www/cgi-bin/kt.new && chmod 755 /www/cgi-bin/kt.new && mv -f /www/cgi-bin/kt.new /www/cgi-bin/kt")
-  os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz")
   os.remove(UPD_CACHE)
-  return { ok = true, version = newver }
+  os.execute("rm -rf " .. UP.DIR)
+  UP.status("done", "done", { version = newver })
 end
-
 
 -- ---------- data usage report (daily history and billing cycles) ----------
 local function dstr(t) return os.date("%Y-%m-%d", t) end
@@ -1751,6 +1849,13 @@ if arg and arg[1] == "rzsetup" then rzSetup(arg[2] or ""); os.exit(0) end
 if arg and arg[1] == "rsrun" then rsRun(arg[2] == "vpn"); os.exit(0) end
 if arg and arg[1] == "adstart" then adStart(); os.exit(0) end
 if arg and arg[1] == "tick" then tick(); os.exit(0) end
+if arg and arg[1] == "update" then
+  -- whatever goes wrong, the job always ends in a finished state, so the panel never waits on a job that died
+  local ok = pcall(UP.job, (arg[2] or "-") ~= "-" and arg[2] or nil, (arg[3] or "-") ~= "-" and arg[3] or nil)
+  if not ok then UP.fail("failed") end
+  os.exit(0)
+end
+if arg and arg[1] == "updcheck" then checkUpdate(); os.exit(0) end
 
 -- ---------- request plumbing ----------
 local function reply(t)
@@ -2940,20 +3045,43 @@ elseif act == "perf_apply" then
   reply({ ok = true })
 
 elseif act == "update_info" then
+  -- never waits for GitHub: a stale answer is shown at once and refreshed in the background
   local c = json.parse(readfile(UPD_CACHE) or "") or {}
-  -- the saved check is stale if the installed version changed since, or it is over an hour old
-  if not c.latest or c.installed ~= installedVersion() or (os.time() - (c.ts or 0)) > 3600 then
-    local r = checkUpdate()
-    if r.ok then c = r end
+  local inst, checking = installedVersion(), false
+  if not c.latest or c.installed ~= inst or (os.time() - (c.ts or 0)) > 3600 then
+    local lk = json.parse(readfile(UP.RT .. "/tmp/kt_updchk.json") or "") or {}
+    if os.time() - (lk.ts or 0) > 45 then
+      writefile(UP.RT .. "/tmp/kt_updchk.json", json.stringify({ ts = os.time() }))
+      bg("nice -n 10 " .. UP.SELF .. " updcheck")
+    end
+    checking = true
   end
-  reply({ ok = true, installed = installedVersion(), repo = GH_OWNER .. "/" .. GH_REPO, latest = c.latest, newer = c.newer or false, notes = c.notes, checked = c.ts, has_prev = exists("/etc/kt/prev.tgz") })
+  local newer = c.latest ~= nil and (verNum(c.latest) or 0) > (verNum(inst) or 0)
+  reply({ ok = true, installed = inst, repo = GH_OWNER .. "/" .. GH_REPO, latest = c.latest, newer = newer, notes = newer and c.notes or nil, checked = c.ts, checking = checking, has_prev = exists(UP.RT .. "/etc/kt/prev.tgz") })
 
 elseif act == "update_check" then
   reply(checkUpdate())
 
-elseif act == "update_install" then
+elseif act == "update_install" or act == "update_to" then
+  local ref, want
+  if act == "update_to" then
+    local v = tostring(req.version or "")
+    if not v:match("^%d+%.%d+%.%d+$") or (verNum(v) or 0) >= (verNum(installedVersion()) or 0) then reply({ ok = false, error = "bad_pkg" }) end
+    ref, want = "refs/tags/v" .. v, v
+    os.remove(UP.RT .. "/tmp/kt_vers.json")
+  end
+  local j = json.parse(readfile(UP.JOB) or "") or {}
+  if j.state == "running" and (os.time() - (j.ts or 0)) < 150 then reply({ ok = true, started = true, busy = true }) end
   pcall(saveUsage, loadUsage(), true); pcall(saveProf, loadProf(), true)
-  reply(installUpdate())
+  UP.status("running", "start", { t0 = os.time() })
+  bg("nice -n 10 " .. UP.SELF .. " update " .. q(ref or "-") .. " " .. q(want or "-"))
+  reply({ ok = true, started = true })
+
+elseif act == "update_status" then
+  local j = json.parse(readfile(UP.JOB) or "") or { state = "idle" }
+  -- the job writes a status every second; silence for 2.5 minutes means it died
+  if j.state == "running" and os.time() - (j.ts or 0) > 150 then j.state, j.error = "error", "timeout" end
+  reply({ ok = true, state = j.state, step = j.step, kb = j.kb, version = j.version, error = j.error, elapsed = os.time() - (j.t0 or os.time()) })
 
 elseif act == "uninstall" then
   -- needs the panel password again, so a stolen sign-in cannot remove Orbit
@@ -3014,13 +3142,6 @@ elseif act == "update_versions" then
   end
   if #c.list == 0 then reply({ ok = false, error = "net" }) end
   reply({ ok = true, installed = installedVersion(), versions = c.list })
-
-elseif act == "update_to" then
-  local v = tostring(req.version or "")
-  if not v:match("^%d+%.%d+%.%d+$") or (verNum(v) or 0) >= (verNum(installedVersion()) or 0) then reply({ ok = false, error = "bad_pkg" }) end
-  pcall(saveUsage, loadUsage(), true); pcall(saveProf, loadProf(), true)
-  os.remove("/tmp/kt_vers.json")
-  reply(installUpdate("refs/tags/v" .. v, v))
 
 elseif act == "update_rollback" then
   if not exists("/etc/kt/prev.tgz") then reply({ ok = false, error = "none" }) end

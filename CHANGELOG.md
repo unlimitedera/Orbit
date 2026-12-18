@@ -1,5 +1,11 @@
 # Orbit changelog
 
+## 2.29.0
+- Updating from the panel no longer freezes on slow connections. The update now runs in the background and the panel shows each step with a progress bar. If something goes wrong you get a clear message instead of a spinner that never ends.
+- The update download is about 100 times smaller (180 KB instead of 17 MB). It finishes much faster and needs far less router memory. This also makes the first update from an older version faster.
+- Opening System no longer waits for GitHub. The check for a new version runs in the background.
+- Rolling back to an older version works even when that version is a big download.
+
 ## 2.28.0
 - Seasonal themes now switch on by themselves the first time you open Orbit during their season. You can pick any other theme at any time and Orbit keeps your choice. When the season ends, your own theme and accent come back. A switch in Appearance turns the automatic switching off.
 - New Eid al-Adha theme in emerald and gold, with crescent and sheep ornaments and drifting golden sparkles. The Eid theme is now Eid al-Fitr, shown for the first days of Shawwal. Eid al-Adha shows from Arafat day to the end of Tashreeq.
