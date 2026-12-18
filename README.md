@@ -36,7 +36,7 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 | **Home** | VPN status with country flag, live speed, RAM, uptime, one-tap server switch with a progress screen. |
 | **Devices** | Every device by name, with its own speed limit, data limit, fixed IP, block switch and VPN switch. iPhones and Androids both get proper names. |
 | **Data** | Usage per day, per device and per connection. Billing cycles and a projection for the month. |
-| **Filters** | Ad blocking with 200,000+ domains and a blocked-ads counter. A switch for each device. Works with the VPN on or off. |
+| **Filters** | Ad blocking with 340,000+ domains (AdGuard and HaGeZi Pro lists) and a blocked-ads counter. A switch for each device. Works with the VPN on or off. |
 | **Parental controls** | Per device: block adult sites, block categories (social, video, games, gambling, dating, AI), block your own sites, pick days and hours, set a daily time limit. |
 | **Speed test** | Test from the router itself, so you see what your line really delivers, even when you are away from home. |
 | **Remote access** | Open the panel from anywhere through your own private ZeroTier network. |
