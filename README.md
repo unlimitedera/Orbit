@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/img/hero_desktop.png" alt="Orbit in a desktop browser and on a phone" width="100%">
+<img src="docs/img/logo.svg" alt="Orbit logo" width="112">
 
 # Orbit
 
@@ -10,6 +10,8 @@ Switch VPN servers, see who is online, block ads, set rules for the kids, and ch
 Everything lives next to the firmware, so nothing gets flashed and you can remove it in one command.
 
 [Install](#install) · [Android app](#android-app) · [Away from home](#away-from-home) · [العربية](#العربية)
+
+<img src="docs/img/hero_desktop.png" alt="Orbit in a desktop browser and on a phone" width="100%">
 
 </div>
 
