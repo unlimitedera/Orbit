@@ -207,10 +207,16 @@ Blocking happens in the router's DNS. If a child turns on Private DNS or a VPN a
 <img src="docs/img/ar_strip.png" width="720" alt="Arabic right-to-left layout and the light theme">
 </div>
 
-Pick from 15 themes and 14 accent colours in **System → Appearance**. Auto follows your phone's light or dark setting. On the light themes the bright accents use a deeper shade so text stays readable.
+Pick from 15 themes and 14 accent colours in **System → Appearance**. Each theme chooses a matching accent for you. Pick a colour to use your own, or tap Auto to go back. Auto follows your phone's light or dark setting. On the light themes the bright accents use a deeper shade so text stays readable.
+
+Around Christmas, Ramadan and both Eids an extra animated theme appears for a few days, with snow, lanterns or fireworks and a decorated logo. You can switch the effects off.
 
 <div align="center">
 <img src="docs/img/themes.png" width="900" alt="Six of the themes: Nord, Forest, Dusk, Sunset, Lavender and Mocha, each with a different accent colour">
+</div>
+
+<div align="center">
+<img src="docs/img/festive.png" width="720" alt="The seasonal themes: Christmas with snow and ornaments, Ramadan with lanterns and a crescent moon, Eid with bunting and fireworks">
 </div>
 
 ## Set a router password
@@ -296,10 +302,16 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 <a href="docs/img/desk_light_home.png"><img src="docs/img/desk_light_home.png" width="49%" alt="الثيم الفاتح"></a>
 <br><sub>العربي بتصميم من اليمين للشمال، والثيم الفاتح. اضغط على أي صورة عشان تشوفها بالحجم الكامل.</sub>
 
-فيه 15 ثيم و14 لون مميز تختار منهم من **النظام ← المظهر**. الخيار التلقائي بيمشي على وضع موبايلك فاتح أو داكن. وفي الثيمات الفاتحة الألوان الفاتحة بتتغير لدرجة أغمق عشان الكلام يفضل مقروء.
+فيه 15 ثيم و14 لون مميز تختار منهم من **النظام ← المظهر**. كل ثيم بيختارلك لون مناسب لوحده. اختار لون لو عايز لونك، أو دوس تلقائي ترجع. الثيم التلقائي بيمشي على وضع موبايلك فاتح أو داكن.
+
+وقت الكريسماس ورمضان والعيدين بيظهر ثيم متحرك زيادة لكام يوم، بتلج أو فوانيس أو ألعاب نارية ولوجو متزيّن. وتقدر تقفل المؤثرات. وفي الثيمات الفاتحة الألوان الفاتحة بتتغير لدرجة أغمق عشان الكلام يفضل مقروء.
 
 <div align="center">
 <img src="docs/img/themes.png" width="900" alt="ست ثيمات: Nord وForest وDusk وSunset وLavender وMocha، كل واحد بلون مميز مختلف">
+</div>
+
+<div align="center">
+<img src="docs/img/festive.png" width="720" alt="الثيمات الموسمية: كريسماس بتلج وزينة، ورمضان بفوانيس وهلال، والعيد بزينة وألعاب نارية">
 </div>
 </div>
 

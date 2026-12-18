@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.27.0
+- Appearance: each theme now picks a matching accent colour by itself. Choose a colour to use your own, or tap Auto to go back. Changing the theme picks a fresh matching accent.
+- New seasonal themes with animation: Christmas (snow, hanging ornaments, string lights), Ramadan (twinkling stars, lanterns, crescent moon) and Eid (fireworks, confetti, bunting, balloons). Each one also decorates the Orbit logo. They appear in Appearance only around the time: Christmas from 15 December to 8 January, Ramadan, and the days of both Eids. A switch turns the effects off, and they stay still if your phone has reduced motion turned on.
+
 ## 2.26.0
 - Appearance: 8 new themes (Nord, Forest, Dusk, Rose, Mocha, Sunset, Mint, Lavender) and 8 new accent colours (Indigo, Red, Coral, Yellow, Gold, Lime, Mint, Silver). That makes 15 themes and 14 accents. On the light themes the bright accents use a deeper shade so text and buttons stay easy to read.
 
