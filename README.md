@@ -40,7 +40,7 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 | **Parental controls** | Per device: block adult sites, block categories (social, video, games, gambling, dating, AI), block your own sites, pick days and hours, set a daily time limit. |
 | **Speed test** | Test from the router itself, so you see what your line really delivers, even when you are away from home. |
 | **Remote access** | Open the panel from anywhere through your own private ZeroTier network. |
-| **Notifications** | New device joined. A device used up its data. Optional push messages. |
+| **Notifications** | New device joined. A device used up its data. A child used up the daily internet time. Alerts on your phone through the Android app, plus optional push messages. |
 | **Router tools** | WiFi and guest WiFi with QR codes, port forwarding, DMZ, schedules, LEDs, backup and restore, router password. |
 
 <br>
@@ -49,6 +49,12 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 <img src="docs/img/devices.png" width="230" alt="Devices">&nbsp;&nbsp;
 <img src="docs/img/data.png" width="230" alt="Data usage">&nbsp;&nbsp;
 <img src="docs/img/filters.png" width="230" alt="Ad blocking">
+</div>
+
+<div align="center">
+<img src="docs/img/day.png" width="230" alt="Tap a day in Data to see what happened that day">&nbsp;&nbsp;
+<img src="docs/img/speed.png" width="230" alt="Speed test through the router's VPN">&nbsp;&nbsp;
+<img src="docs/img/about.png" width="230" alt="About and updates">
 </div>
 
 ---
@@ -62,6 +68,7 @@ Open `http://192.168.2.1/kt/` or `http://orbit.home/kt/` on a computer connected
 <tr><td width="50%"><a href="docs/img/desk_devices.png"><img src="docs/img/desk_devices.png" alt="Devices"></a></td><td width="50%"><a href="docs/img/desk_data.png"><img src="docs/img/desk_data.png" alt="Data usage"></a></td></tr>
 <tr><td width="50%"><a href="docs/img/desk_filters.png"><img src="docs/img/desk_filters.png" alt="Ad blocking"></a></td><td width="50%"><a href="docs/img/desk_rules.png"><img src="docs/img/desk_rules.png" alt="Parental controls"></a></td></tr>
 <tr><td width="50%"><a href="docs/img/desk_speed.png"><img src="docs/img/desk_speed.png" alt="Speed test"></a></td><td width="50%"><a href="docs/img/desk_remote.png"><img src="docs/img/desk_remote.png" alt="Remote access"></a></td></tr>
+<tr><td colspan="2"><a href="docs/img/desk_day.png"><img src="docs/img/desk_day.png" alt="Day details in Data"></a></td></tr>
 </table>
 
 <div align="center">
@@ -143,6 +150,7 @@ The app opens your panel like any other app. At home it uses your router address
 
 - **Connection check.** One screen tells you if the home router is found, whether ZeroTier is connected, and which address Orbit will use.
 - **Install on a router.** Put Orbit on another router straight from your phone. If it is already there, the app shows its version, tells you when an update is out, and can update, reinstall or remove it.
+- **Alerts on your phone.** A notification when a new device joins, a device nears its data limit, or a child's daily internet time runs out. The app checks about every 15 minutes, and Android may delay it when the phone is idle.
 - **Back swipe works.** It goes back inside the panel, then leaves the app.
 - **Same panel, same login.** Nothing to learn twice.
 
@@ -173,7 +181,7 @@ Orbit can test from three places. Pick one under the gauge.
 - **Router + VPN** does the same, but through the router's VPN. It shows the speed your VPN really gives, the delay, and the country it leaves from.
 
 <div align="center">
-<img src="docs/img/speed.png" width="260" alt="Speed test in Router mode">
+<img src="docs/img/speed.png" width="260" alt="Speed test from the router">
 </div>
 
 ## Parental controls
@@ -250,13 +258,13 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 | القسم | هتاخد إيه |
 |---|---|
 | **الرئيسية** | حالة الـ VPN مع علم الدولة، السرعة اللحظية، الرامات، مدة التشغيل، وتبديل السيرفر بلمسة واحدة. |
-| **الأجهزة** | كل جهاز باسمه، وليه حد سرعة وحد بيانات وIP ثابت وزرار حظر وزرار VPN. الآيفون والأندرويد بياخدوا أسماء صح. |
-| **البيانات** | الاستهلاك في اليوم وللجهاز وللاتصال. دورات الفواتير وتوقع الشهر. |
-| **الفلاتر** | حظر إعلانات لأكتر من 200 ألف دومين وعداد للإعلانات المحظورة. زرار لكل جهاز، وبيشتغل والـ VPN شغال أو واقف. |
+| **الأجهزة** | كل جهاز باسمه، وليه حد سرعة وحد بيانات وIP ثابت وزرار حظر وزرار VPN. الآيفون والأندرويد بياخدوا أسماء صح. الأجهزة غير المتصلة بتفضل ظاهرة تحت المتصلة، وتقدر تشيل اللي مش عايزه. |
+| **البيانات** | الاستهلاك في اليوم وللجهاز وللاتصال. دورات الفواتير وتوقع الشهر. اضغط على أي يوم تشوف أجهزته ووقت الذروة والإعلانات المحظورة وأكتر المواقع استخدامًا. |
+| **الفلاتر** | حظر إعلانات لأكتر من 340 ألف دومين (قوائم AdGuard وHaGeZi Pro) وعداد للإعلانات المحظورة. زرار لكل جهاز، وبيشتغل والـ VPN شغال أو واقف. |
 | **الرقابة الأبوية** | لكل جهاز: حظر المواقع الإباحية، حظر فئات (سوشيال، فيديو، ألعاب، قمار، تعارف، ذكاء اصطناعي)، حظر مواقعك انت، تحديد الأيام والساعات، وحد يومي للوقت. |
-| **اختبار السرعة** | بيقيس من الراوتر نفسه، فتشوف اللي خطك بيدّيه فعلًا، حتى وانت بعيد عن البيت. |
+| **اختبار السرعة** | بيقيس من الراوتر نفسه، فتشوف اللي خطك بيدّيه فعلًا، حتى وانت بعيد عن البيت. وكمان من الراوتر عن طريق الـ VPN، فتشوف السرعة الحقيقية اللي الـ VPN بيدّيها. |
 | **الدخول من بعيد** | افتح اللوحة من أي مكان عن طريق شبكة ZeroTier الخاصة بيك. |
-| **الإشعارات** | جهاز جديد دخل الشبكة. جهاز خلّص بياناته. وإشعارات اختيارية على الموبايل. |
+| **الإشعارات** | جهاز جديد دخل الشبكة. جهاز خلّص بياناته. طفل خلّص وقت الإنترنت اليومي. وتنبيهات على موبايلك من تطبيق الأندرويد، وإشعارات اختيارية تانية. |
 | **أدوات الراوتر** | واي فاي وواي فاي الضيوف مع QR، فتح بورتات، DMZ، جداول، LED، نسخ احتياطي واسترجاع، وباسورد الراوتر. |
 
 ---
@@ -270,6 +278,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 <tr><td width="50%"><a href="docs/img/desk_devices.png"><img src="docs/img/desk_devices.png" alt="Devices"></a></td><td width="50%"><a href="docs/img/desk_data.png"><img src="docs/img/desk_data.png" alt="Data usage"></a></td></tr>
 <tr><td width="50%"><a href="docs/img/desk_filters.png"><img src="docs/img/desk_filters.png" alt="Ad blocking"></a></td><td width="50%"><a href="docs/img/desk_rules.png"><img src="docs/img/desk_rules.png" alt="Parental controls"></a></td></tr>
 <tr><td width="50%"><a href="docs/img/desk_speed.png"><img src="docs/img/desk_speed.png" alt="Speed test"></a></td><td width="50%"><a href="docs/img/desk_remote.png"><img src="docs/img/desk_remote.png" alt="Remote access"></a></td></tr>
+<tr><td colspan="2"><a href="docs/img/desk_day.png"><img src="docs/img/desk_day.png" alt="Day details in Data"></a></td></tr>
 </table>
 
 <div align="center">
@@ -355,7 +364,8 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 التطبيق بيفتح اللوحة زي أي تطبيق. في البيت بيستخدم عنوان الراوتر. وانت بعيد بيستخدم عنوان ZeroTier.
 
 - **فحص الاتصال.** شاشة واحدة بتقولك لو راوتر البيت اتلاقى، وZeroTier متصل ولا لأ، وأنهي عنوان Orbit هيستخدمه.
-- **تثبيت على راوتر.** ركّب Orbit على راوتر تاني من موبايلك على طول.
+- **تثبيت على راوتر.** ركّب Orbit على راوتر تاني من موبايلك على طول. ولو موجود أصلًا، التطبيق بيعرضلك نسخته وبيقولك لو فيه تحديث، وتقدر تحدّثه أو تعيد تثبيته أو تشيله.
+- **تنبيهات على موبايلك.** إشعار لما جهاز جديد يدخل، أو جهاز يقرّب من حد البيانات، أو طفل يخلّص وقت الإنترنت اليومي. التطبيق بيفحص كل 15 دقيقة تقريبًا، وأندرويد ممكن يأخّره لما الموبايل يكون ساكن.
 - **سحب الرجوع شغال.** بيرجع جوه اللوحة وبعدين بيخرج من التطبيق.
 - **نفس اللوحة ونفس الدخول.** مفيش حاجة تتعلمها مرتين.
 

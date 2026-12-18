@@ -1,0 +1,107 @@
+// Orbit Android app. Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved.
+package app.orbit.router;
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
+
+import java.util.List;
+import java.util.Locale;
+
+// Checks the router for new alerts and shows them as phone notifications.
+class Notifier {
+    static final String CH = "orbit_alerts";
+
+    static boolean allowed(Context c) {
+        if (Build.VERSION.SDK_INT >= 33) return c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        return nm == null || nm.areNotificationsEnabled();
+    }
+
+    static boolean ar(SharedPreferences sp) {
+        String l = sp.getString("lang", "");
+        if (l.isEmpty()) l = Locale.getDefault().getLanguage();
+        return l.startsWith("ar");
+    }
+
+    static void channel(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || nm.getNotificationChannel(CH) != null) return;
+        NotificationChannel ch = new NotificationChannel(CH, "Orbit alerts", NotificationManager.IMPORTANCE_DEFAULT);
+        ch.setDescription("New devices and data limits on your router");
+        nm.createNotificationChannel(ch);
+    }
+
+    static void show(Context c, int id, String title, String text) {
+        if (!allowed(c)) return;
+        channel(c);
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
+        int icon = c.getResources().getIdentifier("ic_stat", "drawable", c.getPackageName());
+        b.setSmallIcon(icon != 0 ? icon : android.R.drawable.ic_dialog_info).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
+            .setContentIntent(pi).setAutoCancel(true).setWhen(System.currentTimeMillis());
+        nm.notify(id, b.build());
+    }
+
+    // Shows one alert straight away so the user can check that notifications work.
+    static void test(Context c) {
+        boolean a = ar(c.getSharedPreferences("orbit", Context.MODE_PRIVATE));
+        show(c, 9001, a ? "تنبيهات Orbit شغالة" : "Orbit alerts are on", a ? "هتوصلك هنا تنبيهات الأجهزة الجديدة وحد البيانات." : "You will see new devices and data limits here.");
+    }
+
+    // One check. Called by the background job.
+    static void run(Context c) {
+        SharedPreferences sp = c.getSharedPreferences("orbit", Context.MODE_PRIVATE);
+        if (!sp.getBoolean("alerts", true)) return;
+        String sid = sp.getString("sid", "");
+        if (sid.isEmpty()) return;
+        String[] bases = {sp.getString("home", ""), sp.getString("remote", "")};
+        List<NoteCore.Note> all = null;
+        boolean authFailed = false;
+        for (String b : bases) {
+            if (b.isEmpty()) continue;
+            try {
+                all = NoteCore.fetch(b, sid, 6000);
+                break;
+            } catch (Exception e) {
+                if ("auth".equals(e.getMessage())) { authFailed = true; break; }
+            }
+        }
+        boolean arabic = ar(sp);
+        if (authFailed) {
+            // the saved sign-in ran out: say so once, then stop until the panel is opened again
+            sp.edit().remove("sid").apply();
+            show(c, 9002, arabic ? "سجّل الدخول لـ Orbit تاني" : "Sign in to Orbit again", arabic ? "افتح التطبيق عشان التنبيهات تكمّل." : "Open the app so alerts can keep coming.");
+            return;
+        }
+        if (all == null) return;
+        long last = sp.getLong("note_ts", -1);
+        if (last < 0) {
+            // first run: remember what is already there so old alerts do not all appear at once
+            sp.edit().putLong("note_ts", NoteCore.newest(all)).apply();
+            return;
+        }
+        List<NoteCore.Note> fresh = NoteCore.fresh(all, last);
+        if (fresh.isEmpty()) return;
+        if (fresh.size() > 4) {
+            show(c, 9003, arabic ? "Orbit: " + fresh.size() + " تنبيهات جديدة" : "Orbit: " + fresh.size() + " new alerts", arabic ? "افتح التطبيق عشان تشوفهم." : "Open the app to see them.");
+        } else {
+            for (NoteCore.Note n : fresh) {
+                String[] tx = NoteCore.text(n, arabic);
+                show(c, (int) (n.ts % 100000) + 10, tx[0], tx[1]);
+            }
+        }
+        sp.edit().putLong("note_ts", Math.max(last, NoteCore.newest(all))).apply();
+    }
+}

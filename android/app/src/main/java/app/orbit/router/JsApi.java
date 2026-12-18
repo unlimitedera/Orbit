@@ -108,6 +108,15 @@ JsApi(MainActivity a) { this.a = a; }
     public void uninstall(String ip, String password) { routerJob("uninstall", ip, password); }
 
     @JavascriptInterface
+    public String alerts() { return a.alertsState(); }
+
+    @JavascriptInterface
+    public void setAlerts(boolean on) { if (a.trusted()) a.setAlerts(on); }
+
+    @JavascriptInterface
+    public void testAlert() { if (a.trusted()) a.testAlert(); }
+
+    @JavascriptInterface
     public String appVersion() { return a.up.version(); }
 
     @JavascriptInterface

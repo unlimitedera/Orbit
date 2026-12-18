@@ -779,7 +779,7 @@ local function pushNtfy(st, title, msg)
 end
 local function notify(st, kind, a, b, title, msg)
   local n = loadNotes()
-  table.insert(n, 1, { ts = os.time(), kind = kind, a = a, b = b, read = false })
+  table.insert(n, 1, { ts = os.time(), kind = kind, a = a, b = b, read = false, title = title, msg = msg })
   while #n > 60 do table.remove(n) end
   os.execute("mkdir -p /etc/kt"); writefile(NOTES, json.stringify(n))
   pushNtfy(st, title or "Orbit", msg or kind)

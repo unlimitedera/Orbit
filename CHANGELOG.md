@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.21.0
+- System: About and Updates are now one section, so the version, the update check and the credits sit together.
+- Android app 2.19.0: alerts on your phone. You get a notification when a new device joins your network, a device nears or reaches its data limit, or a child's daily internet time runs out. The app checks about every 15 minutes, and Android may delay it when the phone is idle. Turn it on or off, and send a test alert, in the app's settings or in System. Open the dashboard once while signed in to start.
+
 ## 2.20.0
 - Speed test: new Router + VPN option. The router runs the test through its own VPN, so you see the speed your VPN really gives, how slow it is to respond, and which country it leaves from. If the VPN is off, it tells you instead of running.
 

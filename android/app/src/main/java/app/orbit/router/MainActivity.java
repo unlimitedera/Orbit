@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
         web.setDownloadListener(new OrbitDownloads(this));
         route(getIntent());
         up.autoCheck();
+        if (sp.getBoolean("alerts", true) && !sp.getString("sid", "").isEmpty()) PollJob.schedule(this, true);
     }
 
     private boolean configured() {
@@ -177,4 +178,37 @@ public class MainActivity extends Activity {
 
     volatile boolean onAsset = false;
     boolean trusted() { return onAsset; }
+
+    // ---- phone alerts ----
+    String alertsState() {
+        if (!sp.getBoolean("alerts", true)) return "off";
+        return Notifier.allowed(this) ? "on" : "blocked";
+    }
+
+    void askNotifPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 21);
+        }
+    }
+
+    void saveSession(final String sid) {
+        sp.edit().putString("sid", sid).apply();
+        if (sp.getBoolean("alerts", true)) {
+            PollJob.schedule(this, true);
+            // ask for the notification permission once, the first time the panel is signed in
+            if (!sp.getBoolean("asked_notif", false)) {
+                sp.edit().putBoolean("asked_notif", true).apply();
+                runOnUiThread(new Runnable() { public void run() { askNotifPermission(); } });
+            }
+        }
+    }
+
+    void setAlerts(final boolean on) {
+        sp.edit().putBoolean("alerts", on).putLong("note_ts", -1).apply();
+        PollJob.schedule(this, on);
+        if (on) runOnUiThread(new Runnable() { public void run() { askNotifPermission(); } });
+    }
+
+    void testAlert() { Notifier.test(this); }
+
 }

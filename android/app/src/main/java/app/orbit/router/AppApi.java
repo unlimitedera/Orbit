@@ -19,4 +19,21 @@ public class AppApi {
 
     @JavascriptInterface
     public void installUpdate() { a.up.install(); }
+
+    // The panel hands over its sign-in so the app can look for new alerts in the background.
+    @JavascriptInterface
+    public void setSession(String sid) {
+        if (sid == null || !sid.matches("[0-9a-f]{16,64}")) return;
+        a.saveSession(sid);
+    }
+
+    // "on", "off" or "blocked" (Android notifications are turned off for Orbit).
+    @JavascriptInterface
+    public String alerts() { return a.alertsState(); }
+
+    @JavascriptInterface
+    public void setAlerts(boolean on) { a.setAlerts(on); }
+
+    @JavascriptInterface
+    public void testAlert() { a.testAlert(); }
 }

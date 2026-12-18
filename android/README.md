@@ -10,6 +10,9 @@ The app checks GitHub about twice a day and asks before it updates. You can also
 2. Open it and allow installs from your browser or files app when Android asks.
 3. Open Orbit. The setup screen has the steps.
 
+## Alerts on your phone
+The app can notify you when a new device joins your network, a device nears or reaches its data limit, or a child's daily internet time runs out. Open the dashboard once while signed in, and the app starts checking about every 15 minutes in the background. Android decides the exact timing and may delay it when the phone is idle. Turn alerts on or off, and send a test alert, in the app settings or in System. Android 13 and newer asks for permission to show notifications.
+
 ## Install, update or remove Orbit on a router
 Open the app, tap **Install Orbit on a router** on the setup screen, enter the router address and its root password (leave it empty if there is none), and tap **Check router**. The app shows whether Orbit is already there and which version, and compares it with the newest one on GitHub. From there you can install it, update it, reinstall it or remove it. Reinstalling and updating keep your settings. Removing deletes the dashboard and its saved settings. The phone must be on that router's WiFi. The app connects over SSH, checks the router, and runs the Orbit installer. The password is only used for the install and is never saved.
 
