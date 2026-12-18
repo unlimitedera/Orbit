@@ -164,6 +164,31 @@ local function saveUsage(u, flash)
   writefile(USAGE_TMP, s)
   if flash then os.execute("mkdir -p /etc/kt"); writefile(USAGE_FLASH, s) end
 end
+SEEN_TMP, SEEN_FLASH = "/tmp/kt_seen.json", "/etc/kt/seen.json"
+HOURS_TMP, HOURS_FLASH = "/tmp/kt_hours.json", "/etc/kt/hours.json"
+function loadSeen() return json.parse(readfile(SEEN_TMP) or readfile(SEEN_FLASH) or "") or {} end
+-- Remembers when each device was last connected, so offline devices can be listed.
+function seenTick(flash)
+  local sn, now = loadSeen(), os.time()
+  local wf = wifiClients()
+  for mac, n in pairs(neighbors()) do
+    if wf[mac] or n.state == "REACHABLE" then sn[mac] = { ts = now, ip = n.ip, band = wf[mac] and wf[mac].band or "LAN" } end
+  end
+  for mac, v in pairs(sn) do if now - (v.ts or 0) > 90 * 86400 then sn[mac] = nil end end
+  local js2 = json.stringify(sn)
+  writefile(SEEN_TMP, js2)
+  if flash then os.execute("mkdir -p /etc/kt"); writefile(SEEN_FLASH, js2) end
+end
+function loadHours() return json.parse(readfile(HOURS_TMP) or readfile(HOURS_FLASH) or "") or {} end
+function saveHours(h, flash)
+  local ks = {}
+  for d in pairs(h) do ks[#ks + 1] = d end
+  table.sort(ks)
+  while #ks > 120 do h[table.remove(ks, 1)] = nil end
+  local js2 = json.stringify(h)
+  writefile(HOURS_TMP, js2)
+  if flash then os.execute("mkdir -p /etc/kt"); writefile(HOURS_FLASH, js2) end
+end
 local function collect()
   -- nft "reset counters" returns garbage on this 32-bit MIPS kernel, so read absolute values and keep deltas.
   local out = sh("nft list counters table inet kt")
@@ -173,6 +198,7 @@ local function collect()
   local day = os.date("%Y-%m-%d")
   local u = loadUsage()
   u[day] = u[day] or {}
+  local moved = 0
   for name, body in out:gmatch("counter (%S+) {(.-)}") do
     local dir, key = name:match("^([ud])_(%x+)$")
     local bytes = tonumber(body:match("bytes (%d+)")) or 0
@@ -181,6 +207,7 @@ local function collect()
       local prev = last[name] or 0
       local delta = bytes >= prev and (bytes - prev) or bytes
       if delta > 0 then
+        moved = moved + delta
         local mac = unmk(key)
         u[day][mac] = u[day][mac] or { d = 0, u = 0 }
         if dir == "d" then u[day][mac].d = u[day][mac].d + delta else u[day][mac].u = u[day][mac].u + delta end
@@ -188,6 +215,13 @@ local function collect()
     end
   end
   writefile("/tmp/kt_last.json", json.stringify(cur))
+  if moved > 0 then
+    local hr = loadHours()
+    hr[day] = hr[day] or {}
+    local k = tostring(tonumber(os.date("%H")))
+    hr[day][k] = (hr[day][k] or 0) + moved
+    saveHours(hr, false)
+  end
   local keys = {}
   for d in pairs(u) do keys[#keys + 1] = d end
   table.sort(keys)
@@ -1061,6 +1095,9 @@ local function adCount()
     if ty == nil or ty == "A" then
       n = n + 1
       a.top[dom] = (a.top[dom] or 0) + 1
+      a.dtop = a.dtop or {}
+      a.dtop[day] = a.dtop[day] or {}
+      a.dtop[day][dom] = (a.dtop[day][dom] or 0) + 1
       local mac = ip2mac[ip]
       if mac then a.devs[day][mac] = (a.devs[day][mac] or 0) + 1 end
     end
@@ -1080,7 +1117,18 @@ local function adCount()
   local keys = {}
   for d in pairs(a.days) do keys[#keys + 1] = d end
   table.sort(keys)
-  while #keys > 90 do local d = table.remove(keys, 1); a.days[d] = nil; a.devs[d] = nil end
+  while #keys > 90 do local d = table.remove(keys, 1); a.days[d] = nil; a.devs[d] = nil; if a.dtop then a.dtop[d] = nil end end
+  if a.dtop and a.dtop[day] then
+    local cn = 0
+    for _ in pairs(a.dtop[day]) do cn = cn + 1 end
+    if cn > 120 then
+      local arr = {}
+      for dm, c in pairs(a.dtop[day]) do arr[#arr + 1] = { dm, c } end
+      table.sort(arr, function(x, y) return x[2] > y[2] end)
+      a.dtop[day] = {}
+      for i = 1, 60 do if arr[i] then a.dtop[day][arr[i][1]] = arr[i][2] end end
+    end
+  end
   local s2 = json.stringify(a)
   writefile(AD_STAT_TMP, s2)
   if tonumber(os.date("%M")) == 0 then writefile(AD_STAT_FLASH, s2) end
@@ -1394,10 +1442,16 @@ function rsPhase(name, dir, secs, launch, st)
     if mbps < 0 then mbps = 0 end
     last = now
     rates[#rates + 1] = mbps
-    st.phase, st.rate = name, mbps
+    local sm, sn = 0, 0
+    for k, v in ipairs(rates) do if k > 2 or #rates <= 2 then sm = sm + v; sn = sn + 1 end end
+    st.phase, st.rate, st.avg = name, mbps, sn > 0 and sm / sn or 0
+    local rr = {}
+    for k, v in ipairs(rates) do rr[k] = math.floor(v * 10 + 0.5) / 10 end
+    st.rates = rr
     rsWrite(st)
   end
   os.execute("pkill -f 'speed.cloudflare.com|cachefly' 2>/dev/null")
+  st.rates, st.avg = nil, nil
   local sum, n, peak = 0, 0, 0
   for i, r in ipairs(rates) do
     if i > 2 then sum = sum + r; n = n + 1 end
@@ -1638,7 +1692,8 @@ local function tick()
   pcall(usageNotifyTick, st)
   if tonumber(os.date("%H")) % 6 == 0 and tonumber(os.date("%M")) == 7 then pcall(checkUpdate) end
   local min = tonumber(os.date("%M"))
-  if min == 0 then saveUsage(loadUsage(), true); if st.track.enabled then pcall(saveActFlash) end end
+  pcall(seenTick, min == 0)
+  if min == 0 then saveUsage(loadUsage(), true); pcall(saveHours, loadHours(), true); if st.track.enabled then pcall(saveActFlash) end end
   if st.track.enabled then
     -- sample connections every 5 seconds for the rest of this minute
     for _ = 1, 8 do
@@ -1812,33 +1867,75 @@ elseif act == "devices" then
   local blocked = computeBlocked(st)
   local usage = loadUsage()
   local today = os.date("%Y-%m-%d")
+  local seen = loadSeen()
+  local adDevs = adLoadStat().devs[today] or {}
   local list = {}
+  local function mk(mac, ip, w, online)
+    local l = st.limits[mac] or {}
+    local t = usage[today] and usage[today][mac] or { d = 0, u = 0 }
+    local md, mu = monthUsage(usage, mac)
+    return { mac = mac, ip = ip or "", name = nameFor(st, ls, mac), alias = st.names[mac], priv = (("26ae"):find(mac:sub(2, 2), 1, true) ~= nil), band = w and w.band or (seen[mac] and seen[mac].band) or "LAN", signal = w and w.signal or nil,
+      online = online, vpn = not byp[mac], blocked = false, down = l.down or 0, up = l.up or 0,
+      static = stat[mac], today = t, month = { d = md, u = mu }, quota = st.quota[mac] or 0,
+      ads = not st.adblock.off[mac], fam = st.family.macs[mac] and true or false, pc = (st.pc[mac] and st.pc[mac].on) and true or false, alert = st.alerts[mac] or 0, adn = adDevs[mac] or 0 }
+  end
   for mac, n in pairs(nb) do
     if not blocked[mac] and (wf[mac] or n.state == "REACHABLE" or n.state == "DELAY" or n.state == "PROBE" or n.state == "STALE") then
-      local w = wf[mac]
-      local l = st.limits[mac] or {}
-      local t = usage[today] and usage[today][mac] or { d = 0, u = 0 }
-      local md, mu = monthUsage(usage, mac)
-      list[#list + 1] = { mac = mac, ip = n.ip, name = nameFor(st, ls, mac), alias = st.names[mac], priv = (("26ae"):find(mac:sub(2, 2), 1, true) ~= nil), band = w and w.band or "LAN", signal = w and w.signal or nil,
-        online = (w ~= nil) or n.state == "REACHABLE", vpn = not byp[mac], blocked = false, down = l.down or 0, up = l.up or 0,
-        static = stat[mac], today = t, month = { d = md, u = mu }, quota = st.quota[mac] or 0,
-        ads = not st.adblock.off[mac], fam = st.family.macs[mac] and true or false, pc = (st.pc[mac] and st.pc[mac].on) and true or false, alert = st.alerts[mac] or 0, adn = ((adLoadStat().devs[os.date("%Y-%m-%d")] or {})[mac]) or 0 }
+      list[#list + 1] = mk(mac, n.ip, wf[mac], (wf[mac] ~= nil) or n.state == "REACHABLE")
     end
   end
-  local seen = {}
-  for _, d in ipairs(list) do seen[d.mac] = true end
+  -- devices that are known but not connected now: seen before, named, on a lease, or with usage in the last 30 days
+  local have = {}
+  for _, d in ipairs(list) do have[d.mac] = true end
+  local lastDay = {}
+  local cutoff = os.date("%Y-%m-%d", os.time() - 30 * 86400)
+  for day, m in pairs(usage) do
+    if day >= cutoff then for mac in pairs(m) do if not lastDay[mac] or day > lastDay[mac] then lastDay[mac] = day end end end
+  end
+  local known = {}
+  for mac in pairs(seen) do known[mac] = true end
+  for mac in pairs(st.names) do known[mac] = true end
+  for mac in pairs(ls) do known[mac] = true end
+  for mac in pairs(lastDay) do known[mac] = true end
+  local hid = st.hidden or {}
+  for mac in pairs(known) do
+    -- removed from the list by the user; it comes back only if it connects again later
+    local gone = hid[mac] and (not seen[mac] or (seen[mac].ts or 0) <= hid[mac])
+    if not have[mac] and not blocked[mac] and not gone and isMac(mac) then
+      local e = mk(mac, (seen[mac] and seen[mac].ip) or (ls[mac] and ls[mac].ip) or "", nil, false)
+      e.offline = true
+      e.last = seen[mac] and seen[mac].ts or nil
+      e.lastDay = lastDay[mac]
+      list[#list + 1] = e
+    end
+  end
   for mac, why in pairs(blocked) do
-    if not seen[mac] or true then
-      local isNb = nb[mac]
-      local md, mu = monthUsage(usage, mac)
-      local entry = { mac = mac, ip = (isNb and isNb.ip) or (ls[mac] and ls[mac].ip) or "", name = nameFor(st, ls, mac) ~= "" and nameFor(st, ls, mac) or (st.blocked[mac] or ""),
-        alias = st.names[mac], band = "", online = false, vpn = not byp[mac], blocked = true, reason = why, month = { d = md, u = mu }, quota = st.quota[mac] or 0 }
-      list[#list + 1] = entry
-    end
+    local isNb = nb[mac]
+    local md, mu = monthUsage(usage, mac)
+    local entry = { mac = mac, ip = (isNb and isNb.ip) or (ls[mac] and ls[mac].ip) or "", name = nameFor(st, ls, mac) ~= "" and nameFor(st, ls, mac) or (st.blocked[mac] or ""),
+      alias = st.names[mac], band = "", online = false, vpn = not byp[mac], blocked = true, reason = why, month = { d = md, u = mu }, quota = st.quota[mac] or 0 }
+    list[#list + 1] = entry
   end
-  table.sort(list, function(a, b) if a.blocked ~= b.blocked then return not a.blocked end return (a.name .. a.mac) < (b.name .. b.mac) end)
+  local function rank(d) return d.blocked and 3 or (d.online and 1 or 2) end
+  table.sort(list, function(a, b)
+    if rank(a) ~= rank(b) then return rank(a) < rank(b) end
+    if rank(a) == 2 and (a.last or 0) ~= (b.last or 0) then return (a.last or 0) > (b.last or 0) end
+    return (a.name .. a.mac) < (b.name .. b.mac)
+  end)
   refresh(false)
   reply({ ok = true, devices = list, all = st.all })
+
+elseif act == "dev_forget" then
+  local st = loadState()
+  st.hidden = st.hidden or {}
+  local n = 0
+  local list = type(req.macs) == "table" and req.macs or { req.mac }
+  for i, m in ipairs(list) do
+    if i > 300 then break end
+    if isMac(m) then st.hidden[m:lower()] = os.time(); n = n + 1 end
+  end
+  if n == 0 then reply({ ok = false }) end
+  saveState(st); reply({ ok = true, n = n })
 
 elseif act == "rename" then
   if not isMac(req.mac) then reply({ ok = false }) end
@@ -1917,6 +2014,77 @@ elseif act == "usage" then
   for _, r in pairs(per) do arr[#arr + 1] = r end
   table.sort(arr, function(a, b) return (a.month.d + a.month.u) > (b.month.d + b.month.u) end)
   reply({ ok = true, days = totals, devices = arr })
+
+elseif act == "day_report" then
+  local day = tostring(req.day or "")
+  if not day:match("^%d%d%d%d%-%d%d%-%d%d$") then reply({ ok = false }) end
+  local st, ls = loadState(), leases()
+  local u = loadUsage()
+  local m = u[day] or {}
+  local tot, devs = { d = 0, u = 0 }, {}
+  for mac, v in pairs(m) do
+    tot.d, tot.u = tot.d + (v.d or 0), tot.u + (v.u or 0)
+    devs[#devs + 1] = { mac = mac, name = nameFor(st, ls, mac), d = v.d or 0, u = v.u or 0 }
+  end
+  table.sort(devs, function(x, y) return x.d + x.u > y.d + y.u end)
+  local function sumOf(dd) local a, b = 0, 0; for _, v in pairs(u[dd] or {}) do a = a + (v.d or 0); b = b + (v.u or 0) end; return a, b end
+  -- compare with the day before and with the other days we have
+  local pd, pu = sumOf(os.date("%Y-%m-%d", (os.time{ year = tonumber(day:sub(1, 4)), month = tonumber(day:sub(6, 7)), day = tonumber(day:sub(9, 10)), hour = 12 }) - 86400))
+  local n, sum, rank = 0, 0, 1
+  local mine = tot.d + tot.u
+  for dd in pairs(u) do
+    if dd ~= day then
+      local a, b = sumOf(dd)
+      if a + b > 0 then n = n + 1; sum = sum + a + b; if a + b > mine then rank = rank + 1 end end
+    end
+  end
+  -- connections used that day
+  local prof = {}
+  for name, v in pairs((loadProf().days or {})[day] or {}) do prof[#prof + 1] = { name = name, d = v.d or 0, u = v.u or 0 } end
+  table.sort(prof, function(x, y) return x.d + x.u > y.d + y.u end)
+  -- blocked ads
+  local ad = adLoadStat()
+  local adn = ad.days[day] or 0
+  local adDevs, adTop = {}, nil
+  for mac, c in pairs(ad.devs[day] or {}) do adDevs[#adDevs + 1] = { mac = mac, name = nameFor(st, ls, mac), n = c } end
+  table.sort(adDevs, function(x, y) return x.n > y.n end)
+  while #adDevs > 5 do table.remove(adDevs) end
+  if ad.dtop and ad.dtop[day] then
+    adTop = {}
+    for dm, c in pairs(ad.dtop[day]) do adTop[#adTop + 1] = { domain = dm, n = c } end
+    table.sort(adTop, function(x, y) return x.n > y.n end)
+    while #adTop > 6 do table.remove(adTop) end
+  end
+  -- most used websites (only when activity tracking was on)
+  local act2 = loadAct()
+  local sites, nm = nil, ipNameMap()
+  if act2.agg[day] then
+    local agg = {}
+    for mac, hosts in pairs(act2.agg[day]) do
+      for h0, v in pairs(hosts) do
+        local h = nm(h0)
+        agg[h] = agg[h] or { host = h, n = 0, d = 0, u = 0 }
+        agg[h].n, agg[h].d, agg[h].u = agg[h].n + v.n, agg[h].d + v.d, agg[h].u + v.u
+      end
+    end
+    sites = {}
+    for _, v in pairs(agg) do sites[#sites + 1] = v end
+    table.sort(sites, function(x, y) return x.d + x.u > y.d + y.u end)
+    while #sites > 8 do table.remove(sites) end
+  end
+  -- busiest hour
+  local hr = loadHours()[day]
+  local hours, peak = nil, nil
+  if hr then
+    hours = {}
+    local best = -1
+    for h = 0, 23 do
+      hours[h + 1] = hr[tostring(h)] or 0
+      if hours[h + 1] > best then best = hours[h + 1]; peak = h end
+    end
+  end
+  reply({ ok = true, day = day, total = tot, prev = { d = pd, u = pu }, avg = n > 0 and sum / n or 0, ndays = n, rank = rank, devices = devs, profiles = prof,
+    ads = { n = adn, devs = adDevs, top = adTop }, sites = sites, track = st.track.enabled, hours = hours, peak = peak })
 
 elseif act == "live" then
   local st = loadState()

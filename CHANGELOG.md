@@ -1,5 +1,11 @@
 # Orbit changelog
 
+## 2.19.0
+- Devices: offline devices now show below the connected ones, with when they were last seen. You can still open them to rename, set a limit or wake them up. Remove a device you no longer want from the list with Remove from list, or clear all offline devices at once. A removed device shows up again if it connects later, and its usage history stays in Data.
+- Data: tap any day to open its details. It shows the total, how it compares with the day before and with your average, the busiest time, which devices used it, which connections carried it, how many ads and trackers were blocked and which sites were blocked most, and the websites used most.
+- Router speed test: the speedometer now follows the real speed second by second, and lands on the same number as the result when the download finishes. Before, it could stop at 40 while the result said 70.
+- Hour by hour traffic and the most blocked sites of each day are recorded from this version on, so older days show those parts empty.
+
 ## 2.18.0
 - Android app: "Install Orbit on a router" now checks the router first. It shows if Orbit is already there and which version, compares it with the newest one, and offers Install, Update, Reinstall or Uninstall to match. Updating and reinstalling keep your settings. Uninstall asks you to confirm first.
 - The remove script now also stops the ad blocking and parental filter services and clears their rules.
