@@ -265,13 +265,22 @@ table.mini-t{width:100%;border-collapse:collapse}
 .sheet .xbtn svg{width:16px;height:16px}
 .sheet h3{padding-inline-end:40px}
 @media(pointer:coarse){.sheet .xbtn{width:40px;height:40px}}
+
+.ob{display:inline-block;line-height:0;flex:none}.ob svg{display:block;width:100%;height:100%}
+.ob-g{transform-origin:256px 256px}
+@keyframes obspin{to{transform:rotate(360deg)}}
+.ob-load .ob-g{animation:obspin 1.7s cubic-bezier(.6,.05,.3,.95) infinite}
+.ob-once .ob-g{animation:obspin 1.1s cubic-bezier(.6,.05,.3,.95) 1}
+#boot{position:fixed;inset:0;z-index:99;background:var(--bg,#000);display:flex;align-items:center;justify-content:center;transition:opacity .3s}
+#boot.out{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="boot" aria-hidden="true"><span class="ob ob-load" style="width:96px;height:96px"><svg viewBox="0 0 512 512"><rect x="2" y="2" width="508" height="508" rx="114" fill="#0b0b0f"/><g class="ob-g"><circle cx="256" cy="256" r="130" fill="none" stroke="#fff" stroke-width="60" stroke-linecap="round" stroke-dasharray="640 176.8"/><circle cx="357" cy="174.2" r="30" fill="#30d158"/></g></svg></span></div>
 
 <div id="login" hidden><div class="box">
-  <img src="icon.svg" width="64" height="64" alt="Orbit" style="border-radius:16px;margin-bottom:14px"><h2 id="lgT"></h2><p class="mu" id="lgH" style="margin:0 0 16px"></p>
+  <span id="lgLogo" class="ob ob-once" style="width:64px;height:64px;margin-bottom:14px" role="img" aria-label="Orbit"></span><h2 id="lgT"></h2><p class="mu" id="lgH" style="margin:0 0 16px"></p>
   <input id="pw" type="password" autocomplete="current-password" aria-labelledby="lgH">
   <div class="fr" style="margin-top:14px"><button class="btn fill" id="lgBtn" style="flex:1;height:44px"></button><button class="btn plain" id="lg0" style="height:44px"></button></div>
   <div id="lgErr" class="sm" style="color:var(--bad);margin-top:10px" role="alert"></div>
@@ -280,7 +289,7 @@ table.mini-t{width:100%;border-collapse:collapse}
 
 <div id="app" hidden>
   <header class="top"><div class="in">
-    <img src="icon.svg" width="28" height="28" alt="" style="border-radius:7px"><h1 data-i="title"></h1><span class="dot" id="hdot"></span>
+    <span id="hLogo" class="ob ob-once" style="width:28px;height:28px" data-act="spin" role="img" aria-label="Orbit"></span><h1 data-i="title"></h1><span class="dot" id="hdot"></span>
     <button class="btn plain sm" id="langBtn" aria-label="Language"></button>
     <button class="btn plain icon-btn sm" id="bellBtn" data-act="bell" aria-label="Notifications" style="position:relative"></button>
     <button class="btn plain icon-btn sm" id="themeBtn" data-act="appearance" aria-label="Appearance"></button>
@@ -510,13 +519,18 @@ function applyLang(){
 }
 function toggleLang(){lang=lang==='ar'?'en':'ar';localStorage.ktlang=lang;closeSheet();applyLang()}
 $('#langBtn').onclick=toggleLang;$('#lg0').onclick=toggleLang;
-function go(k){tab=k;location.hash=k;renderNav();show();window.scrollTo({top:0})}
+C.stack=C.stack||[];
+function go(k){if(k!==tab){C.stack.push(tab);if(C.stack.length>30)C.stack.shift()}tab=k;location.hash=k;renderNav();show();window.scrollTo({top:0})}
 addEventListener('hashchange',()=>{const k=location.hash.slice(1);if(k!==tab&&TABS.some(x=>x[0]===k)){tab=k;renderNav();show()}});
+/* Android back gesture: close the open pop-up, then step back through the tabs, then let the app leave */
+window.ktBack=()=>{if($('#scrim')){closeSheet();return true}if($('#instPop')){$('#instPop').remove();return true}if(!$('#app')||$('#app').hidden)return false;
+  if(C.stack&&C.stack.length){const k=C.stack.pop();tab=k;location.hash=k;renderNav();show();window.scrollTo({top:0});return true}
+  if(tab!=='home'){tab='home';location.hash='home';renderNav();show();return true}return false};
 
 /* login */
 let setupMode=false;
 function loginTexts(){$('#lgT').textContent=t(setupMode?'setup_t':'login_t');$('#lgH').textContent=t(setupMode?'setup_h':'login_h');$('#lgBtn').textContent=t(setupMode?'setup_b':'login')}
-async function showLogin(){$('#instPop')&&$('#instPop').remove();sid='';localStorage.removeItem('ktsid');clearInterval(poll.t);closeSheet();$('#app').hidden=true;$('#login').hidden=false;
+async function showLogin(){hideBoot();$('#instPop')&&$('#instPop').remove();sid='';localStorage.removeItem('ktsid');clearInterval(poll.t);closeSheet();$('#app').hidden=true;$('#login').hidden=false;
   const r=await api('need_setup');setupMode=!!r.setup;loginTexts();$('#pw').focus()}
 async function doLogin(){
   const r=await api(setupMode?'setup':'login',{password:$('#pw').value});
@@ -532,6 +546,12 @@ document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.tar
 const devName=d=>d.name||((d.priv?t('unnamed_priv'):t('unnamed'))+' '+(d.mac||'').slice(-5));
 const flagEmoji=cc=>/^[A-Za-z]{2}$/.test(cc||'')?String.fromCodePoint(...cc.toUpperCase().split('').map(c=>127397+c.charCodeAt(0))):'';
 const flag=cc=>{if(!/^[A-Za-z]{2}$/.test(cc||''))return'';const c=cc.toLowerCase();return `<img src="https://flagcdn.com/w40/${c}.png" width="20" height="15" alt="${cc.toUpperCase()}" style="vertical-align:-2px;border-radius:2px;margin-inline-end:5px" onerror="this.outerHTML='<span>${flagEmoji(cc)}</span> '">`};
+const OB='<svg viewBox="0 0 512 512" aria-hidden="true"><rect x="2" y="2" width="508" height="508" rx="114" fill="#0b0b0f"/><g class="ob-g"><circle cx="256" cy="256" r="130" fill="none" stroke="#fff" stroke-width="60" stroke-linecap="round" stroke-dasharray="640 176.8"/><circle cx="357" cy="174.2" r="30" fill="#30d158"/></g></svg>';
+const logoHtml=(px,cls='',st='')=>`<span class="ob ${cls}" style="width:${px}px;height:${px}px;${st}" role="img" aria-label="Orbit">${OB}</span>`;
+document.querySelectorAll('#lgLogo,#hLogo').forEach(e=>e.innerHTML=OB);
+setTimeout(()=>{try{hideBoot()}catch(e){}},9000);
+function hideBoot(){const b=document.getElementById('boot');if(b&&!b.classList.contains('out')){b.classList.add('out');setTimeout(()=>b.remove(),400)}}
+A.spin=()=>{const l=$('#hLogo');if(!l)return;l.classList.remove('ob-once');void l.offsetWidth;l.classList.add('ob-once')};
 function paintBell(){const b=$('#bellBtn');if(!b)return;const n=C.unread||0;b.innerHTML=ic('bell')+(n?`<span style="position:absolute;top:-3px;inset-inline-end:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px">${n>9?'9+':n}</span>`:'')}
 const noteText=n=>{const k=t('n_'+n.kind);if(n.kind==='pc_limit')return{t:k,s:n.a};if(n.kind==='new_device'){const p=/ P$/.test(n.b||'');return{t:k,s:`${n.a||(p?t('unnamed_priv'):t('unnamed'))} · ${String(n.b||'').replace(/ P$/,'')}`}}return{t:k,s:`${n.a} · ${n.b} GB ${t('n_this_month')}`}};
 A.bell=async()=>{const r=await api('notes_get');if(!r.ok)return;await api('notes_read');C.unread=0;paintBell();
@@ -1453,7 +1473,7 @@ A.speed=()=>{
 
 /* ============ boot ============ */
 async function boot(){
-  $('#login').hidden=true;$('#app').hidden=false;C.prev=null;
+  hideBoot();$('#login').hidden=true;$('#app').hidden=false;C.prev=null;
   applyLang();poll();clearInterval(poll.t);poll.t=setInterval(poll,3000);
   api('bypass_list').then(r=>{if(r.ok){C.byN=r.list.length;renderNav()}});
   setTimeout(maybeInstallPopup,3000);

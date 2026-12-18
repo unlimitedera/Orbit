@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.17.0
+- New Orbit logo: an open ring with a green dot. It replaces the old icon in the panel, on the home screen, in the browser tab and in the Android app.
+- The logo turns like an orbit while the panel loads, in the panel header when you tap it, and in the Android app while it connects.
+- Android app: the back swipe now closes a pop-up first, then goes back one screen at a time, and leaves the app only from the home screen.
+
 ## 2.16.0
 - Android app: updates itself from GitHub. It checks about twice a day and asks before it updates. There is also a Check for updates button in the app settings and in the panel under System.
 - Android app: a settings button in the panel header and an Orbit app card in System open the app settings, so you can change the router addresses without reinstalling.

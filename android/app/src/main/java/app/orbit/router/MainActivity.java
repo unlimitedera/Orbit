@@ -13,7 +13,6 @@ import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -26,7 +25,8 @@ public class MainActivity extends Activity {
     WebView web;
     SharedPreferences sp;
     ValueCallback<Uri[]> chooser;
-    TextView splash;
+    FrameLayout splash;
+    OrbitLogoView logo;
     Updater up;
     private long connectToken = 0;
     private long pausedAt = 0;
@@ -43,12 +43,10 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.BLACK);
         root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        splash = new TextView(this);
-        splash.setText("Orbit");
-        splash.setTextColor(Color.parseColor("#9a9aa0"));
-        splash.setTextSize(18);
-        splash.setGravity(Gravity.CENTER);
+        splash = new FrameLayout(this);
         splash.setBackgroundColor(Color.BLACK);
+        logo = new OrbitLogoView(this);
+        splash.addView(logo, OrbitLogoView.params(this));
         splash.setVisibility(View.GONE);
         root.addView(splash, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
@@ -80,7 +78,9 @@ public class MainActivity extends Activity {
     }
 
     void showPage(String url) {
-        splash.setVisibility(View.GONE);
+        // the panel loads behind the logo, which stays until the page has finished
+        if (url.startsWith("file:")) { splash.setVisibility(View.GONE); logo.stop(); }
+        else { splash.setVisibility(View.VISIBLE); logo.start(); }
         web.loadUrl(url);
     }
 
@@ -129,6 +129,7 @@ public class MainActivity extends Activity {
         final String remote = sp.getString("remote", "");
         // A plain overlay instead of a page, so it never ends up in the back history.
         splash.setVisibility(View.VISIBLE);
+        logo.start();
         new Thread(() -> {
             String pick = null;
             if (reach(home, 1800)) pick = home;
@@ -156,15 +157,21 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         String u = web.getUrl();
-        if (splash.getVisibility() == View.VISIBLE) { super.onBackPressed(); return; }
+        if (splash.getVisibility() == View.VISIBLE) { finish(); return; }
         if (u != null && u.startsWith("file:")) {
-            // Setup goes back to the panel when it is configured. The "can't reach" page just leaves the app.
+            // Install goes back to setup. Setup goes back to the panel when it is configured. The "can't reach" page leaves the app.
             if (u.endsWith("/install.html")) { web.loadUrl(SETUP); return; }
             if (u.equals(SETUP) && configured()) { connect(); return; }
-            super.onBackPressed();
+            finish();
             return;
         }
-        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+        // In the panel: ask the page first. It closes a pop-up or goes back a tab. If it has nothing to close, leave the app.
+        web.evaluateJavascript("(window.ktBack?window.ktBack():false)", new android.webkit.ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String v) {
+                if (!"true".equals(v)) finish();
+            }
+        });
     }
 
     volatile boolean onAsset = false;
