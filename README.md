@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/img/hero.png" alt="Orbit on a phone: home, devices and data screens" width="100%">
+<img src="docs/img/hero_desktop.png" alt="Orbit in a desktop browser and on a phone" width="100%">
 
 # Orbit
 
@@ -47,6 +47,25 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 <img src="docs/img/devices.png" width="230" alt="Devices">&nbsp;&nbsp;
 <img src="docs/img/data.png" width="230" alt="Data usage">&nbsp;&nbsp;
 <img src="docs/img/filters.png" width="230" alt="Ad blocking">
+</div>
+
+---
+
+## On a computer
+
+The same panel works in any browser. On a wide screen the menu sits on the left and the cards use the extra space.
+Open `http://192.168.2.1/kt/` or `http://orbit.home/kt/` on a computer connected to the router.
+
+<table>
+<tr><td width="50%"><a href="docs/img/desk_devices.png"><img src="docs/img/desk_devices.png" alt="Devices"></a></td><td width="50%"><a href="docs/img/desk_data.png"><img src="docs/img/desk_data.png" alt="Data usage"></a></td></tr>
+<tr><td width="50%"><a href="docs/img/desk_filters.png"><img src="docs/img/desk_filters.png" alt="Ad blocking"></a></td><td width="50%"><a href="docs/img/desk_rules.png"><img src="docs/img/desk_rules.png" alt="Parental controls"></a></td></tr>
+<tr><td width="50%"><a href="docs/img/desk_speed.png"><img src="docs/img/desk_speed.png" alt="Speed test"></a></td><td width="50%"><a href="docs/img/desk_remote.png"><img src="docs/img/desk_remote.png" alt="Remote access"></a></td></tr>
+</table>
+
+<div align="center">
+<a href="docs/img/desk_ar_home.png"><img src="docs/img/desk_ar_home.png" width="49%" alt="Arabic, right to left"></a>
+<a href="docs/img/desk_light_home.png"><img src="docs/img/desk_light_home.png" width="49%" alt="Light theme"></a>
+<br><sub>Arabic with a right-to-left layout, and the light theme. Click any picture to see it full size.</sub>
 </div>
 
 ---
@@ -236,6 +255,25 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 | **الدخول من بعيد** | افتح اللوحة من أي مكان عن طريق شبكة ZeroTier الخاصة بيك. |
 | **الإشعارات** | جهاز جديد دخل الشبكة. جهاز خلّص بياناته. وإشعارات اختيارية على الموبايل. |
 | **أدوات الراوتر** | واي فاي وواي فاي الضيوف مع QR، فتح بورتات، DMZ، جداول، LED، نسخ احتياطي واسترجاع، وباسورد الراوتر. |
+
+---
+
+## على الكمبيوتر
+
+نفس اللوحة بتشتغل في أي متصفح. على الشاشة العريضة القايمة بتبقى على الشمال والكروت بتاخد المساحة الزيادة.
+افتح <span dir="ltr">`http://192.168.2.1/kt/`</span> أو <span dir="ltr">`http://orbit.home/kt/`</span> على كمبيوتر متوصل بالراوتر.
+
+<table>
+<tr><td width="50%"><a href="docs/img/desk_devices.png"><img src="docs/img/desk_devices.png" alt="Devices"></a></td><td width="50%"><a href="docs/img/desk_data.png"><img src="docs/img/desk_data.png" alt="Data usage"></a></td></tr>
+<tr><td width="50%"><a href="docs/img/desk_filters.png"><img src="docs/img/desk_filters.png" alt="Ad blocking"></a></td><td width="50%"><a href="docs/img/desk_rules.png"><img src="docs/img/desk_rules.png" alt="Parental controls"></a></td></tr>
+<tr><td width="50%"><a href="docs/img/desk_speed.png"><img src="docs/img/desk_speed.png" alt="Speed test"></a></td><td width="50%"><a href="docs/img/desk_remote.png"><img src="docs/img/desk_remote.png" alt="Remote access"></a></td></tr>
+</table>
+
+<div align="center">
+<a href="docs/img/desk_ar_home.png"><img src="docs/img/desk_ar_home.png" width="49%" alt="عربي من اليمين للشمال"></a>
+<a href="docs/img/desk_light_home.png"><img src="docs/img/desk_light_home.png" width="49%" alt="الثيم الفاتح"></a>
+<br><sub>العربي بتصميم من اليمين للشمال، والثيم الفاتح. اضغط على أي صورة عشان تشوفها بالحجم الكامل.</sub>
+</div>
 
 ---
 
