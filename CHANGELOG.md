@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.23.0
+- Updates: Roll back now shows the earlier versions to choose from, each with a short note about what it changed, instead of only the previous one. Your settings and history stay.
+
 ## 2.22.0
 - System, Install on your phone: new Download the Android app button. It always gives the newest release of the app. On iPhone there is no app, so the card says the home screen shortcut is the only way.
 

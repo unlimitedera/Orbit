@@ -1538,9 +1538,9 @@ local function checkUpdate()
   writefile(UPD_CACHE, json.stringify(r))
   return r
 end
-local function installUpdate()
+local function installUpdate(ref, want)
   os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz; mkdir -p /tmp/kt_upd")
-  local url = "https://codeload.github.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/tar.gz/refs/heads/main"
+  local url = "https://codeload.github.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/tar.gz/" .. (ref or "refs/heads/main")
   sh("curl -sL -m 60 -H 'User-Agent: orbit-updater' -o /tmp/kt_upd.tgz " .. q(url))
   if trim(sh("tar tzf /tmp/kt_upd.tgz | head -1")) == "" and running() then sh("curl -sL -m 60 -x http://127.0.0.1:7890 -H 'User-Agent: orbit-updater' -o /tmp/kt_upd.tgz " .. q(url)) end
   if trim(sh("tar tzf /tmp/kt_upd.tgz | head -1")) == "" then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "net" } end
@@ -1549,7 +1549,7 @@ local function installUpdate()
   if dir == "" then return { ok = false, error = "bad_pkg" } end
   local newver = trim(readfile(dir .. "/VERSION") or "")
   local cgi, page = readfile(dir .. "/www/cgi-bin/kt"), readfile(dir .. "/www/kt/index.html")
-  if not verNum(newver) or not cgi or not page or not page:find("</html>", 1, true) then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "bad_pkg" } end
+  if not verNum(newver) or (want and newver ~= want) or not cgi or not page or not page:find("</html>", 1, true) then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "bad_pkg" } end
   if trim(sh("lua -e 'print(loadfile(\"" .. dir .. "/www/cgi-bin/kt\") and \"ok\" or \"bad\")'")) ~= "ok" then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "bad_pkg" } end
   os.execute("mkdir -p /etc/kt; tar czf /etc/kt/prev.tgz -C / www/kt www/cgi-bin/kt etc/init.d/kt www/index.html 2>/dev/null")
   os.execute("cp -f " .. dir .. "/www/kt/* /www/kt/ 2>/dev/null")
@@ -2928,6 +2928,55 @@ elseif act == "update_check" then
 elseif act == "update_install" then
   pcall(saveUsage, loadUsage(), true); pcall(saveProf, loadProf(), true)
   reply(installUpdate())
+
+elseif act == "update_versions" then
+  local c = json.parse(readfile("/tmp/kt_vers.json") or "") or {}
+  if not c.list or (os.time() - (c.ts or 0)) > 1800 or c.inst ~= installedVersion() then
+    c = { ts = os.time(), inst = installedVersion(), list = {} }
+    local set = {}
+    local body, code = ghFetch("https://api.github.com/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/tags?per_page=100")
+    local tags = code == 200 and json.parse(body) or nil
+    if type(tags) == "table" then
+      for _, t2 in ipairs(tags) do local v = tostring(t2.name or ""):match("^v(%d+%.%d+%.%d+)$"); if v then set[v] = true end end
+    end
+    -- one line about each version, from the change log
+    local cl, c2 = rawFile("CHANGELOG.md")
+    local notes, heads = {}, {}
+    if c2 == 200 then
+      local pos = {}
+      local init = 1
+      while true do
+        local st2, en2, v = cl:find("\n?## (%d+%.%d+%.%d+)[^\n]*\n", init)
+        if not st2 then break end
+        pos[#pos + 1] = { v = v, from = en2 + 1 }
+        init = en2 + 1
+      end
+      for i, p in ipairs(pos) do
+        heads[p.v] = true
+        local stop = pos[i + 1] and (pos[i + 1].from - 1) or #cl
+        local line = cl:sub(p.from, stop):match("%- ([^\n]+)")
+        if line then notes[p.v] = line:sub(1, 140) end
+      end
+    end
+    if next(set) == nil then set = heads end   -- GitHub's tag list was not reachable: use the change log
+    local cur = verNum(c.inst) or 0
+    for v in pairs(set) do
+      local n = verNum(v)
+      if n and n < cur then c.list[#c.list + 1] = { version = v, n = n, note = notes[v] } end
+    end
+    table.sort(c.list, function(x, y) return x.n > y.n end)
+    while #c.list > 20 do table.remove(c.list) end
+    if #c.list > 0 then writefile("/tmp/kt_vers.json", json.stringify(c)) end
+  end
+  if #c.list == 0 then reply({ ok = false, error = "net" }) end
+  reply({ ok = true, installed = installedVersion(), versions = c.list })
+
+elseif act == "update_to" then
+  local v = tostring(req.version or "")
+  if not v:match("^%d+%.%d+%.%d+$") or (verNum(v) or 0) >= (verNum(installedVersion()) or 0) then reply({ ok = false, error = "bad_pkg" }) end
+  pcall(saveUsage, loadUsage(), true); pcall(saveProf, loadProf(), true)
+  os.remove("/tmp/kt_vers.json")
+  reply(installUpdate("refs/tags/v" .. v, v))
 
 elseif act == "update_rollback" then
   if not exists("/etc/kt/prev.tgz") then reply({ ok = false, error = "none" }) end
