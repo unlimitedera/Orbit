@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (up != null) { if (up.wantInstall && up.canInstall()) up.install(); else up.autoCheck(); }
         String u = web.getUrl();
         if (pausedAt > 0 && configured() && u != null && !u.equals(SETUP)
                 && (onFailPage || System.currentTimeMillis() - pausedAt > 10 * 60 * 1000)) connect();

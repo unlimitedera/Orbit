@@ -3,10 +3,17 @@ package app.orbit.router;
 
 import android.app.AlertDialog;
 import android.app.PendingIntent;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 
 import org.json.JSONObject;
 
@@ -24,12 +31,15 @@ import java.util.Locale;
 // Android only accepts the update when it is signed with the same key as the installed app.
 class Updater {
     static final String BASE = "https://raw.githubusercontent.com/unlimitedera/Orbit/main/android/";
-    static final String ACTION = "app.orbit.router.UPDATE_RESULT";
     static Updater cur;
 
     private final MainActivity a;
     private volatile boolean busy = false;
     volatile String latest = "";
+    volatile boolean wantInstall = false;
+    private AlertDialog dlg;
+    private TextView dText;
+    private ProgressBar dBar;
 
     Updater(MainActivity a) { this.a = a; cur = this; }
 
@@ -44,6 +54,16 @@ class Updater {
         } catch (Exception e) { return 0; }
     }
 
+    boolean newer() { return !latest.isEmpty() && num(latest) > num(version()); }
+
+    boolean isAr() {
+        String l = a.sp.getString("lang", "");
+        if (l.isEmpty()) l = Locale.getDefault().getLanguage();
+        return l.startsWith("ar");
+    }
+
+    String tr(String en, String ar) { return isAr() ? ar : en; }
+
     static String fetch(String url, int ms) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(ms);
@@ -57,81 +77,182 @@ class Updater {
         } finally { c.disconnect(); }
     }
 
-    void say(String state, String msg) {
+    // Sends the state to the page that is open (setup screen or panel).
+    void say(String state, String msg, int pct) {
         try {
             JSONObject o = new JSONObject();
             o.put("state", state);
             o.put("cur", version());
             o.put("latest", latest);
             o.put("msg", msg == null ? "" : msg);
+            o.put("pct", pct);
             a.runOnUiThread(new Ui(a, 6, "window.onAppUpdate&&window.onAppUpdate(" + o.toString() + ")"));
         } catch (Exception e) { }
     }
 
-    // userAsked = true shows the result in the page. false only pops a dialog when something new exists.
+    void say(String state, String msg) { say(state, msg, -1); }
+
+    // Called when a page has finished loading so the page can show "update available".
+    void pushState() { if (newer() && !busy) say("available", ""); }
+
+    // ---------- progress dialog ----------
+    void showProgress(final String title, final String text, final int pct) {
+        a.runOnUiThread(() -> {
+            try {
+                if (dlg == null || !dlg.isShowing()) {
+                    LinearLayout box = new LinearLayout(a);
+                    box.setOrientation(LinearLayout.VERTICAL);
+                    int p = (int) (22 * a.getResources().getDisplayMetrics().density);
+                    box.setPadding(p, p / 2, p, 0);
+                    dText = new TextView(a);
+                    dText.setTextSize(15);
+                    box.addView(dText, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                    dBar = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
+                    dBar.setMax(100);
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    lp.topMargin = p / 2;
+                    box.addView(dBar, lp);
+                    dlg = new AlertDialog.Builder(a).setTitle(title).setView(box).setCancelable(false).create();
+                    dlg.show();
+                }
+                dlg.setTitle(title);
+                dText.setText(text);
+                if (pct < 0) dBar.setIndeterminate(true);
+                else { dBar.setIndeterminate(false); dBar.setProgress(pct); }
+            } catch (Exception e) { }
+        });
+    }
+
+    void hideProgress() {
+        a.runOnUiThread(() -> {
+            try { if (dlg != null && dlg.isShowing()) dlg.dismiss(); } catch (Exception e) { }
+            dlg = null;
+        });
+    }
+
+    void fail(final String code, final String detail) {
+        hideProgress();
+        String m;
+        switch (code) {
+            case "hash": m = tr("The download did not match its fingerprint. Try again in a few minutes.", "الملف اللي اتحمّل مش مطابق للبصمة. جرب تاني بعد شوية."); break;
+            case "old": m = tr("The downloaded file is not a newer Orbit version. Try again in a few minutes.", "الملف اللي اتحمّل مش نسخة أحدث من Orbit. جرب تاني بعد شوية."); break;
+            case "download": m = tr("Could not download the update. Check your internet and try again.", "مقدرتش أحمّل التحديث. اتأكد من النت وجرب تاني."); break;
+            default: m = tr("Android could not install the update.", "أندرويد مقدرش يثبّت التحديث.");
+        }
+        if (detail != null && !detail.isEmpty()) m += "\n\n" + detail;
+        final String msg = m;
+        a.runOnUiThread(() -> new AlertDialog.Builder(a).setTitle(tr("Update failed", "التحديث فشل")).setMessage(msg).setPositiveButton("OK", null).show());
+        say("error", code);
+    }
+
+    // ---------- checking ----------
+    // userAsked = true shows the result. false only pops a dialog when something new exists.
     void check(final boolean userAsked) {
         if (busy) return;
         busy = true;
         if (userAsked) say("checking", "");
         new Thread(() -> {
             try {
-                String v = fetch(BASE + "APP_VERSION", 8000);
+                String v = fetch(BASE + "APP_VERSION?t=" + (System.currentTimeMillis() / 60000), 8000);
                 if (!v.matches("\\d+\\.\\d+\\.\\d+")) throw new Exception("bad version");
                 latest = v;
                 a.sp.edit().putLong("upd_at", System.currentTimeMillis()).apply();
-                boolean newer = num(v) > num(version());
-                if (userAsked) say(newer ? "available" : "none", "");
-                else if (newer) a.runOnUiThread(new Ui(a, 7, ""));
+                boolean nw = newer();
+                if (userAsked) say(nw ? "available" : "none", "");
+                else if (nw) {
+                    say("available", "");
+                    String skip = a.sp.getString("upd_skip", "");
+                    long at = a.sp.getLong("upd_skip_at", 0);
+                    boolean quiet = skip.equals(latest) && System.currentTimeMillis() - at < 6L * 3600 * 1000;
+                    if (!quiet) a.runOnUiThread(new Ui(a, 7, ""));
+                }
             } catch (Exception e) {
                 if (userAsked) say("error", "check");
             } finally { busy = false; }
         }).start();
     }
 
+    // Looks at launch and whenever the app comes back after 20 minutes.
     void autoCheck() {
         long last = a.sp.getLong("upd_at", 0);
-        if (System.currentTimeMillis() - last > 12L * 3600 * 1000) check(false);
+        if (System.currentTimeMillis() - last > 20L * 60 * 1000) check(false);
     }
 
     void ask() {
-        boolean ar = isAr();
-        new AlertDialog.Builder(a)
-            .setTitle(ar ? "تحديث جديد لتطبيق Orbit" : "Orbit update available")
-            .setMessage((ar ? "النسخة " : "Version ") + latest + (ar ? " جاهزة. التحديث بياخد ثواني ومش هتفقد أي إعدادات." : " is ready. It takes a few seconds and keeps your settings."))
-            .setPositiveButton(ar ? "تحديث" : "Update", (d, w) -> install())
-            .setNegativeButton(ar ? "بعدين" : "Later", null)
-            .show();
+        if (!newer()) return;
+        a.runOnUiThread(() -> new AlertDialog.Builder(a)
+            .setTitle(tr("Orbit update available", "تحديث جديد لتطبيق Orbit"))
+            .setMessage(tr("Version ", "النسخة ") + latest + tr(" is ready. It downloads in a few seconds and keeps your settings.", " جاهزة. بتتحمّل في ثواني ومش هتفقد أي إعدادات."))
+            .setPositiveButton(tr("Update", "تحديث"), (dd, w) -> install())
+            .setNegativeButton(tr("Later", "بعدين"), (dd, w) -> a.sp.edit().putString("upd_skip", latest).putLong("upd_skip_at", System.currentTimeMillis()).apply())
+            .show());
     }
 
-    boolean isAr() {
-        String l = a.sp.getString("lang", "");
-        if (l.isEmpty()) l = Locale.getDefault().getLanguage();
-        return l.startsWith("ar");
+    // Android did not open its confirm screen in time.
+    void stuck() {
+        if (dlg != null && dlg.isShowing()) fail("install", tr("Android did not open the install screen. Open Orbit settings and check that installs from this app are allowed.", "أندرويد معرضش شاشة التثبيت. افتح إعدادات Orbit وتأكد إن التثبيت من التطبيق ده مسموح."));
+    }
+
+    // ---------- installing ----------
+    boolean canInstall() {
+        return Build.VERSION.SDK_INT < 26 || a.getPackageManager().canRequestPackageInstalls();
     }
 
     void install() {
         if (busy) return;
+        if (!canInstall()) {
+            wantInstall = true;
+            a.runOnUiThread(() -> new AlertDialog.Builder(a)
+                .setTitle(tr("Allow installs from Orbit", "اسمح لـ Orbit بالتثبيت"))
+                .setMessage(tr("Android needs your OK before Orbit can install its own update. Turn on \"Allow from this source\", then come back. The update starts by itself.",
+                    "أندرويد محتاج موافقتك قبل ما Orbit يثبّت تحديثه. فعّل \"السماح من هذا المصدر\" وارجع. التحديث هيبدأ لوحده."))
+                .setPositiveButton(tr("Open settings", "افتح الإعدادات"), (dd, w) -> {
+                    try { a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName()))); } catch (Exception e) { }
+                })
+                .setNegativeButton(tr("Cancel", "إلغاء"), (dd, w) -> wantInstall = false)
+                .show());
+            return;
+        }
+        wantInstall = false;
         busy = true;
-        say("downloading", "");
+        showProgress(tr("Updating Orbit", "تحديث Orbit"), tr("Starting...", "جاري البدء..."), -1);
+        say("downloading", "", 0);
         new Thread(() -> {
             File f = new File(a.getCacheDir(), "orbit-update.apk");
             try {
-                String want = fetch(BASE + "Orbit.apk.sha256", 8000).split("\\s+")[0].toLowerCase(Locale.US);
-                HttpURLConnection c = (HttpURLConnection) new URL(BASE + "Orbit.apk").openConnection();
+                String want = fetch(BASE + "Orbit.apk.sha256?t=" + (System.currentTimeMillis() / 60000), 8000).split("\\s+")[0].toLowerCase(Locale.US);
+                HttpURLConnection c = (HttpURLConnection) new URL(BASE + "Orbit.apk?t=" + (System.currentTimeMillis() / 60000)).openConnection();
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(20000);
                 MessageDigest md = MessageDigest.getInstance("SHA-256");
-                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(f)) {
-                    if (c.getResponseCode() != 200) throw new Exception("HTTP");
-                    byte[] b = new byte[16384];
-                    int n;
-                    while ((n = in.read(b)) > 0) { md.update(b, 0, n); out.write(b, 0, n); }
+                try {
+                    if (c.getResponseCode() != 200) throw new Exception("download");
+                    long total = c.getContentLengthLong();
+                    long got = 0;
+                    int lastPct = -1;
+                    try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(f)) {
+                        byte[] b = new byte[16384];
+                        int n;
+                        while ((n = in.read(b)) > 0) {
+                            md.update(b, 0, n);
+                            out.write(b, 0, n);
+                            got += n;
+                            int pct = total > 0 ? (int) (got * 100 / total) : -1;
+                            if (pct != lastPct) {
+                                lastPct = pct;
+                                showProgress(tr("Updating Orbit", "تحديث Orbit"), tr("Downloading ", "جاري التحميل ") + latest + (pct >= 0 ? "  " + pct + "%" : ""), pct);
+                                say("downloading", "", pct);
+                            }
+                        }
+                    }
                 } finally { c.disconnect(); }
+                showProgress(tr("Updating Orbit", "تحديث Orbit"), tr("Checking the file...", "جاري فحص الملف..."), -1);
                 StringBuilder sb = new StringBuilder();
                 for (byte x : md.digest()) sb.append(String.format("%02x", x));
                 if (!sb.toString().equals(want)) throw new Exception("hash");
                 PackageInfo pi = a.getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
                 if (pi == null || !a.getPackageName().equals(pi.packageName) || num(pi.versionName) <= num(version())) throw new Exception("old");
+                showProgress(tr("Updating Orbit", "تحديث Orbit"), tr("Handing it to Android...", "جاري تسليمه لأندرويد..."), -1);
                 say("installing", "");
                 PackageInstaller inst = a.getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -143,13 +264,17 @@ class Updater {
                     while ((n = in.read(b)) > 0) out.write(b, 0, n);
                     s.fsync(out);
                 }
-                Intent it = new Intent(ACTION).setPackage(a.getPackageName());
-                int fl = Build.VERSION.SDK_INT >= 31 ? 0x02000000 : 0;
-                s.commit(PendingIntent.getBroadcast(a, id, it, fl | PendingIntent.FLAG_UPDATE_CURRENT).getIntentSender());
+                // An explicit receiver, so Android always delivers the result to the app.
+                Intent it = new Intent(a, UpdateReceiver.class);
+                int fl = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? 0x02000000 : 0);
+                s.commit(PendingIntent.getBroadcast(a, id, it, fl).getIntentSender());
                 s.close();
+                // The progress box stays until Android opens its confirm screen (see UpdateReceiver).
+                showProgress(tr("Updating Orbit", "تحديث Orbit"), tr("Waiting for Android... tap Install when it asks.", "مستني أندرويد... اضغط تثبيت لما يسأل."), -1);
+                a.runOnUiThread(new Ui(a, 8, ""));
             } catch (Exception e) {
                 String m = String.valueOf(e.getMessage());
-                say("error", m.equals("hash") ? "hash" : m.equals("old") ? "old" : "download");
+                fail(m.equals("hash") ? "hash" : m.equals("old") ? "old" : "download", "");
             } finally { busy = false; }
         }).start();
     }

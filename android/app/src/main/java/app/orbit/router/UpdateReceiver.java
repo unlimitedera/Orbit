@@ -6,15 +6,22 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 
+// Gets the result of the update from Android. It opens Android's confirm screen, or reports what went wrong.
 public class UpdateReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -1);
+        String msg = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+        Updater u = Updater.cur;
         if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent x = (Intent) i.getParcelableExtra(Intent.EXTRA_INTENT);
-            if (x != null) { x.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); c.startActivity(x); }
+            if (u != null) u.hideProgress();
+            if (x != null) {
+                x.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try { c.startActivity(x); } catch (Exception e) { if (u != null) u.fail("install", String.valueOf(e.getMessage())); }
+            }
         } else if (st != PackageInstaller.STATUS_SUCCESS) {
-            if (Updater.cur != null) Updater.cur.say("error", "install");
+            if (u != null) u.fail("install", msg == null ? "" : msg);
         }
     }
 }

@@ -39,5 +39,6 @@ class OrbitClient extends WebViewClient {
         if (a.clearHistoryNext) { a.clearHistoryNext = false; v.clearHistory(); }
         a.splash.setVisibility(android.view.View.GONE);
         a.logo.stop();
+        a.up.pushState();
     }
 }

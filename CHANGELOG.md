@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.17.2
+- Android app: fixed updating. Tapping Update now opens Android's install screen, and a progress box shows the download and what is happening. If something goes wrong it tells you what.
+- Android app: it looks for a new version every time you open it, and shows a red dot on the settings button in the panel when one is ready.
+- Android app: if Android needs your OK for installs from Orbit, the app takes you to that setting and carries on when you come back.
+
 ## 2.17.0
 - New Orbit logo: an open ring with a green dot. It replaces the old icon in the panel, on the home screen, in the browser tab and in the Android app.
 - The logo turns like an orbit while the panel loads, in the panel header when you tap it, and in the Android app while it connects.

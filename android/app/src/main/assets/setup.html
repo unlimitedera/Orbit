@@ -49,7 +49,7 @@ window.onScan=chkPaint;
 
 var UP={};
 window.onAppUpdate=function(r){UP=r;var x=T[lang],s=document.getElementById("apps"),g=document.getElementById("appgo");
- var m={checking:x.u_checking,none:x.u_none,available:x.u_available+" "+r.latest,downloading:x.u_downloading,installing:x.u_installing,error:x.u_err}[r.state]||"";
+ var m={checking:x.u_checking,none:x.u_none,available:x.u_available+" "+r.latest,downloading:x.u_downloading+(r.pct>=0?" "+r.pct+"%":""),installing:x.u_installing,error:x.u_err}[r.state]||"";
  s.textContent=m;g.hidden=r.state!="available"};
 function appInit(){try{document.getElementById("appv").textContent="v"+Orbit.appVersion()}catch(e){}
  document.getElementById("appt").textContent=T[lang].appt;document.getElementById("appchk").textContent=T[lang].appchk;document.getElementById("appgo").textContent=T[lang].appgo;

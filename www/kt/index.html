@@ -266,6 +266,7 @@ table.mini-t{width:100%;border-collapse:collapse}
 .sheet h3{padding-inline-end:40px}
 @media(pointer:coarse){.sheet .xbtn{width:40px;height:40px}}
 
+.has-upd{position:relative}.has-upd:after{content:'';position:absolute;top:5px;inset-inline-end:5px;width:10px;height:10px;border-radius:50%;background:#ff453a;box-shadow:0 0 0 2px var(--bg,#000)}
 .ob{display:inline-block;line-height:0;flex:none}.ob svg{display:block;width:100%;height:100%}
 .ob-g{transform-origin:256px 256px}
 @keyframes obspin{to{transform:rotate(360deg)}}
@@ -514,6 +515,7 @@ function applyLang(){
   $('#langBtn').textContent=lang==='ar'?'English':'العربية';$('#themeBtn').innerHTML=ic('palette');paintBell();
   if(inApp&&!$('#appBtn')){const b=document.createElement('button');b.className='btn plain icon-btn sm';b.id='appBtn';b.dataset.act='appset';b.setAttribute('aria-label',t('app_settings'));b.innerHTML=ic('sliders');$('#themeBtn').after(b)}
   else if($('#appBtn'))$('#appBtn').setAttribute('aria-label',t('app_settings'));
+  if(inApp&&C.upd&&$('#appBtn'))$('#appBtn').classList.toggle('has-upd',C.upd.state==='available');
   $('#lg0').textContent=lang==='ar'?'English':'العربية';
   renderNav();if(!$('#app').hidden)show();else loginTexts();
 }
@@ -1248,9 +1250,10 @@ function appCard(el){
 A.appset=()=>{try{OrbitApp.settings()}catch(e){}};
 A.appchk=()=>{try{OrbitApp.checkUpdate()}catch(e){}};
 A.appgo=()=>{try{OrbitApp.installUpdate()}catch(e){}};
-window.onAppUpdate=r=>{C.upd=r;const s=$('#appSt'),g=$('#appGo');if(!s)return;
-  s.textContent={checking:t('app_checking'),none:t('app_none'),available:t('app_new')+' '+r.latest,downloading:t('app_dl'),installing:t('app_inst'),error:t('app_err')}[r.state]||'';
+window.onAppUpdate=r=>{C.upd=r;const ab=$('#appBtn');if(ab)ab.classList.toggle('has-upd',r.state==='available'||r.state==='downloading'||r.state==='installing');const s=$('#appSt'),g=$('#appGo');if(!s)return;
+  s.textContent={checking:t('app_checking'),none:t('app_none'),available:t('app_new')+' '+r.latest,downloading:t('app_dl')+(r.pct>=0?' '+r.pct+'%':''),installing:t('app_inst'),error:t('app_err')}[r.state]||'';
   if(g)g.hidden=r.state!=='available'};
+window.addEventListener('appupd',()=>{});
 function paintInst(){const el=$('#instCard');if(!el)return;
   if(inApp){const h=el.previousElementSibling;if(h)h.textContent=t('app_t');appCard(el);return}const u=location.protocol+'//'+location.host+'/kt/';
   el.innerHTML=`<div class="list"><div class="li"><div class="grow" style="white-space:normal">${t('inst_a')}</div></div><div class="li"><div class="grow" style="white-space:normal">${t('inst_i')}</div></div></div><p class="mu xs" style="margin:10px 2px">${t('inst_note')}</p>
