@@ -104,7 +104,15 @@ public class MainActivity extends Activity {
         try { return new URL(u).getHost(); } catch (Exception e) { return ""; }
     }
 
-    // The panel answers /kt/VERSION with its version number. Checking that makes sure we reached
+    // Routers on older Orbit versions answer at /kt/, newer ones at /orbit/ (and keep /kt/ as a link). Try the saved address, then the other one.
+    static String pickUrl(String base, int ms) {
+        if (base == null || base.isEmpty()) return null;
+        if (reach(base, ms)) return base;
+        String alt = base.contains("/orbit/") ? base.replace("/orbit/", "/kt/") : base.contains("/kt/") ? base.replace("/kt/", "/orbit/") : null;
+        return alt != null && reach(alt, ms) ? alt : null;
+    }
+
+    // The panel answers /orbit/VERSION with its version number. Checking that makes sure we reached
     // Orbit and not some other device that happens to share the same address on another network.
     static boolean reach(String base, int timeoutMs) {
         if (base == null || base.isEmpty()) return false;
@@ -133,10 +141,9 @@ public class MainActivity extends Activity {
         splash.setVisibility(View.VISIBLE);
         logo.start();
         new Thread(() -> {
-            String pick = null;
-            if (reach(home, 1800)) pick = home;
-            else if (reach(remote, 7000)) pick = remote;
-            else if (reach(home, 4000)) pick = home;
+            String pick = pickUrl(home, 1800);
+            if (pick == null) pick = pickUrl(remote, 7000);
+            if (pick == null) pick = pickUrl(home, 4000);
             final String go = pick;
             runOnUiThread(() -> {
                 if (token != connectToken) return;

@@ -1,10 +1,10 @@
 {
-  "id": "/kt/",
+  "id": "./",
   "name": "Orbit",
   "short_name": "Orbit",
   "description": "Router control panel",
-  "start_url": "/kt/",
-  "scope": "/kt/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#000000",

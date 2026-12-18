@@ -68,8 +68,8 @@ JsApi(MainActivity a) { this.a = a; }
                         }
                     }
                 }
-                boolean homeOk = MainActivity.reach(home, 2500);
-                boolean remoteOk = !remote.isEmpty() && MainActivity.reach(remote, 5000);
+                boolean homeOk = MainActivity.pickUrl(home, 2500) != null;
+                boolean remoteOk = !remote.isEmpty() && MainActivity.pickUrl(remote, 5000) != null;
                 json = "{\"zt_app\":" + ztApp + ",\"vpn\":" + vpn + ",\"wifi\":" + wifi + ",\"zt_ip\":\"" + ztIp + "\",\"home_set\":" + (!home.isEmpty())
                         + ",\"remote_set\":" + (!remote.isEmpty()) + ",\"home_ok\":" + homeOk + ",\"remote_ok\":" + remoteOk + "}";
             } catch (Exception e) {
@@ -161,7 +161,7 @@ JsApi(MainActivity a) { this.a = a; }
         if (u.isEmpty()) return "";
         if (!u.startsWith("http://") && !u.startsWith("https://")) u = "http://" + u;
         if (!u.endsWith("/")) u = u + "/";
-        if (!u.contains("/kt/")) u = u + "kt/";
+        if (!u.contains("/orbit/") && !u.contains("/kt/")) u = u + "orbit/";
         return u;
     }
 }

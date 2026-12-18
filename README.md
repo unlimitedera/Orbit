@@ -62,7 +62,7 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 ## On a computer
 
 The same panel works in any browser. On a wide screen the menu sits on the left and the cards use the extra space.
-Open `http://192.168.2.1/kt/` or `http://orbit.home/kt/` on a computer connected to the router.
+Open `http://192.168.2.1/orbit/` or `http://orbit.home/orbit/` on a computer connected to the router.
 
 <table>
 <tr><td width="50%"><a href="docs/img/desk_devices.png"><img src="docs/img/desk_devices.png" alt="Devices"></a></td><td width="50%"><a href="docs/img/desk_data.png"><img src="docs/img/desk_data.png" alt="Data usage"></a></td></tr>
@@ -122,7 +122,7 @@ Then paste this and press Enter:
 curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | sh
 ```
 
-Open `http://192.168.2.1/kt/` in a browser and choose a panel password. Done.
+Open `http://192.168.2.1/orbit/` in a browser and choose a panel password. Done.
 
 If GitHub is blocked on your network, the installer tries the router's own VPN proxy by itself.
 
@@ -166,7 +166,7 @@ Orbit uses a free private network that you own, through [ZeroTier](https://www.z
 2. In Orbit go to **System → Remote access**. Paste the ID and tap **Connect router**. The first time, the router downloads ZeroTier (about 2 MB).
 3. On the ZeroTier website, tick **Auth** next to your router in the Members list.
 4. On your phone, install **ZeroTier One**, join the same network and tick **Auth** for the phone.
-5. Open the address Orbit shows, like `http://10.x.x.x/kt/`, or paste it into the Android app.
+5. Open the address Orbit shows, like `http://10.x.x.x/orbit/`, or paste it into the Android app.
 
 The ZeroTier app on your phone must be on while you are away.
 
@@ -217,7 +217,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 
 | Problem | Try this |
 |---|---|
-| `orbit.home` does not open on my phone | Use `http://192.168.2.1/kt/`. Chrome may add `https://`, and Private DNS can hide local names. |
+| `orbit.home` does not open on my phone | Use `http://192.168.2.1/orbit/`. Chrome may add `https://`, and Private DNS can hide local names. |
 | Chrome only offers "Create shortcut" | That is expected over plain http. The Android app is the better option. |
 | I keep getting signed out | Update to 2.13 or newer. Logins now last 30 days and survive restarts. |
 | The app says it can't reach the router | Open the connection check. It shows if the router is found, and if ZeroTier is connected. |
@@ -227,6 +227,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 ## Update, licence and releases
 
 - Update from the panel, or run the one command again. Your settings stay.
+- The panel address is `http://192.168.2.1/orbit/`. Older versions used `/kt/`. That address still works, so existing bookmarks, home screen shortcuts and the app keep working.
 - Every version is on the [Releases page](https://github.com/unlimitedera/Orbit/releases), with its notes and the Android app for that version.
 - Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved. The code is public so you can read it and update installed copies. You may install and run unmodified copies on routers you own or administer. Any other use needs written permission. See [`LICENSE`](LICENSE).
 - Maintainers: bump `VERSION`, add a section on top of `CHANGELOG.md`, commit and push to `main`, then publish a release for the version.
@@ -275,7 +276,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 ## على الكمبيوتر
 
 نفس اللوحة بتشتغل في أي متصفح. على الشاشة العريضة القايمة بتبقى على الشمال والكروت بتاخد المساحة الزيادة.
-افتح <span dir="ltr">`http://192.168.2.1/kt/`</span> أو <span dir="ltr">`http://orbit.home/kt/`</span> على كمبيوتر متوصل بالراوتر.
+افتح <span dir="ltr">`http://192.168.2.1/orbit/`</span> أو <span dir="ltr">`http://orbit.home/orbit/`</span> على كمبيوتر متوصل بالراوتر.
 
 <table>
 <tr><td width="50%"><a href="docs/img/desk_devices.png"><img src="docs/img/desk_devices.png" alt="Devices"></a></td><td width="50%"><a href="docs/img/desk_data.png"><img src="docs/img/desk_data.png" alt="Data usage"></a></td></tr>
@@ -344,7 +345,7 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 
 </div>
 
-افتح <span dir="ltr">`http://192.168.2.1/kt/`</span> في المتصفح واختار باسورد للوحة. خلصت.
+افتح <span dir="ltr">`http://192.168.2.1/orbit/`</span> في المتصفح واختار باسورد للوحة. خلصت.
 
 لو GitHub محجوب على شبكتك، المثبّت بيجرب بروكسي الـ VPN بتاع الراوتر لوحده.
 
@@ -386,7 +387,7 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 2. في Orbit روح **النظام ← الدخول من بعيد**. الصق الـ ID واضغط **Connect router**. أول مرة الراوتر بينزّل ZeroTier (حوالي 2 ميجا).
 3. في موقع ZeroTier علّم على **Auth** جنب الراوتر في قايمة الأعضاء.
 4. على موبايلك نزّل **ZeroTier One** وانضم لنفس الشبكة وعلّم **Auth** للموبايل.
-5. افتح العنوان اللي Orbit بيعرضه، زي <span dir="ltr">`http://10.x.x.x/kt/`</span>، أو الصقه في تطبيق الأندرويد.
+5. افتح العنوان اللي Orbit بيعرضه، زي <span dir="ltr">`http://10.x.x.x/orbit/`</span>، أو الصقه في تطبيق الأندرويد.
 
 تطبيق ZeroTier لازم يكون شغال على موبايلك وانت بعيد.
 
@@ -416,7 +417,7 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 
 | المشكلة | جرّب ده |
 |---|---|
-| العنوان `orbit.home` مش بيفتح على موبايلي | استخدم <span dir="ltr">`http://192.168.2.1/kt/`</span>. كروم ممكن يضيف `https://`، وPrivate DNS ممكن يخفي الأسماء المحلية. |
+| العنوان `orbit.home` مش بيفتح على موبايلي | استخدم <span dir="ltr">`http://192.168.2.1/orbit/`</span>. كروم ممكن يضيف `https://`، وPrivate DNS ممكن يخفي الأسماء المحلية. |
 | كروم بيعرض "Create shortcut" بس | ده طبيعي على http العادي. تطبيق الأندرويد أحسن. |
 | بتطلع من الحساب كل شوية | حدّث لنسخة 2.13 أو أحدث. الدخول بقى بيفضل 30 يوم وبيعدّي إعادة التشغيل. |
 | التطبيق بيقول مش قادر يوصل للراوتر | افتح فحص الاتصال. هيوريك لو الراوتر اتلاقى وZeroTier متصل ولا لأ. |
@@ -424,6 +425,8 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 | التثبيت بيقول LuCI ناقص | ثبّت `luci` على الراوتر الأول وجرب تاني. |
 
 ## الترخيص
+
+عنوان اللوحة بقى `http://192.168.2.1/orbit/`. النسخ القديمة كانت بتستخدم `/kt/`. العنوان القديم لسه شغال، فالروابط المحفوظة واختصارات الشاشة الرئيسية والتطبيق بيكملوا شغل عادي.
 
 كل نسخة موجودة في [صفحة الإصدارات](https://github.com/unlimitedera/Orbit/releases) مع ملاحظاتها وتطبيق الأندرويد بتاع النسخة دي.
 

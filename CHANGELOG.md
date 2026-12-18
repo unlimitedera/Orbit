@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.25.0
+- The panel address is now `http://192.168.2.1/orbit/` (and `http://orbit.home/orbit/`) instead of `/kt/`. The old address keeps working, so bookmarks, home screen shortcuts and the Android app need no changes, and updating from an earlier version moves everything over by itself.
+- Backups are named `Orbit-backup-...`, and the guest WiFi, DMZ and port forwarding rules show as Orbit in the router's own firewall list.
+- Android app 2.21.0: new setups use the new address and the app still finds routers on the old one.
+
 ## 2.24.0
 - System, About and updates: new Uninstall option. It asks for the panel password, tells you what will be removed, and puts the router back to how it was. Your router, WiFi and VPN settings are not touched.
 - Android app 2.20.0: the router button on the setup screen is now called Install, update or remove Orbit, with a short explanation, and the next screen lists the three things you can do. The tutorial video shows the new Check router step.

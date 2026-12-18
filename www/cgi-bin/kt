@@ -1,5 +1,5 @@
 #!/usr/bin/lua
--- KT layer: control API for OpenClash, devices, schedules, LEDs, WiFi and backup.
+-- Orbit: control API for OpenClash, devices, schedules, LEDs, WiFi and backup.
 -- Lives only in /www/cgi-bin/kt, /www/kt, /etc/kt, /etc/init.d/kt and one cron line.
 -- The firmware image itself is never modified.
 -- Orbit panel. Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved.
@@ -32,6 +32,27 @@ end
 local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
 local function bg(cmd) os.execute("( " .. cmd .. " ) </dev/null >/dev/null 2>&1 &") end
 local function exists(p) local f = io.open(p, "r"); if f then f:close(); return true end return false end
+
+-- The panel lives in /www/orbit. /www/kt stays as a link to it so old addresses, shortcuts and apps keep working.
+function webMigrate()
+  local f = io.open("/www/orbit/index.html", "r")
+  if f then
+    f:close()
+    local g = io.open("/www/kt/index.html", "r")
+    if g then g:close() else os.execute("[ -e /www/kt ] || ln -s orbit /www/kt") end
+    return
+  end
+  local g = io.open("/www/kt/index.html", "r")
+  if not g then return end
+  g:close()
+  os.execute("[ -L /www/kt ] || { mv /www/kt /www/orbit && ln -s orbit /www/kt; }")
+end
+pcall(webMigrate)
+-- one time: the router's own firewall list shows Orbit instead of the old short name
+function renameLabels()
+  if exists("/etc/kt/.labels2") then return end
+  sh("for s in $(uci -q show firewall | grep -oE '^firewall\\.kt_[A-Za-z0-9_]+\\.name=' | sed 's/\\.name=$//'); do n=$(uci -q get $s.name); case \"$n\" in KT-*) uci set $s.name=\"Orbit-${n#KT-}\";; \"KT \"*) uci set $s.name=\"Orbit ${n#KT }\";; esac; done; uci commit firewall; mkdir -p /etc/kt; : > /etc/kt/.labels2")
+end
 
 local function isMac(s) return type(s) == "string" and s:match("^%x%x:%x%x:%x%x:%x%x:%x%x:%x%x$") ~= nil end
 local function isIp(s)
@@ -1500,7 +1521,7 @@ function rsRun(viaVpn)
   rsWrite(st)
 end
 -- ---------- updater (public GitHub repo, no token needed) ----------
-local function installedVersion() return trim(readfile("/www/kt/VERSION") or "0.0.0") end
+local function installedVersion() return trim(readfile("/www/orbit/VERSION") or readfile("/www/kt/VERSION") or "0.0.0") end
 local function verNum(v)
   local a, b, c = tostring(v):match("^(%d+)%.(%d+)%.(%d+)$")
   if not a then return nil end
@@ -1551,9 +1572,11 @@ local function installUpdate(ref, want)
   local cgi, page = readfile(dir .. "/www/cgi-bin/kt"), readfile(dir .. "/www/kt/index.html")
   if not verNum(newver) or (want and newver ~= want) or not cgi or not page or not page:find("</html>", 1, true) then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "bad_pkg" } end
   if trim(sh("lua -e 'print(loadfile(\"" .. dir .. "/www/cgi-bin/kt\") and \"ok\" or \"bad\")'")) ~= "ok" then os.execute("rm -rf /tmp/kt_upd /tmp/kt_upd.tgz"); return { ok = false, error = "bad_pkg" } end
-  os.execute("mkdir -p /etc/kt; tar czf /etc/kt/prev.tgz -C / www/kt www/cgi-bin/kt etc/init.d/kt www/index.html 2>/dev/null")
-  os.execute("cp -f " .. dir .. "/www/kt/* /www/kt/ 2>/dev/null")
-  os.execute("cp -f " .. dir .. "/VERSION /www/kt/VERSION")
+  pcall(webMigrate)
+  os.execute("mkdir -p /etc/kt /www/orbit; tar czf /etc/kt/prev.tgz -C / www/orbit www/cgi-bin/kt etc/init.d/kt www/index.html 2>/dev/null")
+  os.execute("cp -f " .. dir .. "/www/kt/* /www/orbit/ 2>/dev/null")
+  os.execute("cp -f " .. dir .. "/VERSION /www/orbit/VERSION")
+  pcall(webMigrate)
   if exists(dir .. "/www/index.html") then os.execute("cp -f " .. dir .. "/www/index.html /www/index.html") end
   if exists(dir .. "/etc/init.d/kt") then os.execute("cp -f " .. dir .. "/etc/init.d/kt /etc/init.d/kt; chmod 755 /etc/init.d/kt") end
   if exists(dir .. "/uninstall.sh") then os.execute("cp -f " .. dir .. "/uninstall.sh /etc/kt/uninstall.sh; chmod 755 /etc/kt/uninstall.sh") end
@@ -1707,6 +1730,8 @@ local function tick()
   pcall(usageNotifyTick, st)
   if tonumber(os.date("%H")) % 6 == 0 and tonumber(os.date("%M")) == 7 then pcall(checkUpdate) end
   local min = tonumber(os.date("%M"))
+  pcall(webMigrate)
+  pcall(renameLabels)
   pcall(seenTick, min == 0)
   if min == 0 then saveUsage(loadUsage(), true); pcall(saveHours, loadHours(), true); if st.track.enabled then pcall(saveActFlash) end end
   if st.track.enabled then
@@ -2786,9 +2811,9 @@ elseif act == "guest_set" then
     add("set firewall.kt_guest=zone"); add("set firewall.kt_guest.name=kt_guest"); add("add_list firewall.kt_guest.network=kt_guest")
     add("set firewall.kt_guest.input=REJECT"); add("set firewall.kt_guest.output=ACCEPT"); add("set firewall.kt_guest.forward=REJECT")
     add("set firewall.kt_guest_wan=forwarding"); add("set firewall.kt_guest_wan.src=kt_guest"); add("set firewall.kt_guest_wan.dest=wan")
-    add("set firewall.kt_guest_dhcp=rule"); add("set firewall.kt_guest_dhcp.name=KT-Guest-DHCP"); add("set firewall.kt_guest_dhcp.src=kt_guest")
+    add("set firewall.kt_guest_dhcp=rule"); add("set firewall.kt_guest_dhcp.name=Orbit-Guest-DHCP"); add("set firewall.kt_guest_dhcp.src=kt_guest")
     add("set firewall.kt_guest_dhcp.proto=udp"); add("set firewall.kt_guest_dhcp.dest_port=67-68"); add("set firewall.kt_guest_dhcp.target=ACCEPT")
-    add("set firewall.kt_guest_dns=rule"); add("set firewall.kt_guest_dns.name=KT-Guest-DNS"); add("set firewall.kt_guest_dns.src=kt_guest")
+    add("set firewall.kt_guest_dns=rule"); add("set firewall.kt_guest_dns.name=Orbit-Guest-DNS"); add("set firewall.kt_guest_dns.src=kt_guest")
     add("add_list firewall.kt_guest_dns.proto=tcp"); add("add_list firewall.kt_guest_dns.proto=udp"); add("set firewall.kt_guest_dns.dest_port=53"); add("set firewall.kt_guest_dns.target=ACCEPT")
   end
   for _, g in ipairs({ { "kt_guest24", "radio0" }, { "kt_guest5", "radio1" } }) do
@@ -2849,7 +2874,7 @@ elseif act == "dmz_set" then
     if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/dnsmasq reload") end
   end
   local f = "firewall.kt_dmz"
-  sh(U .. " set " .. f .. "=redirect; " .. U .. " set " .. f .. ".name='KT DMZ'; " .. U .. " set " .. f .. ".src=wan; " .. U .. " set " .. f .. ".dest=lan; " ..
+  sh(U .. " set " .. f .. "=redirect; " .. U .. " set " .. f .. ".name='Orbit DMZ'; " .. U .. " set " .. f .. ".src=wan; " .. U .. " set " .. f .. ".dest=lan; " ..
     U .. " set " .. f .. ".target=DNAT; " .. U .. " set " .. f .. ".proto='tcp udp'; " .. U .. " set " .. f .. ".dest_ip=" .. q(ip) .. "; " .. U .. " commit firewall")
   st.dmz = { mac = mac }; saveState(st)
   if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/firewall reload") end
@@ -2868,7 +2893,7 @@ elseif act == "pf_add" then
   local id = newId(st)
   local sec = "firewall.kt_pf_" .. id
   local nm = trim(tostring(req.name or "")):gsub("[%c<>\"']", ""):sub(1, 30)
-  sh(U .. " set " .. sec .. "=redirect; " .. U .. " set " .. sec .. ".name=" .. q("KT " .. nm) .. "; " .. U .. " set " .. sec .. ".src=wan; " .. U .. " set " .. sec .. ".dest=lan; " ..
+  sh(U .. " set " .. sec .. "=redirect; " .. U .. " set " .. sec .. ".name=" .. q("Orbit " .. nm) .. "; " .. U .. " set " .. sec .. ".src=wan; " .. U .. " set " .. sec .. ".dest=lan; " ..
     U .. " set " .. sec .. ".target=DNAT; " .. U .. " set " .. sec .. ".proto=" .. q(proto) .. "; " .. U .. " set " .. sec .. ".src_dport=" .. math.floor(ext) .. "; " ..
     U .. " set " .. sec .. ".dest_ip=" .. q(req.ip) .. "; " .. U .. " set " .. sec .. ".dest_port=" .. math.floor(port) .. "; " .. U .. " commit firewall")
   st.pf[#st.pf + 1] = { id = id, name = nm, proto = proto, ext = math.floor(ext), ip = req.ip, port = math.floor(port) }
@@ -3051,7 +3076,7 @@ elseif act == "update_geo" then
   reply({ ok = true })
 
 elseif act == "backup" then
-  local name = "KT708-backup-" .. os.date("%Y%m%d-%H%M") .. ".tar.gz"
+  local name = "Orbit-backup-" .. os.date("%Y%m%d-%H%M") .. ".tar.gz"
   os.execute("mkdir -p /etc/kt; cp -f " .. USAGE_TMP .. " " .. USAGE_FLASH .. " 2>/dev/null")
   os.execute("tar czf /tmp/kt_backup.tgz -C / etc/config etc/openclash/config etc/openclash/custom etc/kt etc/crontabs etc/dropbear 2>/dev/null")
   local d = readfile("/tmp/kt_backup.tgz") or ""

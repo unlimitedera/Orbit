@@ -21,7 +21,7 @@ Orbit uses your own free ZeroTier network. Nobody else can reach your router.
 1. Make a free account at my.zerotier.com and create a network. Copy its 16 character ID.
 2. In the Orbit panel go to System, Remote access, paste the ID and tap Connect router.
 3. On the ZeroTier website tick Auth for the router. Install the ZeroTier One app on your phone, join the same network, and tick Auth for the phone.
-4. Paste the remote address shown in the panel (like http://10.x.x.x/kt/) into the app setup.
+4. Paste the remote address shown in the panel (like http://10.x.x.x/orbit/) into the app setup.
 
 The app tries your home address first, then the remote one. The ZeroTier app must be on when you are away.
 

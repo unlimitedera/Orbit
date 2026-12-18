@@ -22,7 +22,7 @@ public class NoteCore {
         public boolean read;
     }
 
-    // Turns a panel address like http://192.168.2.1/kt/ into the address of the router API.
+    // Turns a panel address like http://192.168.2.1/orbit/ into the address of the router API.
     public static String api(String base) throws Exception {
         URL u = new URL(base);
         return u.getProtocol() + "://" + u.getAuthority() + "/cgi-bin/kt";

@@ -66,7 +66,7 @@ public class InstallCore {
             s = open(ip, password, log);
             String r = exec(s, "if [ -f /etc/openwrt_release ]; then echo OWRT; else echo NOTOWRT; fi", null, 15);
             if (!r.contains("OWRT") || r.contains("NOTOWRT")) return "err:notowrt";
-            String o = exec(s, "if [ -f /www/cgi-bin/kt ] || [ -f /www/kt/index.html ]; then echo \"FOUND:$(cat /www/kt/VERSION 2>/dev/null | tr -d ' \\r\\n')\"; else echo NONE; fi", null, 15);
+            String o = exec(s, "if [ -f /www/cgi-bin/kt ] || [ -f /www/orbit/index.html ] || [ -f /www/kt/index.html ]; then echo \"FOUND:$(cat /www/orbit/VERSION /www/kt/VERSION 2>/dev/null | head -1 | tr -d ' \\r\\n')\"; else echo NONE; fi", null, 15);
             String res;
             int i = o.indexOf("FOUND:");
             if (i >= 0) {
@@ -137,17 +137,17 @@ public class InstallCore {
             }
 
             log.line("Installing Orbit ...");
-            String cmd = "mkdir -p /www/cgi-bin /www/kt /etc/kt; "
+            String cmd = "mkdir -p /www/cgi-bin /etc/kt; "
                     + "curl -sL -m 30 -o /tmp/orbit_install.sh " + INSTALLER + " || curl -sL -m 60 -x http://127.0.0.1:7890 -o /tmp/orbit_install.sh " + INSTALLER + "; "
                     + "if [ -s /tmp/orbit_install.sh ]; then sh /tmp/orbit_install.sh 2>&1; else echo 'Could not download the installer'; false; fi; "
                     + "rc=$?; rm -f /tmp/orbit_install.sh; exit $rc";
             String out = exec(s, cmd, log, 240);
-            String ver = exec(s, "cat /www/kt/VERSION 2>/dev/null", null, 15).trim();
+            String ver = exec(s, "cat /www/orbit/VERSION 2>/dev/null", null, 15).trim();
             if (!ver.matches("\\d+\\.\\d+\\.\\d+")) {
                 log.line(out.length() > 0 ? "The installer did not finish." : "No output from the installer.");
                 return "err:failed";
             }
-            String web = exec(s, "curl -s -m 5 http://127.0.0.1/kt/VERSION 2>/dev/null", null, 15).trim();
+            String web = exec(s, "curl -s -m 5 http://127.0.0.1/orbit/VERSION 2>/dev/null", null, 15).trim();
             if (!web.equals(ver)) log.line("Installed, but the router web server did not answer yet.");
             return "ok:" + ver;
         } catch (Exception e) {

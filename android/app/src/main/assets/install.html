@@ -59,7 +59,7 @@ function show(s){last=s;var x=T[lang],e=$("res"),h="";e.hidden=false;
  else if(s.kind=="gone"){h='<b class="ok">'+x.ok_un+'</b><p class="sm mu">'+x.ok_un2+'</p><div class="row"><button data-a="inspect">'+x.i_again+'</button></div>'}
  e.innerHTML=h;var b=e.querySelectorAll("button");for(var i=0;i<b.length;i++)b[i].onclick=act}
 function act(ev){var a=ev.currentTarget.getAttribute("data-a");
- if(a=="open"){Orbit.save("http://"+$("ip").value.trim()+"/kt/",cfg.remote||"",cfg.net||"",lang);Orbit.done()}
+ if(a=="open"){Orbit.save("http://"+$("ip").value.trim()+"/orbit/",cfg.remote||"",cfg.net||"",lang);Orbit.done()}
  else if(a=="confirm")show({kind:"confirm"});
  else if(a=="cancel")show(lastFound);
  else start(a)}

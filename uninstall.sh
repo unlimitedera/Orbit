@@ -17,7 +17,7 @@ for cfg in wireless network dhcp firewall; do
 done
 [ -f /etc/kt/orig_index.html ] && cp /etc/kt/orig_index.html /www/index.html
 rm -f /tmp/kt_* /tmp/kt.nft /tmp/ad.*
-rm -rf /www/kt /www/cgi-bin/kt /etc/init.d/kt /etc/kt
+rm -rf /www/kt /www/orbit /www/cgi-bin/kt /etc/init.d/kt /etc/kt
 /etc/init.d/dnsmasq restart >/dev/null 2>&1
 # apply the removed guest WiFi after this script has finished, so the connection that runs it is not cut
 ( sleep 5; /etc/init.d/network reload ) >/dev/null 2>&1 </dev/null &
