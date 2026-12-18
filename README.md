@@ -225,8 +225,9 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 ## Update, licence and releases
 
 - Update from the panel, or run the one command again. Your settings stay.
+- Every version is on the [Releases page](https://github.com/unlimitedera/Orbit/releases), with its notes and the Android app for that version.
 - Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved. The code is public so you can read it and update installed copies. You may install and run unmodified copies on routers you own or administer. Any other use needs written permission. See [`LICENSE`](LICENSE).
-- Maintainers: bump `VERSION`, add a section on top of `CHANGELOG.md`, commit and push to `main`.
+- Maintainers: bump `VERSION`, add a section on top of `CHANGELOG.md`, commit and push to `main`, then publish a release for the version.
 
 ---
 
@@ -415,6 +416,8 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 | التثبيت بيقول LuCI ناقص | ثبّت `luci` على الراوتر الأول وجرب تاني. |
 
 ## الترخيص
+
+كل نسخة موجودة في [صفحة الإصدارات](https://github.com/unlimitedera/Orbit/releases) مع ملاحظاتها وتطبيق الأندرويد بتاع النسخة دي.
 
 حقوق النشر (c) 2026 Omar Gabr (UnlimitedEra). جميع الحقوق محفوظة. الكود عام عشان تقدر تقراه وتحدّث النسخ المتثبتة. مسموح تثبّت وتشغّل نسخ غير معدّلة على راوترات بتملكها أو بتديرها. أي استخدام تاني محتاج إذن مكتوب. شوف [`LICENSE`](LICENSE).
 
