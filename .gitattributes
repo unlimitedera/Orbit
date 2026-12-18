@@ -1,7 +1,10 @@
+* text=auto eol=lf
+*.png binary
+
 # The router downloads this repository as one archive when it updates or installs.
 # Pictures, videos, the Android app and the docs are left out of that archive to keep it small.
 docs/ export-ignore
 android/ export-ignore
 README.md export-ignore
 CHANGELOG.md export-ignore
-.gitattributes text eol=lf export-ignore
+.gitattributes export-ignore
