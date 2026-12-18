@@ -38,6 +38,35 @@
 [data-theme=aurora] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(600px 420px at 12% 8%,rgba(10,132,255,.38),transparent 70%),radial-gradient(560px 420px at 92% 18%,rgba(191,90,242,.32),transparent 70%),radial-gradient(640px 460px at 60% 100%,rgba(48,209,88,.22),transparent 70%)}
 [data-theme=aurora] .card,[data-theme=aurora] .list,[data-theme=aurora] nav.side{backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
+[data-theme=nord]{--bg:#2e3440;--card:#3b4252;--card2:#434c5e;--line:rgba(216,222,233,.12);--tx:#eceff4;--tx2:#aab3c5;--tx3:#7b88a1;--bar:rgba(46,52,64,.78);--shadow:none;color-scheme:dark}
+[data-theme=forest]{--bg:#08120d;--card:#101f17;--card2:#1a3024;--line:rgba(150,230,180,.12);--tx:#e9f5ee;--tx2:#8fb09d;--tx3:#5f806c;--bar:rgba(8,18,13,.75);--shadow:none;color-scheme:dark}
+[data-theme=dusk]{--bg:#0e0a1c;--card:#1a1430;--card2:#271f47;--line:rgba(190,170,255,.13);--tx:#f1edff;--tx2:#a99fd0;--tx3:#7a70a6;--bar:rgba(14,10,28,.75);--shadow:none;color-scheme:dark}
+[data-theme=rose]{--bg:#14070c;--card:#240f17;--card2:#371824;--line:rgba(255,170,200,.12);--tx:#fff0f4;--tx2:#c79aaa;--tx3:#946b7a;--bar:rgba(20,7,12,.75);--shadow:none;color-scheme:dark}
+[data-theme=mocha]{--bg:#17100c;--card:#241a14;--card2:#352720;--line:rgba(255,220,190,.11);--tx:#f6ece3;--tx2:#b8a393;--tx3:#86735f;--bar:rgba(23,16,12,.75);--shadow:none;color-scheme:dark}
+[data-theme=sunset]{--bg:#140b10;--card:rgba(52,28,36,.55);--card2:rgba(255,255,255,.07);--line:rgba(255,255,255,.12);--tx:#fff;--tx2:#d0b4bd;--tx3:#9a7d88;--bar:rgba(20,11,16,.6);--shadow:none;color-scheme:dark}
+[data-theme=sunset] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(600px 420px at 10% 6%,rgba(255,159,10,.30),transparent 70%),radial-gradient(560px 420px at 92% 20%,rgba(255,55,95,.30),transparent 70%),radial-gradient(640px 460px at 55% 100%,rgba(191,90,242,.24),transparent 70%)}
+[data-theme=sunset] .card,[data-theme=sunset] .list,[data-theme=sunset] nav.side{backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4)}
+[data-theme=mint]{--bg:#eaf5ef;--card:#fff;--card2:#dcece3;--line:rgba(20,70,45,.13);--tx:#0f2418;--tx2:#55705f;--tx3:#7e9686;--bar:rgba(234,245,239,.8);--shadow:0 1px 2px rgba(20,70,45,.05);color-scheme:light}
+[data-theme=lavender]{--bg:#f1eefa;--card:#fff;--card2:#e7e1f6;--line:rgba(60,40,110,.13);--tx:#1d1636;--tx2:#6a6086;--tx3:#8d85a6;--bar:rgba(241,238,250,.8);--shadow:0 1px 2px rgba(60,40,110,.05);color-scheme:light}
+[data-accent=red]{--accent:#ff453a;--on-accent:#fff}
+[data-accent=yellow]{--accent:#ffd60a;--on-accent:#2a2200}
+[data-accent=indigo]{--accent:#5e5ce6;--on-accent:#fff}
+[data-accent=mint]{--accent:#63e6be;--on-accent:#032a1f}
+[data-accent=coral]{--accent:#ff7a59;--on-accent:#2a0e05}
+[data-accent=gold]{--accent:#d4a24c;--on-accent:#2a1c00}
+[data-accent=silver]{--accent:#d1d1d6;--on-accent:#111}
+[data-accent=lime]{--accent:#a8e63d;--on-accent:#132200}
+/* on light themes the bright accents get a deeper shade so links and buttons stay readable */
+[data-theme=light][data-accent=yellow],[data-theme=sand][data-accent=yellow],[data-theme=mint][data-accent=yellow],[data-theme=lavender][data-accent=yellow]{--accent:#a67c00;--on-accent:#fff}
+[data-theme=light][data-accent=lime],[data-theme=sand][data-accent=lime],[data-theme=mint][data-accent=lime],[data-theme=lavender][data-accent=lime]{--accent:#4d7c0f;--on-accent:#fff}
+[data-theme=light][data-accent=mint],[data-theme=sand][data-accent=mint],[data-theme=mint][data-accent=mint],[data-theme=lavender][data-accent=mint]{--accent:#0f8a6a;--on-accent:#fff}
+[data-theme=light][data-accent=silver],[data-theme=sand][data-accent=silver],[data-theme=mint][data-accent=silver],[data-theme=lavender][data-accent=silver]{--accent:#636366;--on-accent:#fff}
+[data-theme=light][data-accent=green],[data-theme=sand][data-accent=green],[data-theme=mint][data-accent=green],[data-theme=lavender][data-accent=green]{--accent:#178a3a;--on-accent:#fff}
+[data-theme=light][data-accent=teal],[data-theme=sand][data-accent=teal],[data-theme=mint][data-accent=teal],[data-theme=lavender][data-accent=teal]{--accent:#0e8aa3;--on-accent:#fff}
+[data-theme=light][data-accent=orange],[data-theme=sand][data-accent=orange],[data-theme=mint][data-accent=orange],[data-theme=lavender][data-accent=orange]{--accent:#c2670a;--on-accent:#fff}
+[data-theme=light][data-accent=gold],[data-theme=sand][data-accent=gold],[data-theme=mint][data-accent=gold],[data-theme=lavender][data-accent=gold]{--accent:#9a6f1c;--on-accent:#fff}
+[data-theme=light][data-accent=coral],[data-theme=sand][data-accent=coral],[data-theme=mint][data-accent=coral],[data-theme=lavender][data-accent=coral]{--accent:#e4572e;--on-accent:#fff}
+[data-theme=nord][data-accent=indigo]{--accent:#7d7bff}
 [data-accent=blue]{--accent:#0a84ff;--on-accent:#fff}
 [data-accent=green]{--accent:#30d158;--on-accent:#04210e}
 [data-accent=orange]{--accent:#ff9f0a;--on-accent:#2a1800}
@@ -218,7 +247,7 @@ table.mini-t{width:100%;border-collapse:collapse}
   .li+.li::before{inset-inline:14px 0}
   .hero .actions .btn{flex:1 1 auto}
   .sheet{padding:18px 16px calc(24px + env(safe-area-inset-bottom));max-height:92dvh}
-  .swatches{grid-template-columns:repeat(2,1fr)}
+  .swatches{grid-template-columns:repeat(3,1fr);gap:8px}.swatch .pv{height:40px;padding:6px;gap:4px}.swatch .pv i{height:16px}.swatch span{padding:5px 8px;font-size:12px}
   .mini{gap:8px}.mini>*{padding:10px}
   .li .t{white-space:normal;overflow-wrap:anywhere}
   #toast{inset-inline:12px}#toast span{text-align:center}
@@ -360,7 +389,7 @@ pf_t:"Port forwarding",pf_name:"Name",pf_proto:"Protocol",pf_ext:"Outside port",
 bk_t:"Backup and restore",bk_s:"Saves settings, servers and this panel. It does not include firmware.",bk_get:"Download backup",bk_restore:"Restore from file",bk_confirm:"Restore this backup? Current settings are replaced. A reboot is needed to apply.",bk_bad:"This file is not a valid backup",bk_ok:"Restored. Reboot to apply.",
 up_t:"Updates",up_geo:"Update geo databases",up_s:"Runs in the background.",
 reboot_t:"Reboot",reboot_s:"Takes about 90 seconds.",reboot:"Reboot router",confirm_reboot:"Reboot the router now?",
-look:"Appearance",theme:"Theme",accent:"Accent",th_midnight:"Midnight",th_graphite:"Graphite",th_light:"Light",th_sand:"Sand",th_ocean:"Ocean",th_aurora:"Aurora",th_auto:"Auto",
+look:"Appearance",theme:"Theme",accent:"Accent",th_midnight:"Midnight",th_graphite:"Graphite",th_light:"Light",th_sand:"Sand",th_ocean:"Ocean",th_aurora:"Aurora",th_nord:"Nord",th_forest:"Forest",th_dusk:"Dusk",th_rose:"Rose",th_mocha:"Mocha",th_sunset:"Sunset",th_mint:"Mint",th_lavender:"Lavender",th_auto:"Auto",
 more:"More",cancel:"Cancel",ok:"OK",logout:"Sign out",close:"Close",loading:"Loading",
 },
 ar:{
@@ -416,7 +445,7 @@ pf_t:"فتح البورتات",pf_name:"الاسم",pf_proto:"البروتوكو
 bk_t:"النسخ الاحتياطي والاستعادة",bk_s:"يحفظ الإعدادات والسيرفرات وهذه اللوحة. لا يشمل الفيرموير.",bk_get:"تحميل نسخة احتياطية",bk_restore:"استعادة من ملف",bk_confirm:"استعادة هذه النسخة؟ الإعدادات الحالية هتتبدل. محتاج إعادة تشغيل للتطبيق.",bk_bad:"الملف ده مش نسخة احتياطية صالحة",bk_ok:"تمت الاستعادة. أعد تشغيل الراوتر للتطبيق.",
 up_t:"التحديثات",up_geo:"تحديث قواعد الـ geo",up_s:"بيشتغل في الخلفية.",
 reboot_t:"إعادة التشغيل",reboot_s:"تستغرق حوالي 90 ثانية.",reboot:"إعادة تشغيل الراوتر",confirm_reboot:"إعادة تشغيل الراوتر الآن؟",
-look:"المظهر",theme:"الثيم",accent:"اللون",th_midnight:"منتصف الليل",th_graphite:"جرافيت",th_light:"فاتح",th_sand:"رملي",th_ocean:"محيط",th_aurora:"شفق",th_auto:"تلقائي",
+look:"المظهر",theme:"الثيم",accent:"اللون",th_midnight:"منتصف الليل",th_graphite:"جرافيت",th_light:"فاتح",th_sand:"رملي",th_ocean:"محيط",th_aurora:"شفق",th_nord:"نورد",th_forest:"غابة",th_dusk:"غسق",th_rose:"عنابي",th_mocha:"موكا",th_sunset:"غروب",th_mint:"نعناع",th_lavender:"لافندر",th_auto:"تلقائي",
 more:"المزيد",cancel:"إلغاء",ok:"موافق",logout:"تسجيل الخروج",close:"إغلاق",loading:"جاري التحميل",
 }};
 let lang=localStorage.ktlang||((navigator.language||'').startsWith('ar')?'ar':'en');
@@ -484,8 +513,8 @@ function confirmSheet(msg,label,danger=true){
 }
 
 /* ============ theme ============ */
-const THEMES=[['midnight','#000','#1c1c1e','#2c2c2e'],['graphite','#1c1c1e','#2c2c2e','#3a3a3c'],['light','#f2f2f7','#fff','#e5e5ea'],['sand','#f4efe6','#fffdf8','#efe8da'],['ocean','#06111d','#0d2133','#16324b'],['aurora','#0b0b14','#2a2a48','#5b3d8f'],['auto','#000','#fff','#8e8e93']];
-const ACC=[['blue','#0a84ff'],['green','#30d158'],['orange','#ff9f0a'],['pink','#ff375f'],['purple','#bf5af2'],['teal','#40c8e0']];
+const THEMES=[['midnight','#000','#1c1c1e','#2c2c2e'],['graphite','#1c1c1e','#2c2c2e','#3a3a3c'],['ocean','#06111d','#0d2133','#16324b'],['nord','#2e3440','#3b4252','#434c5e'],['forest','#08120d','#101f17','#1a3024'],['dusk','#0e0a1c','#1a1430','#271f47'],['rose','#14070c','#240f17','#371824'],['mocha','#17100c','#241a14','#352720'],['aurora','#0b0b14','#2a2a48','#5b3d8f'],['sunset','#140b10','#4a2530','#a8452f'],['light','#f2f2f7','#fff','#e5e5ea'],['sand','#f4efe6','#fffdf8','#efe8da'],['mint','#eaf5ef','#fff','#dcece3'],['lavender','#f1eefa','#fff','#e7e1f6'],['auto','#000','#fff','#8e8e93']];
+const ACC=[['blue','#0a84ff'],['indigo','#5e5ce6'],['purple','#bf5af2'],['pink','#ff375f'],['red','#ff453a'],['coral','#ff7a59'],['orange','#ff9f0a'],['yellow','#ffd60a'],['gold','#d4a24c'],['lime','#a8e63d'],['green','#30d158'],['mint','#63e6be'],['teal','#40c8e0'],['silver','#d1d1d6']];
 function setTheme(v){localStorage.kt_theme=v;let r=v;if(v==='auto')r=matchMedia('(prefers-color-scheme: light)').matches?'light':'midnight';document.documentElement.dataset.theme=r}
 function setAccent(v){localStorage.kt_accent=v;document.documentElement.dataset.accent=v}
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change',()=>{if((localStorage.kt_theme||'midnight')==='auto')setTheme('auto')});

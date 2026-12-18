@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.26.0
+- Appearance: 8 new themes (Nord, Forest, Dusk, Rose, Mocha, Sunset, Mint, Lavender) and 8 new accent colours (Indigo, Red, Coral, Yellow, Gold, Lime, Mint, Silver). That makes 15 themes and 14 accents. On the light themes the bright accents use a deeper shade so text and buttons stay easy to read.
+
 ## 2.25.0
 - The panel address is now `http://192.168.2.1/orbit/` (and `http://orbit.home/orbit/`) instead of `/kt/`. The old address keeps working, so bookmarks, home screen shortcuts and the Android app need no changes, and updating from an earlier version moves everything over by itself.
 - Backups are named `Orbit-backup-...`, and the guest WiFi, DMZ and port forwarding rules show as Orbit in the router's own firewall list.

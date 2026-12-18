@@ -201,10 +201,16 @@ Open a device and tap **Parental controls**. Everything is per device.
 
 Blocking happens in the router's DNS. If a child turns on Private DNS or a VPN app on their phone, it can slip around. The panel tells you this next to the switch.
 
-## Arabic and light theme
+## Arabic, themes and accents
 
 <div align="center">
 <img src="docs/img/ar_strip.png" width="720" alt="Arabic right-to-left layout and the light theme">
+</div>
+
+Pick from 15 themes and 14 accent colours in **System → Appearance**. Auto follows your phone's light or dark setting. On the light themes the bright accents use a deeper shade so text stays readable.
+
+<div align="center">
+<img src="docs/img/themes.png" width="900" alt="Six of the themes: Nord, Forest, Dusk, Sunset, Lavender and Mocha, each with a different accent colour">
 </div>
 
 ## Set a router password
@@ -289,6 +295,12 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 <a href="docs/img/desk_ar_home.png"><img src="docs/img/desk_ar_home.png" width="49%" alt="عربي من اليمين للشمال"></a>
 <a href="docs/img/desk_light_home.png"><img src="docs/img/desk_light_home.png" width="49%" alt="الثيم الفاتح"></a>
 <br><sub>العربي بتصميم من اليمين للشمال، والثيم الفاتح. اضغط على أي صورة عشان تشوفها بالحجم الكامل.</sub>
+
+فيه 15 ثيم و14 لون مميز تختار منهم من **النظام ← المظهر**. الخيار التلقائي بيمشي على وضع موبايلك فاتح أو داكن. وفي الثيمات الفاتحة الألوان الفاتحة بتتغير لدرجة أغمق عشان الكلام يفضل مقروء.
+
+<div align="center">
+<img src="docs/img/themes.png" width="900" alt="ست ثيمات: Nord وForest وDusk وSunset وLavender وMocha، كل واحد بلون مميز مختلف">
+</div>
 </div>
 
 ---
