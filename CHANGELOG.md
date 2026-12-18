@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.22.0
+- System, Install on your phone: new Download the Android app button. It always gives the newest release of the app. On iPhone there is no app, so the card says the home screen shortcut is the only way.
+
 ## 2.21.0
 - System: About and Updates are now one section, so the version, the update check and the credits sit together.
 - Android app 2.19.0: alerts on your phone. You get a notification when a new device joins your network, a device nears or reaches its data limit, or a child's daily internet time runs out. The app checks about every 15 minutes, and Android may delay it when the phone is idle. Turn it on or off, and send a test alert, in the app's settings or in System. Open the dashboard once while signed in to start.

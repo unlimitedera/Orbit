@@ -87,7 +87,7 @@ Two ways to install and one way to update. Both installs give you the same panel
 
 You need the app on your phone and the phone on the router's WiFi. No computer, no terminal.
 
-1. Tap [**Download Orbit.apk**](https://github.com/unlimitedera/Orbit/raw/main/android/Orbit.apk) on your phone and open it. Allow installs from your browser or files app if Android asks.
+1. Tap [**Download Orbit.apk**](https://github.com/unlimitedera/Orbit/releases/latest/download/Orbit.apk) on your phone and open it. Allow installs from your browser or files app if Android asks.
 2. Open **Orbit** and tap **Install Orbit on a router**.
 3. Type the router address, usually `192.168.2.1`.
 4. Type the router password. Leave it empty if the router has none.
@@ -298,7 +298,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 
 محتاج التطبيق على موبايلك، والموبايل يكون على واي فاي الراوتر. من غير كمبيوتر ومن غير تيرمنال.
 
-1. [**نزّل Orbit.apk**](https://github.com/unlimitedera/Orbit/raw/main/android/Orbit.apk) على موبايلك وافتحه. اسمح بالتثبيت من المتصفح أو من الملفات لو أندرويد سألك.
+1. [**نزّل Orbit.apk**](https://github.com/unlimitedera/Orbit/releases/latest/download/Orbit.apk) على موبايلك وافتحه. اسمح بالتثبيت من المتصفح أو من الملفات لو أندرويد سألك.
 2. افتح **Orbit** واضغط **تثبيت Orbit على راوتر**.
 3. اكتب عنوان الراوتر، غالبًا `192.168.2.1`.
 4. اكتب باسورد الراوتر. سيبه فاضي لو الراوتر ملوش باسورد.
