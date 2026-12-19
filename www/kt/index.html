@@ -861,14 +861,14 @@ function vHome(el){
     <svg class="spark" id="hSpark" role="img" aria-label="${t('live_t')}"></svg>
     <div class="mini"><button data-act="hist"><div class="l">${t('today_data')}</div><div class="v num" id="mUsed">-</div></button><button data-act="gotab" data-k="devices"><div class="l">${t('devices')}</div><div class="v num" id="mDev">-</div></button><button data-act="gotab" data-k="system"><div class="l">${t('ram')}</div><div class="v num" id="mRam">-</div></button><button data-act="gotab" data-k="system"><div class="l">${t('uptime')}</div><div class="v num" id="mUp">-</div></button></div>
     <div class="actions"><button class="btn fill" id="hToggle" data-act="switch"></button><button class="btn plain" id="hChk" data-act="ip">${t('update_ip')}</button><button class="btn plain" data-act="speed">${t('st_t')}</button><a class="btn plain" href="/cgi-bin/luci/">${t('router_page')}</a></div></div>
-  <div id="updBanner"></div><div id="wkHome"></div>
+  <div id="updBanner"></div>
   <div class="sec-h">${t('servers')}</div><div class="list" id="cfgList"></div>
   <div class="fr" style="margin:-4px 0 16px"><button class="btn plain" data-act="testall">${t('test_all')}</button></div>
   <div class="sec-h">${t('data_by')}</div><div class="list" id="profList"><div class="empty">${t('loading')}...</div></div>
   <div class="card"><h2>${t('add_cfg')}</h2><textarea id="newLink" placeholder="${t('paste')}" spellcheck="false" aria-label="${t('paste')}"></textarea>
     <div class="fr" style="margin-top:12px"><input type="text" id="newName" placeholder="${t('cfg_name')}" aria-label="${t('cfg_name')}"><button class="btn fill" data-act="addcfg" data-a="1">${t('save_act')}</button><button class="btn plain" data-act="addcfg" data-a="0">${t('save_only')}</button></div></div>
   <div class="sec-h">${t('auto')}</div><div id="autoBox"></div>`;
-  paintHero();loadWkHome();loadCfgs();loadAuto();loadHs();show.t=setInterval(loadHs,30000);
+  paintHero();loadCfgs();loadAuto();loadHs();show.t=setInterval(loadHs,30000);
 }
 A.gotab=b=>go(b.dataset.k);
 A.ip=async b=>{const h=$('#hChk');const r=await busy(h||b,()=>api('ip'));
@@ -1091,13 +1091,13 @@ function openDevice(mac){
 const fmtDay=(s,o)=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(lang==='ar'?'ar-EG-u-nu-latn':undefined,o||{day:'numeric',month:'short'})};
 async function vData(el){
   C.dtView=C.dtView||'cycle';
-  el.innerHTML=title('nav_data')+`<div id="dtCycle"><div class="card"><div class="mu">${t('loading')}...</div></div></div>
+  el.innerHTML=title('nav_data')+`<div id="wkHome"></div><div id="dtCycle"><div class="card"><div class="mu">${t('loading')}...</div></div></div>
   <div class="sec-h">${t('dt_daily')}</div>
   <div class="chips" style="margin-bottom:10px" id="dtRange">${[['cycle','dt_cycle_r'],['30','dt_30'],['all','dt_all']].map(([k,l])=>`<button class="chip" data-act="dtview" data-v="${k}" aria-pressed="${C.dtView===k}">${t(l)}</button>`).join('')}</div>
   <div class="card" id="dtChart"></div>
   <div class="list" id="dtDays"></div>
   <div id="dtMore"></div>`;
-  loadData();
+  loadWkHome();loadData();
 }
 A.dtview=b=>{C.dtView=b.dataset.v;$$('#dtRange .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));loadData()};
 async function loadData(){

@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.31.2
+- The weekly summary card moved from Home to the top of the **Data** tab, where it belongs with the rest of your usage. The bell menu button stays.
+
 ## 2.31.1
 - The weekly summary is now on the Home screen. A card shows the week's total, the change from the week before and a small chart. Tap it to open the full report. The bell menu also has a **Weekly summary** button.
 
