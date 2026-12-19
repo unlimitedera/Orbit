@@ -1386,7 +1386,7 @@ A.repnew=async b=>{await busy(b,()=>api('weekly_now',{},30000));openReport('');l
 async function openReport(id){
   closeSheet();repClose();
   const d=document.createElement('div');d.className='rep';d.id='rep';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
-  d.innerHTML=`<div class="rin"><div class="rtop"><h2>${t('wk_t')}</h2><button class="xbtn" style="position:static;border-radius:50%;width:34px;height:34px" data-act="repclose" aria-label="${t('close')}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="repBody"><div class="mu" style="padding:30px 0;text-align:center">${t('loading')}...</div></div></div>`;
+  d.innerHTML=`<div class="rin"><div class="rtop"><h2>${t('wk_t')}</h2><button class="xbtn" style="position:static;width:36px;height:36px;border:0;outline:0;box-shadow:none;border-radius:50%;display:grid;place-items:center;padding:0;flex:none" data-act="repclose" aria-label="${t('close')}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="repBody"><div class="mu" style="padding:30px 0;text-align:center">${t('loading')}...</div></div></div>`;
   document.body.appendChild(d);if(location.hash!=='#weekly')history.replaceState(null,'','#weekly');
   const r=await api('weekly_get',id?{id}:{});const el=$('#repBody');if(!el)return;
   if(!r.ok){el.innerHTML=`<div class="empty">${t('failed')}</div>`;return}

@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.31.3
+- The close button on the weekly report is now a clean, centered circle, with no stray ring around it.
+
 ## 2.31.2
 - The weekly summary card moved from Home to the top of the **Data** tab, where it belongs with the rest of your usage. The bell menu button stays.
 
