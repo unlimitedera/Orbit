@@ -105,6 +105,11 @@ local function loadState()
   st.notify.known = st.notify.known or {}
   st.notify.alerted = st.notify.alerted or {}
   st.cycle.resets = st.cycle.resets or {}
+  st.groups = st.groups or {}
+  st.dalerts = st.dalerts or {}
+  st.auto = st.auto or {}
+  st.auto.backup = st.auto.backup or { enabled = true, keep = 4 }
+  st.notify.dal = st.notify.dal or {}
   st.next_id = st.next_id or 1
   return st
 end
@@ -295,7 +300,12 @@ local function computeBlocked(st)
   for mac in pairs(pcLimited(st)) do res[mac] = res[mac] or "limit" end
   local nowm, wd = nowParts()
   for _, s in ipairs(st.schedules) do
-    if s.kind == "block" and s.enabled and isMac(s.mac) and inWindow(s, nowm, wd) then res[s.mac] = res[s.mac] or "schedule" end
+    if s.kind == "block" and s.enabled and inWindow(s, nowm, wd) then
+      if isMac(s.mac) then res[s.mac] = res[s.mac] or "schedule"
+      elseif s.group and st.groups[tostring(s.group)] then
+        for _, m in ipairs(st.groups[tostring(s.group)].macs or {}) do if isMac(m) then res[m] = res[m] or "schedule" end end
+      end
+    end
   end
   return res
 end
@@ -1588,7 +1598,7 @@ end
 -- An Orbit backup holds only Orbit's own data. It never holds the panel password, login sessions, the ad lists (they download again)
 -- or the router's private SSH keys. A full backup adds the router's settings.
 KTBK = { root = os.getenv("KT_BKROOT") or "", tmp = os.getenv("KT_BKTMP") or "/tmp" }
-KTBK.keep = { "state.json", "profiles.json", "notes.json", "usage.json", "hours.json", "dhours.json", "activity.json", "adstat.json", "pcuse.json", "seen.json" }
+KTBK.keep = { "weekly.json", "state.json", "profiles.json", "notes.json", "usage.json", "hours.json", "dhours.json", "activity.json", "adstat.json", "pcuse.json", "seen.json" }
 KTBK.cache = { ["usage.json"] = "kt_usage.json", ["hours.json"] = "kt_hours.json", ["dhours.json"] = "kt_dhours.json", ["activity.json"] = "kt_act.json",
   ["seen.json"] = "kt_seen.json", ["profiles.json"] = "kt_prof.json", ["pcuse.json"] = "kt_pcuse.json", ["adstat.json"] = "kt_adstat.json" }
 -- history files are merged with what the router already has, so restoring an older file never erases newer days
@@ -1627,12 +1637,16 @@ function KTBK.build(kind, out)
   return out
 end
 -- Checks an uploaded file, unpacks it into a scratch folder and describes what is inside. Nothing on the router changes.
-function KTBK.stage(b64)
+function KTBK.stage(b64, file)
   local T = KTBK.tmp
   KTBK.clear()
-  if #b64 < 100 or #b64 > 24000000 or not b64:match("^[%w%+/=]+$") then return nil, "file" end
-  writefile(T .. "/kt_restore.b64", b64)
-  os.execute("base64 -d " .. q(T .. "/kt_restore.b64") .. " > " .. q(T .. "/kt_restore.tgz") .. " 2>/dev/null; rm -f " .. q(T .. "/kt_restore.b64"))
+  if file then
+    os.execute("cp -f " .. q(file) .. " " .. q(T .. "/kt_restore.tgz"))
+  else
+    if #b64 < 100 or #b64 > 24000000 or not b64:match("^[%w%+/=]+$") then return nil, "file" end
+    writefile(T .. "/kt_restore.b64", b64)
+    os.execute("base64 -d " .. q(T .. "/kt_restore.b64") .. " > " .. q(T .. "/kt_restore.tgz") .. " 2>/dev/null; rm -f " .. q(T .. "/kt_restore.b64"))
+  end
   local listing, n = sh("tar tvzf " .. q(T .. "/kt_restore.tgz")), 0
   for line in listing:gmatch("[^\n]+") do
     local name = line:match("%d%d:%d%d:%d%d (.+)$") or line:match("%d%d:%d%d (.+)$")
@@ -1944,8 +1958,180 @@ local function ledNightTick(st)
   end
 end
 
+-- ---------- weekly summary, daily alerts, guest timer, groups, self check, automatic backups ----------
+KTX = { BK = "/etc/kt/backups", WK = "/etc/kt/weekly.json" }
+function KTX.day(off) return os.date("%Y-%m-%d", os.time() + off * 86400) end
+function KTX.sumDays(u, from, to, per)
+  local d, up, days = 0, 0, {}
+  for i = from, to do
+    local day = KTX.day(i)
+    local dd, uu = 0, 0
+    for mac, v in pairs(u[day] or {}) do
+      dd, uu = dd + (v.d or 0), uu + (v.u or 0)
+      if per then
+        per[mac] = per[mac] or { mac = mac, d = 0, u = 0 }
+        per[mac].d, per[mac].u = per[mac].d + (v.d or 0), per[mac].u + (v.u or 0)
+      end
+    end
+    days[#days + 1] = { day = day, d = dd, u = uu }
+    d, up = d + dd, up + uu
+  end
+  return d, up, days
+end
+-- Builds the report for the 7 days that ended yesterday and compares it with the 7 days before.
+function KTX.weekly(st)
+  local u, ls = loadUsage(), leases()
+  local per = {}
+  local d, up, days = KTX.sumDays(u, -7, -1, per)
+  local pd, pu = KTX.sumDays(u, -14, -8)
+  local devs = {}
+  for _, v in pairs(per) do
+    v.name = nameFor(st, ls, v.mac)
+    devs[#devs + 1] = v
+  end
+  table.sort(devs, function(x, y) return x.d + x.u > y.d + y.u end)
+  local top = {}
+  for i = 1, math.min(5, #devs) do top[i] = devs[i] end
+  local busiest
+  for _, x in ipairs(days) do if x.d + x.u > 0 and (not busiest or x.d + x.u > busiest.d + busiest.u) then busiest = { day = x.day, d = x.d, u = x.u } end end
+  local hrs, hsum = loadHours(), {}
+  for i = -7, -1 do for k, b in pairs(hrs[KTX.day(i)] or {}) do hsum[tonumber(k) or 0] = (hsum[tonumber(k) or 0] or 0) + b end end
+  local ph, pb = nil, 0
+  for k, b in pairs(hsum) do if b > pb then ph, pb = k, b end end
+  local ads, ast = 0, adLoadStat()
+  for i = -7, -1 do ads = ads + (tonumber(ast.days[KTX.day(i)]) or 0) end
+  local from = os.time() - 7 * 86400
+  local nd, lim = 0, 0
+  for _, n in ipairs(loadNotes()) do
+    if (n.ts or 0) >= from then
+      if n.kind == "new_device" then nd = nd + 1 elseif n.kind == "pc_limit" or n.kind == "qhit" or n.kind == "q100" then lim = lim + 1 end
+    end
+  end
+  local tot, ptot = d + up, pd + pu
+  return { id = os.date("%Y-%m-%d"), made = os.time(), from = KTX.day(-7), to = KTX.day(-1), total = { d = d, u = up }, prev = { d = pd, u = pu },
+    change = ptot > 0 and math.floor((tot - ptot) / ptot * 100 + 0.5) or nil, days = days, devices = top, ndevices = #devs,
+    busiest = busiest, peak_hour = ph, ads = ads, new_devices = nd, limits = lim }
+end
+function KTX.weeklyList() return json.parse(readfile(KTX.WK) or "") or {} end
+function KTX.weeklySave(r)
+  local l, out = KTX.weeklyList(), { r }
+  for _, x in ipairs(l) do if x.id ~= r.id and #out < 12 then out[#out + 1] = x end end
+  os.execute("mkdir -p /etc/kt"); writefile(KTX.WK, json.stringify(out))
+end
+function KTX.weeklyRun(st, quiet)
+  local r = KTX.weekly(st)
+  KTX.weeklySave(r)
+  if not quiet then
+    local gb = (r.total.d + r.total.u) / 1073741824
+    local top = r.devices[1] and r.devices[1].name or ""
+    local ch = r.change and ((r.change >= 0 and "+" or "") .. r.change .. "%") or ""
+    notify(st, "weekly", r.id, string.format("%.1f|%s|%s", gb, top, ch), "Your week on the network",
+      string.format("Home used %.1f GB%s.%s", gb, ch ~= "" and (" (" .. ch .. " vs last week)") or "", top ~= "" and (" Most: " .. top .. ".") or ""))
+  end
+  return r
+end
+function KTX.weeklyTick(st)
+  if st.notify.weekly == false then return end
+  local t = os.date("*t")
+  if t.wday ~= 2 or t.hour < 8 then return end    -- Monday, from 08:00
+  local id = os.date("%Y-%m-%d")
+  if st.notify.weekly_last == id then return end
+  st.notify.weekly_last = id; saveState(st)
+  KTX.weeklyRun(st, false)
+end
+-- Alert when a device passes its daily amount.
+function KTX.dailyTick(st)
+  local today = os.date("%Y-%m-%d")
+  local dal = st.notify.dal
+  local changed = false
+  for k in pairs(dal) do if k:sub(-10) ~= today then dal[k] = nil; changed = true end end
+  if next(st.dalerts) == nil then if changed then saveState(st) end return end
+  local u, ls = loadUsage(), leases()
+  for mac, gb in pairs(st.dalerts) do
+    local v = (u[today] or {})[mac]
+    local key = mac .. ":" .. today
+    if v and not dal[key] and (tonumber(gb) or 0) > 0 and (v.d or 0) + (v.u or 0) >= gb * 1073741824 then
+      dal[key] = true; changed = true
+      local name = nameFor(st, ls, mac); if name == "" then name = mac end
+      local used = ((v.d or 0) + (v.u or 0)) / 1073741824
+      notify(st, "dalert", name, string.format("%.1f/%s", used, tostring(gb)), "Daily usage alert", string.format("%s used %.1f GB today (alert at %s GB)", name, used, tostring(gb)))
+    end
+  end
+  if changed then saveState(st) end
+end
+-- Turns the guest WiFi off when its timer ends.
+function KTX.guestOff()
+  sh(U .. " set wireless.kt_guest24.disabled=1; " .. U .. " set wireless.kt_guest5.disabled=1; " .. U .. " commit wireless")
+  if not os.getenv("KT_UCI_DIR") then bg("sleep 1; wifi reload") end
+end
+function KTX.guestTick(st)
+  local g = st.guest_until
+  if g and os.time() >= g then
+    st.guest_until = nil; saveState(st)
+    KTX.guestOff()
+    notify(st, "guest_off", "", "", "Guest WiFi turned off", "The guest WiFi timer ended and the network was turned off.")
+  end
+end
+-- Automatic backups: one a week, the last 4 are kept on the router.
+function KTX.backups()
+  local out = {}
+  for name in sh("ls -1 " .. KTX.BK .. " 2>/dev/null"):gmatch("[^\n]+") do
+    if name:match("^Orbit%-backup%-%d+%-%d+%.tar%.gz$") then
+      local sz = tonumber(trim(sh("wc -c < " .. q(KTX.BK .. "/" .. name)))) or 0
+      out[#out + 1] = { name = name, size = sz, ts = os.time{ year = tonumber(name:sub(14, 17)), month = tonumber(name:sub(18, 19)), day = tonumber(name:sub(20, 21)), hour = tonumber(name:sub(23, 24)), min = tonumber(name:sub(25, 26)) } }
+    end
+  end
+  table.sort(out, function(a, b) return a.name > b.name end)
+  return out
+end
+function KTX.backupNow(keep)
+  os.execute("mkdir -p " .. KTX.BK)
+  local f = KTX.BK .. "/Orbit-backup-" .. os.date("%Y%m%d-%H%M") .. ".tar.gz"
+  KTBK.build("orbit", f)
+  local l = KTX.backups()
+  for i = (keep or 4) + 1, #l do os.remove(KTX.BK .. "/" .. l[i].name) end
+  return f
+end
+function KTX.backupTick(st)
+  if not st.auto.backup.enabled or tonumber(os.date("%M")) ~= 13 then return end
+  local l = KTX.backups()
+  if #l == 0 or os.time() - l[1].ts > 7 * 86400 then
+    if (tonumber(readfile("/proc/uptime") and readfile("/proc/uptime"):match("^(%d+)")) or 0) > 900 then KTX.backupNow(st.auto.backup.keep) end
+  end
+end
+-- Self check: every line is ok, warn or bad.
+function KTX.health(st)
+  local r = {}
+  local function add(id, s, v) r[#r + 1] = { id = id, s = s, v = v } end
+  local function port(p) return (tonumber(trim(sh("netstat -uln 2>/dev/null | grep -c ':" .. p .. " '"))) or 0) > 0 end
+  local ver = trim(readfile("/www/orbit/VERSION") or "")
+  local files = exists("/www/orbit/index.html") and exists("/www/cgi-bin/kt") and ver ~= ""
+  add("files", files and "ok" or "bad", ver)
+  local ts = tonumber(readfile("/tmp/kt_tick_ts") or "") or 0
+  local age = os.time() - ts
+  local cron = (readfile("/etc/crontabs/root") or ""):find("kt tick", 1, true) ~= nil
+  add("tick", (cron and ts > 0 and age < 200) and "ok" or (cron and "warn" or "bad"), ts > 0 and tostring(age) or "")
+  if st.adblock.enabled then add("ads", port(5353) and "ok" or "bad", tostring(st.adblock.count or 0)) end
+  local fam = next(st.family.macs) ~= nil
+  for _, p in pairs(st.pc) do if p.on then fam = true end end
+  if fam then add("family", port(5354) and "ok" or "bad", "") end
+  local oc = trim(sh(U .. " -q get openclash.config.enable")) == "1"
+  if oc then add("vpn", trim(sh("pidof clash")) ~= "" and "ok" or "bad", "") end
+  local ping = trim(sh("ping -c 1 -W 2 1.1.1.1 | grep -c 'bytes from'")) == "1"
+  add("internet", ping and "ok" or "bad", "")
+  local mem = tonumber((readfile("/proc/meminfo") or ""):match("MemAvailable:%s+(%d+)")) or 0
+  add("memory", mem >= 12000 and "ok" or (mem >= 6000 and "warn" or "bad"), tostring(math.floor(mem / 1024)))
+  local ovl = tonumber(trim(sh("df -k /overlay 2>/dev/null | tail -1 | awk '{print $4}'"))) or 0
+  add("storage", ovl >= 8000 and "ok" or (ovl >= 2000 and "warn" or "bad"), tostring(math.floor(ovl / 1024)))
+  add("clock", tonumber(os.date("%Y")) >= 2024 and "ok" or "warn", os.date("%Y-%m-%d %H:%M"))
+  local bl = KTX.backups()
+  if st.auto.backup.enabled then add("backup", (#bl > 0 and os.time() - bl[1].ts < 9 * 86400) and "ok" or "warn", bl[1] and tostring(math.floor((os.time() - bl[1].ts) / 86400)) or "") end
+  return r
+end
+
 local function tick()
   local st = loadState()
+  writefile("/tmp/kt_tick_ts", tostring(os.time()))
   pcall(collect)
   pcall(pcTick, st)
   pcall(refresh, false)
@@ -1958,6 +2144,10 @@ local function tick()
   pcall(rzTick)
   pcall(newDeviceTick, st)
   pcall(usageNotifyTick, st)
+  pcall(KTX.dailyTick, st)
+  pcall(KTX.guestTick, st)
+  pcall(KTX.weeklyTick, st)
+  pcall(KTX.backupTick, st)
   if tonumber(os.date("%H")) % 6 == 0 and tonumber(os.date("%M")) == 7 then pcall(checkUpdate) end
   local min = tonumber(os.date("%M"))
   pcall(webMigrate)
@@ -2154,7 +2344,7 @@ elseif act == "devices" then
     return { mac = mac, ip = ip or "", name = nameFor(st, ls, mac), alias = st.names[mac], priv = (("26ae"):find(mac:sub(2, 2), 1, true) ~= nil), band = w and w.band or (seen[mac] and seen[mac].band) or "LAN", signal = w and w.signal or nil,
       online = online, vpn = not byp[mac], blocked = false, down = l.down or 0, up = l.up or 0,
       static = stat[mac], today = t, month = { d = md, u = mu }, quota = st.quota[mac] or 0,
-      ads = not st.adblock.off[mac], fam = st.family.macs[mac] and true or false, pc = (st.pc[mac] and st.pc[mac].on) and true or false, alert = st.alerts[mac] or 0, adn = adDevs[mac] or 0 }
+      ads = not st.adblock.off[mac], fam = st.family.macs[mac] and true or false, pc = (st.pc[mac] and st.pc[mac].on) and true or false, alert = st.alerts[mac] or 0, dalert = st.dalerts[mac] or 0, adn = adDevs[mac] or 0 }
   end
   for mac, n in pairs(nb) do
     if not blocked[mac] and (wf[mac] or n.state == "REACHABLE" or n.state == "DELAY" or n.state == "PROBE" or n.state == "STALE") then
@@ -2848,7 +3038,9 @@ elseif act == "bypass_del" then
 elseif act == "sched_list" then
   local st = loadState()
   local ls = leases()
-  for _, s in ipairs(st.schedules) do if s.mac then s.dev = nameFor(st, ls, s.mac) end end
+  for _, s in ipairs(st.schedules) do
+    if s.mac then s.dev = nameFor(st, ls, s.mac) elseif s.group then s.gname = (st.groups[tostring(s.group)] or {}).name or "?" end
+  end
   reply({ ok = true, schedules = st.schedules, now = os.date("%H:%M"), tz = trim(sh(U .. " -q get system.@system[0].zonename")) })
 
 elseif act == "sched_add" then
@@ -2869,11 +3061,16 @@ elseif act == "sched_add" then
     if not isHM(req.at) then reply({ ok = false, error = "time" }) end
     s.at = req.at
   end
-  if req.kind == "block" then
-    if not isMac(req.mac) then reply({ ok = false, error = "mac" }) end
-    s.mac = req.mac:lower()
-  end
   local st = loadState()
+  if req.kind == "block" then
+    if req.group then
+      if not st.groups[tostring(req.group)] then reply({ ok = false, error = "mac" }) end
+      s.group = tonumber(req.group)
+    else
+      if not isMac(req.mac) then reply({ ok = false, error = "mac" }) end
+      s.mac = req.mac:lower()
+    end
+  end
   s.id = newId(st)
   st.schedules[#st.schedules + 1] = s
   saveState(st); refresh(true); reply({ ok = true })
@@ -3027,7 +3224,8 @@ elseif act == "wifi_set" then
 elseif act == "guest_get" then
   local ssid = trim(sh(U .. " -q get wireless.kt_guest24.ssid"))
   reply({ ok = true, configured = ssid ~= "", enabled = ssid ~= "" and trim(sh(U .. " -q get wireless.kt_guest24.disabled")) ~= "1", ssid = ssid,
-    open = trim(sh(U .. " -q get wireless.kt_guest24.encryption")) == "none" })
+    open = trim(sh(U .. " -q get wireless.kt_guest24.encryption")) == "none",
+    left = (function() local g = loadState().guest_until; return g and math.max(0, g - os.time()) or nil end)() })
 
 elseif act == "guest_set" then
   local ssid, pw = tostring(req.ssid or ""), tostring(req.password or "")
@@ -3035,6 +3233,7 @@ elseif act == "guest_set" then
   if not req.enabled then
     if configured then sh(U .. " set wireless.kt_guest24.disabled=1; " .. U .. " set wireless.kt_guest5.disabled=1; " .. U .. " commit wireless") end
     if not os.getenv("KT_UCI_DIR") then bg("sleep 1; wifi reload") end
+    local st0 = loadState(); st0.guest_until = nil; saveState(st0)
     reply({ ok = true })
   end
   if #ssid < 1 or #ssid > 32 then reply({ ok = false, error = "ssid" }) end
@@ -3063,6 +3262,10 @@ elseif act == "guest_set" then
   for _, x in ipairs({ "network", "dhcp", "firewall", "wireless" }) do add("commit " .. x) end
   sh(table.concat(c, "; "))
   if not os.getenv("KT_UCI_DIR") then bg("sleep 1; /etc/init.d/network reload; /etc/init.d/dnsmasq restart; /etc/init.d/firewall reload; wifi reload") end
+  local hrs = tonumber(req.hours) or 0
+  local st1 = loadState()
+  st1.guest_until = (hrs == 1 or hrs == 2 or hrs == 4 or hrs == 8 or hrs == 24) and (os.time() + hrs * 3600) or nil
+  saveState(st1)
   reply({ ok = true })
 
 -- ----- static IPs, port forwards, wake on lan -----
@@ -3340,7 +3543,9 @@ elseif act == "backup" then
   os.exit(0)
 
 elseif act == "backup_inspect" then
-  local n, err = KTBK.stage((tostring(req.data or ""):gsub("%s", "")))
+  local saved = req.saved and tostring(req.saved) or nil
+  if saved and not saved:match("^Orbit%-backup%-%d+%-%d+%.tar%.gz$") then reply({ ok = false, error = "file" }) end
+  local n, err = KTBK.stage((tostring(req.data or ""):gsub("%s", "")), saved and (KTX.BK .. "/" .. saved) or nil)
   if not n then reply({ ok = false, error = err }) end
   reply(KTBK.summary())
 
@@ -3403,6 +3608,92 @@ elseif act == "dev_history" then
   end
   reply({ ok = true, mac = mac, days = n, series = series, total = { d = td, u = tu }, active = nd, peak = peak, first = first,
     share = net > 0 and (td + tu) / net or 0, hours = hours, hours_since = since, sites = sites, tracking = st.track.enabled and true or false })
+
+elseif act == "health" then
+  reply({ ok = true, checks = KTX.health(loadState()), version = installedVersion() })
+
+elseif act == "group_list" then
+  local st, ls = loadState(), leases()
+  local out = {}
+  for id, g in pairs(st.groups) do
+    local m = {}
+    for _, mac in ipairs(g.macs or {}) do m[#m + 1] = { mac = mac, name = nameFor(st, ls, mac) } end
+    out[#out + 1] = { id = tonumber(id), name = g.name, macs = m }
+  end
+  table.sort(out, function(a, b) return a.id < b.id end)
+  reply({ ok = true, groups = out })
+
+elseif act == "group_set" then
+  local name = trim(tostring(req.name or ""))
+  if #name < 1 or #name > 30 then reply({ ok = false, error = "name" }) end
+  local macs, seen = {}, {}
+  for _, m in ipairs(type(req.macs) == "table" and req.macs or {}) do
+    m = tostring(m):lower()
+    if isMac(m) and not seen[m] and #macs < 40 then seen[m] = true; macs[#macs + 1] = m end
+  end
+  local st = loadState()
+  local id = tonumber(req.id)
+  if not id or not st.groups[tostring(id)] then id = newId(st) end
+  st.groups[tostring(id)] = { name = name, macs = macs }
+  saveState(st); refresh(true); reply({ ok = true, id = id })
+
+elseif act == "group_del" then
+  local st = loadState()
+  local id = tostring(tonumber(req.id) or "")
+  st.groups[id] = nil
+  local out = {}
+  for _, s in ipairs(st.schedules) do if tostring(s.group or "") ~= id then out[#out + 1] = s end end
+  st.schedules = out
+  saveState(st); refresh(true); reply({ ok = true })
+
+elseif act == "dalert_set" then
+  if not isMac(req.mac) then reply({ ok = false }) end
+  local gb = tonumber(req.gb) or 0
+  if gb < 0 or gb > 10000 then reply({ ok = false }) end
+  local st = loadState()
+  st.dalerts[req.mac:lower()] = gb > 0 and gb or nil
+  for k in pairs(st.notify.dal) do if k:sub(1, 17) == req.mac:lower() then st.notify.dal[k] = nil end end
+  saveState(st); reply({ ok = true })
+
+elseif act == "weekly_get" then
+  local st, list = loadState(), KTX.weeklyList()
+  local r = list[1]
+  if req.id then for _, x in ipairs(list) do if x.id == tostring(req.id) then r = x end end end
+  local ids = {}
+  for _, x in ipairs(list) do ids[#ids + 1] = { id = x.id, from = x.from, to = x.to } end
+  reply({ ok = true, report = r, list = ids, enabled = st.notify.weekly ~= false })
+
+elseif act == "weekly_set" then
+  local st = loadState()
+  st.notify.weekly = req.enabled and true or false
+  saveState(st); reply({ ok = true })
+
+elseif act == "weekly_now" then
+  local st = loadState()
+  reply({ ok = true, report = KTX.weeklyRun(st, req.notify ~= true) })
+
+elseif act == "autobackup_get" then
+  local st = loadState()
+  reply({ ok = true, enabled = st.auto.backup.enabled, keep = st.auto.backup.keep, list = KTX.backups() })
+
+elseif act == "autobackup_set" then
+  local st = loadState()
+  st.auto.backup.enabled = req.enabled and true or false
+  saveState(st); reply({ ok = true })
+
+elseif act == "autobackup_now" then
+  local st = loadState()
+  KTX.backupNow(st.auto.backup.keep)
+  reply({ ok = true, list = KTX.backups() })
+
+elseif act == "backup_saved" then
+  local n = tostring(req.name or "")
+  if not n:match("^Orbit%-backup%-%d+%-%d+%.tar%.gz$") then reply({ ok = false }) end
+  local d = readfile(KTX.BK .. "/" .. n)
+  if not d then reply({ ok = false }) end
+  io.write("Content-Type: application/gzip\r\nContent-Disposition: attachment; filename=\"" .. n .. "\"\r\nCache-Control: no-store\r\nContent-Length: " .. #d .. "\r\n\r\n")
+  io.write(d)
+  os.exit(0)
 
 elseif act == "reboot" then
   bg("sleep 2; reboot"); reply({ ok = true })

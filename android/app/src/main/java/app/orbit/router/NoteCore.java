@@ -75,6 +75,9 @@ public class NoteCore {
         return out;
     }
 
+    // Which panel screen a tap on this alert should open ("" means the panel's home).
+    public static String route(Note n) { return n.kind.equals("weekly") ? "weekly" : ""; }
+
     public static long newest(List<Note> l) { return l.isEmpty() ? 0 : l.get(0).ts; }
 
     // The alerts to show: newer than the last one shown and not already read in the panel. Oldest first.
@@ -101,6 +104,22 @@ public class NoteCore {
             boolean full = n.kind.equals("q100");
             t = ar ? (full ? "وصلت لحد البيانات" : "قربت من حد البيانات") : (full ? "Data limit reached" : "Almost at the data limit");
             m = ar ? name + ": " + used + " من " + cap + " جيجا" : name + ": " + used + " of " + cap + " GB";
+        } else if (n.kind.equals("weekly")) {
+            // b is "GB|top device|change", for example "23.4|Living room TV|+12%"
+            String[] p = n.b.split("\\|", -1);
+            String gb = p.length > 0 ? p[0] : "", top = p.length > 1 ? p[1] : "", ch = p.length > 2 ? p[2] : "";
+            t = ar ? "أسبوعك على الشبكة" : "Your week on the network";
+            m = ar ? "الاستهلاك " + gb + " جيجا" + (ch.isEmpty() ? "" : " (" + ch + " عن الأسبوع اللي فات)") + (top.isEmpty() ? "" : ". الأكتر: " + top)
+                   : "Home used " + gb + " GB" + (ch.isEmpty() ? "" : " (" + ch + " vs last week)") + (top.isEmpty() ? "" : ". Most: " + top);
+            m += ar ? ". اضغط تشوف التقرير." : ". Tap to see the report.";
+        } else if (n.kind.equals("dalert")) {
+            String[] p = n.b.split("/");
+            String used = p.length > 0 ? p[0] : "", cap = p.length > 1 ? p[1] : "";
+            t = ar ? "تنبيه استهلاك يومي" : "Daily usage alert";
+            m = ar ? name + ": " + used + " جيجا النهارده (التنبيه عند " + cap + ")" : name + ": " + used + " GB today (alert at " + cap + ")";
+        } else if (n.kind.equals("guest_off")) {
+            t = ar ? "واي فاي الضيوف اتقفل" : "Guest WiFi turned off";
+            m = ar ? "مؤقت واي فاي الضيوف خلص." : "The guest WiFi timer ended.";
         } else if (n.kind.equals("pc_limit")) {
             t = ar ? "استهلك وقت الإنترنت اليومي" : "Daily internet time used up";
             m = name;

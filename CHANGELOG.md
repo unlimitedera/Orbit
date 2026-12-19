@@ -1,5 +1,13 @@
 # Orbit changelog
 
+## 2.31.0
+- **Weekly summary.** Every Monday morning you get a notification, and tapping it opens a clean report of the past week: total data, the change from the week before, each day, the busiest day and hour, who used the most, ads blocked and new devices. Earlier weeks stay available. In the Android app the notification opens the report directly (app 2.22.0). You can turn it off in System, or make one now.
+- **Self check** in System. One card shows whether the panel, the background job, ad blocking, the parental filter, the VPN, the internet, memory, storage, the clock and your backup are healthy, with a plain hint when something is not.
+- **Automatic backups.** The router saves a small Orbit backup every week and keeps the last 4. Restore or download any of them from System.
+- **Groups.** Put devices in a group, for example "Kids' devices", and use the group as the target of a schedule, so a bedtime is set once for all of them.
+- **Guest WiFi timer.** Turn the guest network off automatically after 1, 2, 4, 8 or 24 hours, with a countdown.
+- **Daily usage alert** on every device. You get one notification a day when a device passes the amount you set.
+
 ## 2.30.0
 - New **Usage history** on every device. Open a device and tap it to see data used per day for 30 days, 90 days or a year, the busiest hours of the day, the busiest day, its share of the whole network, and the sites it used most. Busy hours fill in as the router records them, starting from this update.
 - Backups are now small and safe to share. The **Orbit backup** holds your device names, rules, schedules, limits, notes and usage history in about 30 KB. It no longer includes your panel password, login sessions or the router's private SSH keys. Before, the backup was 3.4 MB and held all of those.

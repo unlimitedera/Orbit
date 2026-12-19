@@ -36,17 +36,21 @@ class Notifier {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null || nm.getNotificationChannel(CH) != null) return;
         NotificationChannel ch = new NotificationChannel(CH, "Orbit alerts", NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription("New devices and data limits on your router");
+        ch.setDescription("New devices, data limits and the weekly summary from your router");
         nm.createNotificationChannel(ch);
     }
 
-    static void show(Context c, int id, String title, String text) {
+    static void show(Context c, int id, String title, String text) { show(c, id, title, text, ""); }
+
+    // route: the panel screen to open when the notification is tapped, "" for the panel's home
+    static void show(Context c, int id, String title, String text, String route) {
         if (!allowed(c)) return;
         channel(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
         Intent open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent pi = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+        if (route != null && !route.isEmpty()) open.putExtra("route", route);
+        PendingIntent pi = PendingIntent.getActivity(c, route == null ? 0 : route.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c);
         int icon = c.getResources().getIdentifier("ic_stat", "drawable", c.getPackageName());
         b.setSmallIcon(icon != 0 ? icon : android.R.drawable.ic_dialog_info).setContentTitle(title).setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text))
@@ -99,7 +103,7 @@ class Notifier {
         } else {
             for (NoteCore.Note n : fresh) {
                 String[] tx = NoteCore.text(n, arabic);
-                show(c, (int) (n.ts % 100000) + 10, tx[0], tx[1]);
+                show(c, (int) (n.ts % 100000) + 10, tx[0], tx[1], NoteCore.route(n));
             }
         }
         sp.edit().putLong("note_ts", Math.max(last, NoteCore.newest(all))).apply();

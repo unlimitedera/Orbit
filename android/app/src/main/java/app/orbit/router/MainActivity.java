@@ -72,7 +72,14 @@ public class MainActivity extends Activity {
         return !sp.getString("home", "").isEmpty() || !sp.getString("remote", "").isEmpty();
     }
 
+    // a screen of the panel to open once it has loaded, for example "weekly" when the weekly summary notification is tapped
+    private String pendingRoute = "";
+
     private void route(Intent i) {
+        if (i != null && i.getStringExtra("route") != null) {
+            String r = i.getStringExtra("route");
+            pendingRoute = r != null && r.matches("[a-z]{1,16}") ? r : "";
+        }
         if (i != null && "app.orbit.router.SETUP".equals(i.getAction())) { showPage(SETUP); return; }
         if (!configured()) showPage(SETUP);
         else connect();
@@ -148,7 +155,13 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (token != connectToken) return;
                 clearHistoryNext = true;
-                if (go == null) { onFailPage = true; showPage(FAIL); } else { onFailPage = false; showPage(go); }
+                if (go == null) { onFailPage = true; showPage(FAIL); }
+                else {
+                    onFailPage = false;
+                    String target = pendingRoute.isEmpty() ? go : go + "#" + pendingRoute;
+                    pendingRoute = "";
+                    showPage(target);
+                }
             });
         }).start();
     }
