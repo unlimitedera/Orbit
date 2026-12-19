@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.31.1
+- The weekly summary is now on the Home screen. A card shows the week's total, the change from the week before and a small chart. Tap it to open the full report. The bell menu also has a **Weekly summary** button.
+
 ## 2.31.0
 - **Weekly summary.** Every Monday morning you get a notification, and tapping it opens a clean report of the past week: total data, the change from the week before, each day, the busiest day and hour, who used the most, ads blocked and new devices. Earlier weeks stay available. In the Android app the notification opens the report directly (app 2.22.0). You can turn it off in System, or make one now.
 - **Self check** in System. One card shows whether the panel, the background job, ad blocking, the parental filter, the VPN, the internet, memory, storage, the clock and your backup are healthy, with a plain hint when something is not.
