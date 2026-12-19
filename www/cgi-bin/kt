@@ -206,6 +206,18 @@ function seenTick(flash)
   writefile(SEEN_TMP, js2)
   if flash then os.execute("mkdir -p /etc/kt"); writefile(SEEN_FLASH, js2) end
 end
+DH_TMP, DH_FLASH = "/tmp/kt_dhours.json", "/etc/kt/dhours.json"
+function loadDH() return json.parse(readfile(DH_TMP) or readfile(DH_FLASH) or "") or {} end
+-- Bytes per hour of the day for each device, kept for 35 days (it starts recording when this version is installed).
+function saveDH(d, flash)
+  local ks = {}
+  for day in pairs(d) do ks[#ks + 1] = day end
+  table.sort(ks)
+  while #ks > 35 do d[table.remove(ks, 1)] = nil end
+  local s = json.stringify(d)
+  writefile(DH_TMP, s)
+  if flash then os.execute("mkdir -p /etc/kt"); writefile(DH_FLASH, s) end
+end
 function loadHours() return json.parse(readfile(HOURS_TMP) or readfile(HOURS_FLASH) or "") or {} end
 function saveHours(h, flash)
   local ks = {}
@@ -226,6 +238,7 @@ local function collect()
   local u = loadUsage()
   u[day] = u[day] or {}
   local moved = 0
+  local dh, hk = loadDH(), tostring(tonumber(os.date("%H")))
   for name, body in out:gmatch("counter (%S+) {(.-)}") do
     local dir, key = name:match("^([ud])_(%x+)$")
     local bytes = tonumber(body:match("bytes (%d+)")) or 0
@@ -238,6 +251,9 @@ local function collect()
         local mac = unmk(key)
         u[day][mac] = u[day][mac] or { d = 0, u = 0 }
         if dir == "d" then u[day][mac].d = u[day][mac].d + delta else u[day][mac].u = u[day][mac].u + delta end
+        dh[day] = dh[day] or {}
+        dh[day][mac] = dh[day][mac] or {}
+        dh[day][mac][hk] = (dh[day][mac][hk] or 0) + delta
       end
     end
   end
@@ -248,6 +264,7 @@ local function collect()
     local k = tostring(tonumber(os.date("%H")))
     hr[day][k] = (hr[day][k] or 0) + moved
     saveHours(hr, false)
+    saveDH(dh, false)
   end
   local keys = {}
   for d in pairs(u) do keys[#keys + 1] = d end
@@ -1567,6 +1584,121 @@ local function checkUpdate()
   writefile(UPD_CACHE, json.stringify(r))
   return r
 end
+-- ---------- backup and restore ----------
+-- An Orbit backup holds only Orbit's own data. It never holds the panel password, login sessions, the ad lists (they download again)
+-- or the router's private SSH keys. A full backup adds the router's settings.
+KTBK = { root = os.getenv("KT_BKROOT") or "", tmp = os.getenv("KT_BKTMP") or "/tmp" }
+KTBK.keep = { "state.json", "profiles.json", "notes.json", "usage.json", "hours.json", "dhours.json", "activity.json", "adstat.json", "pcuse.json", "seen.json" }
+KTBK.cache = { ["usage.json"] = "kt_usage.json", ["hours.json"] = "kt_hours.json", ["dhours.json"] = "kt_dhours.json", ["activity.json"] = "kt_act.json",
+  ["seen.json"] = "kt_seen.json", ["profiles.json"] = "kt_prof.json", ["pcuse.json"] = "kt_pcuse.json", ["adstat.json"] = "kt_adstat.json" }
+-- history files are merged with what the router already has, so restoring an older file never erases newer days
+KTBK.union = { ["usage.json"] = true, ["hours.json"] = true, ["dhours.json"] = true, ["activity.json"] = true, ["seen.json"] = true }
+KTBK.cfg = { "etc/config", "etc/openclash/config", "etc/openclash/custom", "etc/crontabs" }
+function KTBK.has(p) local r = os.execute("[ -e " .. q(p) .. " ]"); return r == 0 or r == true end
+function KTBK.merge(cur, old)
+  if type(cur) == "table" and type(old) == "table" then
+    for k, v in pairs(old) do cur[k] = KTBK.merge(cur[k], v) end
+    return cur
+  elseif type(cur) == "number" and type(old) == "number" then return math.max(cur, old)
+  elseif cur == nil then return old end
+  return cur
+end
+function KTBK.build(kind, out)
+  local R, T = KTBK.root, KTBK.tmp
+  local K = R .. "/etc/kt"
+  if R == "" then
+    pcall(function() saveUsage(loadUsage(), true); saveHours(loadHours(), true); saveDH(loadDH(), true); saveProf(loadProf(), true) end)
+    if loadState().track.enabled then pcall(saveActFlash) end
+  end
+  local list, files = {}, {}
+  for _, f in ipairs(KTBK.keep) do
+    if KTBK.has(K .. "/" .. f) then list[#list + 1] = "etc/kt/" .. f; files[#files + 1] = f end
+  end
+  if kind == "full" then
+    for _, p in ipairs(KTBK.cfg) do if KTBK.has(R .. "/" .. p) then list[#list + 1] = p end end
+    if KTBK.has(R .. "/etc/dropbear/authorized_keys") then list[#list + 1] = "etc/dropbear/authorized_keys" end
+  end
+  local man = { format = 1, kind = kind, orbit = installedVersion(), created = os.time(), model = trim(readfile("/tmp/sysinfo/model") or ""), files = files }
+  writefile(K .. "/.manifest.json", json.stringify(man))
+  list[#list + 1] = "etc/kt/.manifest.json"
+  writefile(T .. "/kt_bk.lst", table.concat(list, "\n") .. "\n")
+  os.execute("tar czf " .. q(out) .. " -C " .. q(R == "" and "/" or R) .. " -T " .. q(T .. "/kt_bk.lst") .. " 2>/dev/null")
+  os.remove(K .. "/.manifest.json"); os.remove(T .. "/kt_bk.lst")
+  return out
+end
+-- Checks an uploaded file, unpacks it into a scratch folder and describes what is inside. Nothing on the router changes.
+function KTBK.stage(b64)
+  local T = KTBK.tmp
+  KTBK.clear()
+  if #b64 < 100 or #b64 > 24000000 or not b64:match("^[%w%+/=]+$") then return nil, "file" end
+  writefile(T .. "/kt_restore.b64", b64)
+  os.execute("base64 -d " .. q(T .. "/kt_restore.b64") .. " > " .. q(T .. "/kt_restore.tgz") .. " 2>/dev/null; rm -f " .. q(T .. "/kt_restore.b64"))
+  local listing, n = sh("tar tvzf " .. q(T .. "/kt_restore.tgz")), 0
+  for line in listing:gmatch("[^\n]+") do
+    local name = line:match("%d%d:%d%d:%d%d (.+)$") or line:match("%d%d:%d%d (.+)$")
+    local kind = line:sub(1, 1)
+    if not name or (kind ~= "-" and kind ~= "d") then KTBK.clear(); return nil, "content" end
+    name = name:gsub("^%./", "")
+    if name:sub(1, 1) == "/" or name:find("..", 1, true) or name:sub(1, 4) ~= "etc/" then KTBK.clear(); return nil, "content" end
+    n = n + 1
+  end
+  if n == 0 then KTBK.clear(); return nil, "file" end
+  local S = T .. "/kt_rs"
+  os.execute("mkdir -p " .. q(S) .. " && tar xzf " .. q(T .. "/kt_restore.tgz") .. " -C " .. q(S) .. " 2>/dev/null; rm -f " .. q(T .. "/kt_restore.tgz"))
+  if not KTBK.has(S .. "/etc/kt/state.json") and not KTBK.has(S .. "/etc/config") then KTBK.clear(); return nil, "content" end
+  return n
+end
+function KTBK.clear() os.execute("rm -rf " .. q(KTBK.tmp .. "/kt_rs") .. " " .. q(KTBK.tmp .. "/kt_restore.tgz") .. " " .. q(KTBK.tmp .. "/kt_restore.b64")) end
+function KTBK.summary()
+  local S = KTBK.tmp .. "/kt_rs"
+  local man = json.parse(readfile(S .. "/etc/kt/.manifest.json") or "") or {}
+  local st = json.parse(readfile(S .. "/etc/kt/state.json") or "") or {}
+  local us = json.parse(readfile(S .. "/etc/kt/usage.json") or "") or {}
+  local function cnt(t) local n = 0; for _ in pairs(type(t) == "table" and t or {}) do n = n + 1 end; return n end
+  local devs = {}
+  for _, m in pairs(us) do for mac in pairs(type(m) == "table" and m or {}) do devs[mac] = true end end
+  local here = trim(readfile("/tmp/sysinfo/model") or "")
+  local bv, iv = verNum(man.orbit or ""), verNum(installedVersion())
+  return { ok = true, kind = man.kind or "old", orbit = man.orbit, created = man.created, full = KTBK.has(S .. "/etc/config"),
+    state = KTBK.has(S .. "/etc/kt/state.json"), names = cnt(st.names), blocked = cnt(st.blocked), limits = cnt(st.limits), schedules = cnt(st.schedules),
+    days = cnt(us), devices = cnt(devs), same_model = (man.model or "") == "" or here == "" or man.model == here, newer = (bv and iv and bv > iv) and true or false }
+end
+function KTBK.apply(mode)
+  local S, T, R = KTBK.tmp .. "/kt_rs", KTBK.tmp, KTBK.root
+  local K = R .. "/etc/kt"
+  if not KTBK.has(S .. "/etc/kt") and not KTBK.has(S .. "/etc/config") then return nil, "gone" end
+  if mode == "full" and not KTBK.has(S .. "/etc/config") then return nil, "nofull" end
+  KTBK.build("full", K .. "/before_restore.tgz")   -- a copy of the current state, in case the restore is a mistake
+  os.execute("mkdir -p " .. q(K))
+  local n, skipped = 0, 0
+  for _, f in ipairs(KTBK.keep) do
+    local data = readfile(S .. "/etc/kt/" .. f)
+    if data then
+      local new = json.parse(data)
+      if type(new) ~= "table" then skipped = skipped + 1
+      else
+        local dst, cache = K .. "/" .. f, KTBK.cache[f] and (T .. "/" .. KTBK.cache[f]) or nil
+        if KTBK.union[f] then
+          local cur = json.parse((cache and readfile(cache)) or readfile(dst) or "") or {}
+          data = json.stringify(KTBK.merge(cur, new))
+        end
+        writefile(dst .. ".new", data)
+        os.execute("mv -f " .. q(dst .. ".new") .. " " .. q(dst))
+        if cache then writefile(cache, data) end
+        n = n + 1
+      end
+    end
+  end
+  if mode == "full" then
+    for _, p in ipairs(KTBK.cfg) do
+      if KTBK.has(S .. "/" .. p) then os.execute("mkdir -p " .. q(R .. "/" .. p) .. " && cp -a " .. q(S .. "/" .. p) .. "/. " .. q(R .. "/" .. p) .. "/"); n = n + 1 end
+    end
+    if KTBK.has(S .. "/etc/dropbear/authorized_keys") then os.execute("mkdir -p " .. q(R .. "/etc/dropbear") .. " && cp -f " .. q(S .. "/etc/dropbear/authorized_keys") .. " " .. q(R .. "/etc/dropbear/authorized_keys")); n = n + 1 end
+  end
+  KTBK.clear()
+  return n, skipped
+end
+
 -- ---------- self update ----------
 -- The update runs as a background job and the panel polls its progress, so the web server never has to hold one long request open
 -- (uhttpd stops a script after 60 s and serves only 3 requests at once, which is why a slow download used to freeze the panel).
@@ -1831,7 +1963,7 @@ local function tick()
   pcall(webMigrate)
   pcall(renameLabels)
   pcall(seenTick, min == 0)
-  if min == 0 then saveUsage(loadUsage(), true); pcall(saveHours, loadHours(), true); if st.track.enabled then pcall(saveActFlash) end end
+  if min == 0 then saveUsage(loadUsage(), true); pcall(saveHours, loadHours(), true); pcall(saveDH, loadDH(), true); if st.track.enabled then pcall(saveActFlash) end end
   if st.track.enabled then
     -- sample connections every 5 seconds for the rest of this minute
     for _ = 1, 8 do
@@ -3197,33 +3329,80 @@ elseif act == "update_geo" then
   reply({ ok = true })
 
 elseif act == "backup" then
-  local name = "Orbit-backup-" .. os.date("%Y%m%d-%H%M") .. ".tar.gz"
-  os.execute("mkdir -p /etc/kt; cp -f " .. USAGE_TMP .. " " .. USAGE_FLASH .. " 2>/dev/null")
-  os.execute("tar czf /tmp/kt_backup.tgz -C / etc/config etc/openclash/config etc/openclash/custom etc/kt etc/crontabs etc/dropbear 2>/dev/null")
-  local d = readfile("/tmp/kt_backup.tgz") or ""
-  os.remove("/tmp/kt_backup.tgz")
+  local kind = req.kind == "full" and "full" or "orbit"
+  local out = KTBK.tmp .. "/kt_backup.tgz"
+  KTBK.build(kind, out)
+  local d = readfile(out) or ""
+  os.remove(out)
+  local name = "Orbit-" .. (kind == "full" and "full-" or "") .. "backup-" .. os.date("%Y%m%d-%H%M") .. ".tar.gz"
   io.write("Content-Type: application/gzip\r\nContent-Disposition: attachment; filename=\"" .. name .. "\"\r\nCache-Control: no-store\r\nContent-Length: " .. #d .. "\r\n\r\n")
   io.write(d)
   os.exit(0)
 
+elseif act == "backup_inspect" then
+  local n, err = KTBK.stage((tostring(req.data or ""):gsub("%s", "")))
+  if not n then reply({ ok = false, error = err }) end
+  reply(KTBK.summary())
+
 elseif act == "restore" then
-  local b64 = tostring(req.data or ""):gsub("%s", "")
-  if #b64 < 100 or not b64:match("^[%w%+/=]+$") then reply({ ok = false, error = "file" }) end
-  writefile("/tmp/kt_restore.b64", b64)
-  os.execute("base64 -d /tmp/kt_restore.b64 > /tmp/kt_restore.tgz 2>/dev/null; rm -f /tmp/kt_restore.b64")
-  local listing = sh("tar tzf /tmp/kt_restore.tgz")
-  local n = 0
-  for line in listing:gmatch("[^\n]+") do
-    n = n + 1
-    local okp = line:match("^etc/config/") or line:match("^etc/openclash/config/") or line:match("^etc/openclash/custom/") or line:match("^etc/kt/")
-      or line:match("^etc/crontabs/") or line:match("^etc/dropbear/")
-    if not okp or line:find("..", 1, true) or line:sub(1, 1) == "/" then os.remove("/tmp/kt_restore.tgz"); reply({ ok = false, error = "content" }) end
+  local n, skipped = KTBK.apply(req.mode == "full" and "full" or "orbit")
+  if not n then reply({ ok = false, error = skipped }) end
+  if KTBK.root == "" and req.mode ~= "full" then bg("sleep 1; " .. UP.SELF .. " apply") end
+  reply({ ok = true, files = n, skipped = skipped, reboot = req.mode == "full" })
+
+elseif act == "dev_history" then
+  local mac = tostring(req.mac or ""):lower()
+  if not mac:match("^%x%x:%x%x:%x%x:%x%x:%x%x:%x%x$") then reply({ ok = false, error = "bad" }) end
+  local n = tonumber(req.days) or 30
+  if n ~= 90 and n ~= 365 then n = 30 end
+  local u, st = loadUsage(), loadState()
+  local series, td, tu, nd, peak, net, first = {}, 0, 0, 0, nil, 0, nil
+  for day, m in pairs(u) do if m[mac] and (not first or day < first) then first = day end end
+  for i = n - 1, 0, -1 do
+    local day = os.date("%Y-%m-%d", os.time() - i * 86400)
+    local m = u[day] or {}
+    local v = m[mac] or {}
+    local d, up = v.d or 0, v.u or 0
+    for _, o in pairs(m) do net = net + (o.d or 0) + (o.u or 0) end
+    series[#series + 1] = { day = day, d = d, u = up }
+    td, tu = td + d, tu + up
+    if d + up > 0 then
+      nd = nd + 1
+      if not peak or d + up > peak.d + peak.u then peak = { day = day, d = d, u = up } end
+    end
   end
-  if n == 0 then os.remove("/tmp/kt_restore.tgz"); reply({ ok = false, error = "file" }) end
-  os.execute("tar czf /etc/kt/before_restore.tgz -C / etc/config etc/openclash/config etc/openclash/custom etc/crontabs etc/dropbear 2>/dev/null")
-  os.execute("tar xzf /tmp/kt_restore.tgz -C /")
-  os.remove("/tmp/kt_restore.tgz")
-  reply({ ok = true, files = n })
+  -- which hours of the day this device is busiest (the router records this from the version that added the feature)
+  local dh, hours, since = loadDH(), {}, nil
+  for h0 = 1, 24 do hours[h0] = 0 end
+  for day, m in pairs(dh) do
+    if not since or day < since then since = day end
+    for hk, b in pairs(m[mac] or {}) do
+      local idx = (tonumber(hk) or -1) + 1
+      if idx >= 1 and idx <= 24 then hours[idx] = hours[idx] + b end
+    end
+  end
+  local sites = nil
+  local act2 = loadAct()
+  if st.track.enabled and type(act2.agg) == "table" then
+    local nm, agg = ipNameMap(), {}
+    local from = os.date("%Y-%m-%d", os.time() - (n - 1) * 86400)
+    for day, macs in pairs(act2.agg) do
+      if day >= from and macs[mac] then
+        for h0, v in pairs(macs[mac]) do
+          local name = nm(h0)
+          local e = agg[name] or { host = name, n = 0, d = 0, u = 0 }
+          e.n, e.d, e.u = e.n + (v.n or 0), e.d + (v.d or 0), e.u + (v.u or 0)
+          agg[name] = e
+        end
+      end
+    end
+    sites = {}
+    for _, v in pairs(agg) do sites[#sites + 1] = v end
+    table.sort(sites, function(x, y) return x.d + x.u > y.d + y.u end)
+    while #sites > 8 do table.remove(sites) end
+  end
+  reply({ ok = true, mac = mac, days = n, series = series, total = { d = td, u = tu }, active = nd, peak = peak, first = first,
+    share = net > 0 and (td + tu) / net or 0, hours = hours, hours_since = since, sites = sites, tracking = st.track.enabled and true or false })
 
 elseif act == "reboot" then
   bg("sleep 2; reboot"); reply({ ok = true })

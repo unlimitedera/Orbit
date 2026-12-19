@@ -1,5 +1,12 @@
 # Orbit changelog
 
+## 2.30.0
+- New **Usage history** on every device. Open a device and tap it to see data used per day for 30 days, 90 days or a year, the busiest hours of the day, the busiest day, its share of the whole network, and the sites it used most. Busy hours fill in as the router records them, starting from this update.
+- Backups are now small and safe to share. The **Orbit backup** holds your device names, rules, schedules, limits, notes and usage history in about 30 KB. It no longer includes your panel password, login sessions or the router's private SSH keys. Before, the backup was 3.4 MB and held all of those.
+- **Restore** now shows what is inside the file before anything changes, and asks which part to restore. Usage history is merged, so restoring an older file never erases newer days. A copy of your current settings is kept first. Files that are damaged or unsafe are refused.
+- The **Full router backup** is a separate button. It also saves router settings, WiFi and VPN servers.
+- The day charts in Arabic now run in the same direction as their date labels.
+
 ## 2.29.1
 - The update window now lists the steps (download, check, install) with a tick for each finished one, plus the amount downloaded.
 - The window closes and the panel reloads by itself when the update finishes, including when you go back to an older version. Before, it could stay on the screen.

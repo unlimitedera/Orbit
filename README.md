@@ -34,14 +34,15 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 | Area | What you get |
 |---|---|
 | **Home** | VPN status with country flag, live speed, RAM, uptime, one-tap server switch with a progress screen. |
-| **Devices** | Every device by name, with its own speed limit, data limit, fixed IP, block switch and VPN switch. iPhones and Androids both get proper names. Offline devices stay listed below the connected ones, and you can remove the ones you no longer want. |
+| **Devices** | Every device by name, with its own speed limit, data limit, fixed IP, block switch and VPN switch. iPhones and Androids both get proper names. Offline devices stay listed below the connected ones, and you can remove the ones you no longer want. Tap **Usage history** on a device to see its data per day for 30 days, 90 days or a year, its busiest hours, and its most used sites. |
 | **Data** | Usage per day, per device and per connection. Billing cycles and a projection for the month. Tap a day to see its devices, busiest time, blocked ads and most used websites. |
 | **Filters** | Ad blocking with 340,000+ domains (AdGuard and HaGeZi Pro lists) and a blocked-ads counter. A switch for each device. Works with the VPN on or off. |
 | **Parental controls** | Per device: block adult sites, block categories (social, video, games, gambling, dating, AI), block your own sites, pick days and hours, set a daily time limit. |
 | **Speed test** | Test from the router itself, so you see what your line really delivers, even when you are away from home. |
 | **Remote access** | Open the panel from anywhere through your own private ZeroTier network. |
 | **Notifications** | New device joined. A device used up its data. A child used up the daily internet time. Alerts on your phone through the Android app, plus optional push messages. |
-| **Router tools** | WiFi and guest WiFi with QR codes, port forwarding, DMZ, schedules, LEDs, backup and restore, router password. |
+| **Backup and restore** | A small backup (about 30 KB) of your device names, rules, schedules, limits, notes and usage history. It never contains your panel password, login sessions or the router's private keys. A restore shows what is inside first, and usage history is merged, so newer days are never lost. A separate full backup adds router settings, WiFi and VPN servers. |
+| **Router tools** | WiFi and guest WiFi with QR codes, port forwarding, DMZ, schedules, LEDs, router password. |
 
 <br>
 
@@ -55,6 +56,11 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 <img src="docs/img/day.png" width="230" alt="Tap a day in Data to see what happened that day">&nbsp;&nbsp;
 <img src="docs/img/speed.png" width="230" alt="Speed test through the router's VPN">&nbsp;&nbsp;
 <img src="docs/img/about.png" width="230" alt="About and updates">
+</div>
+
+<div align="center">
+<img src="docs/img/device_history.png" width="440" alt="Usage history of one device, in English and Arabic">&nbsp;&nbsp;
+<img src="docs/img/backup_restore.png" width="440" alt="Restore shows what is inside a backup before anything changes">
 </div>
 
 ---
@@ -274,14 +280,21 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 | القسم | هتاخد إيه |
 |---|---|
 | **الرئيسية** | حالة الـ VPN مع علم الدولة، السرعة اللحظية، الرامات، مدة التشغيل، وتبديل السيرفر بلمسة واحدة. |
-| **الأجهزة** | كل جهاز باسمه، وليه حد سرعة وحد بيانات وIP ثابت وزرار حظر وزرار VPN. الآيفون والأندرويد بياخدوا أسماء صح. الأجهزة غير المتصلة بتفضل ظاهرة تحت المتصلة، وتقدر تشيل اللي مش عايزه. |
+| **الأجهزة** | كل جهاز باسمه، وليه حد سرعة وحد بيانات وIP ثابت وزرار حظر وزرار VPN. الآيفون والأندرويد بياخدوا أسماء صح. الأجهزة غير المتصلة بتفضل ظاهرة تحت المتصلة، وتقدر تشيل اللي مش عايزه. وعلى أي جهاز اضغط **سجل الاستهلاك** تشوف بياناته في اليوم لمدة 30 يوم أو 90 يوم أو سنة، وأكتر ساعاته ازدحامًا، وأكتر المواقع اللي استخدمها. |
 | **البيانات** | الاستهلاك في اليوم وللجهاز وللاتصال. دورات الفواتير وتوقع الشهر. اضغط على أي يوم تشوف أجهزته ووقت الذروة والإعلانات المحظورة وأكتر المواقع استخدامًا. |
 | **الفلاتر** | حظر إعلانات لأكتر من 340 ألف دومين (قوائم AdGuard وHaGeZi Pro) وعداد للإعلانات المحظورة. زرار لكل جهاز، وبيشتغل والـ VPN شغال أو واقف. |
 | **الرقابة الأبوية** | لكل جهاز: حظر المواقع الإباحية، حظر فئات (سوشيال، فيديو، ألعاب، قمار، تعارف، ذكاء اصطناعي)، حظر مواقعك انت، تحديد الأيام والساعات، وحد يومي للوقت. |
 | **اختبار السرعة** | بيقيس من الراوتر نفسه، فتشوف اللي خطك بيدّيه فعلًا، حتى وانت بعيد عن البيت. وكمان من الراوتر عن طريق الـ VPN، فتشوف السرعة الحقيقية اللي الـ VPN بيدّيها. |
 | **الدخول من بعيد** | افتح اللوحة من أي مكان عن طريق شبكة ZeroTier الخاصة بيك. |
 | **الإشعارات** | جهاز جديد دخل الشبكة. جهاز خلّص بياناته. طفل خلّص وقت الإنترنت اليومي. وتنبيهات على موبايلك من تطبيق الأندرويد، وإشعارات اختيارية تانية. |
-| **أدوات الراوتر** | واي فاي وواي فاي الضيوف مع QR، فتح بورتات، DMZ، جداول، LED، نسخ احتياطي واسترجاع، وباسورد الراوتر. |
+| **النسخ الاحتياطي** | نسخة صغيرة (حوالي 30 كيلوبايت) فيها أسماء الأجهزة والقواعد والمواعيد والحدود والملاحظات وسجل الاستهلاك. مفيهاش باسورد اللوحة ولا جلسات الدخول ولا مفاتيح الراوتر الخاصة. والاستعادة بتعرضلك اللي جوا الملف الأول، وسجل الاستهلاك بيتدمج فمفيش أيام جديدة بتضيع. ونسخة كاملة منفصلة بتضيف إعدادات الراوتر والواي فاي وسيرفرات الـ VPN. |
+| **أدوات الراوتر** | واي فاي وواي فاي الضيوف مع QR، فتح بورتات، DMZ، جداول، LED، وباسورد الراوتر. |
+
+
+<div align="center">
+<img src="docs/img/device_history.png" width="440" alt="سجل استهلاك جهاز واحد بالإنجليزي والعربي">&nbsp;&nbsp;
+<img src="docs/img/backup_restore.png" width="440" alt="الاستعادة بتعرض اللي جوا النسخة قبل أي تغيير">
+</div>
 
 ---
 
