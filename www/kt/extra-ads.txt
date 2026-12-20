@@ -47,3 +47,4 @@ mssl.fwmrm.net
 cd.connatix.com
 capi.connatix.com
 vid.connatix.com
+rubiconproject.com
