@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.32.0
+- New **Orbit** theme, a space look built on our logo. A deep navy sky with slowly twinkling stars, glass cards and an indigo to violet glow. The logo keeps its ring and dot, with a gradient ring and a glowing mint dot. The stars stand still if you turn off Seasonal effects or your phone asks for reduced motion. Pick it in System, Appearance.
+
 ## 2.31.3
 - The close button on the weekly report is now a clean, centered circle, with no stray ring around it.
 
