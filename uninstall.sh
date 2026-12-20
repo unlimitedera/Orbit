@@ -17,6 +17,7 @@ for cfg in wireless network dhcp firewall; do
 done
 [ -f /etc/kt/orig_index.html ] && cp /etc/kt/orig_index.html /www/index.html
 rm -f /tmp/kt_* /tmp/kt.nft /tmp/ad.*
+rm -f /usr/share/luci/menu.d/luci-app-orbit.json /www/luci-static/resources/view/orbit.js; rm -f /tmp/luci-indexcache* 2>/dev/null; rm -rf /tmp/luci-modulecache
 rm -rf /www/kt /www/orbit /www/cgi-bin/kt /etc/init.d/kt /etc/kt
 /etc/init.d/dnsmasq restart >/dev/null 2>&1
 # apply the removed guest WiFi after this script has finished, so the connection that runs it is not cut

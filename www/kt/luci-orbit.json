@@ -1,0 +1,10 @@
+{
+	"admin/services/orbit": {
+		"title": "Orbit",
+		"order": 1,
+		"action": {
+			"type": "view",
+			"path": "orbit"
+		}
+	}
+}

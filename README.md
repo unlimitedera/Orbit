@@ -75,7 +75,7 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 ## On a computer
 
 The same panel works in any browser. On a wide screen the menu sits on the left and the cards use the extra space.
-Open `http://orbit.home` (it goes straight to the dashboard) or `http://192.168.2.1/orbit/` on a computer connected to the router.
+Open `http://orbit.home` (it goes straight to the dashboard) or `http://192.168.2.1/orbit/` on a computer connected to the router. Orbit also appears in the router page under Services, Orbit.
 
 <table>
 <tr><td width="50%"><a href="docs/img/desk_devices.png"><img src="docs/img/desk_devices.png" alt="Devices"></a></td><td width="50%"><a href="docs/img/desk_data.png"><img src="docs/img/desk_data.png" alt="Data usage"></a></td></tr>
@@ -323,7 +323,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 ## على الكمبيوتر
 
 نفس اللوحة بتشتغل في أي متصفح. على الشاشة العريضة القايمة بتبقى على الشمال والكروت بتاخد المساحة الزيادة.
-افتح <span dir="ltr">`http://192.168.2.1/orbit/`</span> أو <span dir="ltr">`http://orbit.home`</span> (بيفتح الداشبورد على طول) على كمبيوتر متوصل بالراوتر.
+افتح <span dir="ltr">`http://192.168.2.1/orbit/`</span> أو <span dir="ltr">`http://orbit.home`</span> (بيفتح الداشبورد على طول) على كمبيوتر متوصل بالراوتر. وبيظهر كمان في صفحة الراوتر تحت Services ثم Orbit.
 
 <table>
 <tr><td width="50%"><a href="docs/img/desk_devices.png"><img src="docs/img/desk_devices.png" alt="Devices"></a></td><td width="50%"><a href="docs/img/desk_data.png"><img src="docs/img/desk_data.png" alt="Data usage"></a></td></tr>

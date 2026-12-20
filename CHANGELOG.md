@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.36.0
+- **Orbit now shows in the router page.** Open Services, then Orbit, and the dashboard opens inside it, with a button to open it in its own page. It appears by itself within a minute of updating, and Uninstall removes it again.
+
 ## 2.35.1
 - The extra ad list now also blocks `rubiconproject.com`.
 

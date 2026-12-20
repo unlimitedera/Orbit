@@ -1782,7 +1782,7 @@ end
 -- fetch only the files Orbit needs, straight from GitHub, into the same layout as the package.
 function UP.fetchFiles(ref, dir, proxy)
   local base = (UP.RT ~= "" and os.getenv("KT_TEST_RAW")) or ("https://raw.githubusercontent.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/" .. ref .. "/")
-  local panel = { "index.html", "manifest.json", "sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "qr.js", "extra-ads.txt", "extra-apps.txt" }
+  local panel = { "index.html", "manifest.json", "sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "qr.js", "extra-ads.txt", "extra-apps.txt", "luci-orbit.js", "luci-orbit.json" }
   local body, code = ghFetch("https://api.github.com/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/contents/www/kt?ref=" .. ref)
   local list = code == 200 and json.parse(body) or nil
   if type(list) == "table" and #list > 0 then
@@ -2149,6 +2149,20 @@ function KTX.health(st)
   return r
 end
 
+-- Shows Orbit in the router page (Services, Orbit): copies two small files into LuCI when they are missing or changed.
+local function ensureLuci()
+  if not exists("/usr/share/luci/menu.d") then return end
+  local P = exists("/www/orbit/luci-orbit.json") and "/www/orbit" or "/www/kt"
+  local changed = false
+  for _, f in ipairs({ { P .. "/luci-orbit.json", "/usr/share/luci/menu.d/luci-app-orbit.json" }, { P .. "/luci-orbit.js", "/www/luci-static/resources/view/orbit.js" } }) do
+    local a = readfile(f[1])
+    if a and a ~= readfile(f[2]) then
+      os.execute("mkdir -p " .. q(f[2]:match("^(.*)/[^/]*$")))
+      writefile(f[2], a); changed = true
+    end
+  end
+  if changed then os.execute("rm -f /tmp/luci-indexcache* 2>/dev/null; rm -rf /tmp/luci-modulecache 2>/dev/null") end
+end
 local function tick()
   local st = loadState()
   writefile("/tmp/kt_tick_ts", tostring(os.time()))
@@ -2171,6 +2185,7 @@ local function tick()
   if tonumber(os.date("%M")) == 7 or tonumber(os.date("%M")) == 37 then pcall(checkUpdate) end
   local min = tonumber(os.date("%M"))
   pcall(webMigrate)
+  pcall(ensureLuci)
   pcall(renameLabels)
   pcall(seenTick, min == 0)
   if min == 0 then saveUsage(loadUsage(), true); pcall(saveHours, loadHours(), true); pcall(saveDH, loadDH(), true); if st.track.enabled then pcall(saveActFlash) end end
