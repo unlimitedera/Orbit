@@ -38,6 +38,11 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         sp = getSharedPreferences("orbit", MODE_PRIVATE);
+        // addresses saved by older versions end in /kt/: show and use /orbit/ (the app still falls back to /kt/ for a router on an old Orbit)
+        for (String k : new String[]{"home", "remote"}) {
+            String v = sp.getString(k, "");
+            if (v.contains("/kt/")) sp.edit().putString(k, v.replace("/kt/", "/orbit/")).apply();
+        }
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         web = new WebView(this);

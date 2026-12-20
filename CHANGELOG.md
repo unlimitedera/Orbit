@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.33.1
+- **`http://orbit.home` now opens the dashboard directly.** You no longer need to add `/orbit` to the end. The router's own address (192.168.2.1) still opens the router login page.
+- Every address shown in the panel and in the README now uses the new form. The Android app (2.24.1) also rewrites any saved address that still ends in `/kt/` to `/orbit/` as soon as it starts, including the remote (ZeroTier) address.
+
 ## 2.33.0
 - **You hear about updates sooner.** The router now checks for a new Orbit twice an hour instead of every 6 hours, and adds an "Orbit update available" alert once per version. It shows in the bell and as a phone notification in the Android app. Tapping it opens System.
 - **Android app (2.24.0):** it checks for a new app every 15 minutes while it is open, and in the background about once an hour. A notification tells you once per version, and tapping it opens the update prompt.

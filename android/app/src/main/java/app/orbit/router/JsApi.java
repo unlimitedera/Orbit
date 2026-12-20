@@ -161,6 +161,7 @@ JsApi(MainActivity a) { this.a = a; }
         if (u.isEmpty()) return "";
         if (!u.startsWith("http://") && !u.startsWith("https://")) u = "http://" + u;
         if (!u.endsWith("/")) u = u + "/";
+        u = u.replace("/kt/", "/orbit/");   // the old address
         if (!u.contains("/orbit/") && !u.contains("/kt/")) u = u + "orbit/";
         return u;
     }
