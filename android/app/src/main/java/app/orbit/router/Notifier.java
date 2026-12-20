@@ -64,10 +64,26 @@ class Notifier {
         show(c, 9001, a ? "تنبيهات Orbit شغالة" : "Orbit alerts are on", a ? "هتوصلك هنا تنبيهات الأجهزة الجديدة وحد البيانات." : "You will see new devices and data limits here.");
     }
 
+    // Looks (at most once an hour) for a newer Orbit app and tells you once per version.
+    static void appUpdate(Context c, SharedPreferences sp) throws Exception {
+        long now = System.currentTimeMillis();
+        if (now - sp.getLong("upd_bg_at", 0) < 55L * 60 * 1000) return;
+        String v = Updater.fetch(Updater.BASE + "APP_VERSION?t=" + (now / 60000), 8000).trim();
+        if (!v.matches("\\d+\\.\\d+\\.\\d+")) return;
+        sp.edit().putLong("upd_bg_at", now).apply();
+        if (Updater.num(v) <= Updater.num(Updater.installed(c))) return;
+        if (v.equals(sp.getString("upd_notified", ""))) return;
+        sp.edit().putString("upd_notified", v).apply();
+        boolean a = ar(sp);
+        show(c, 9005, a ? "تحديث جديد لتطبيق Orbit" : "Orbit app update available",
+            a ? "النسخة " + v + " جاهزة. اضغط عشان تحدّث." : "Version " + v + " is ready. Tap to update.", "appupdate");
+    }
+
     // One check. Called by the background job.
     static void run(Context c) {
         SharedPreferences sp = c.getSharedPreferences("orbit", Context.MODE_PRIVATE);
         if (!sp.getBoolean("alerts", true)) return;
+        try { appUpdate(c, sp); } catch (Throwable t) { }
         String sid = sp.getString("sid", "");
         if (sid.isEmpty()) return;
         String[] bases = {sp.getString("home", ""), sp.getString("remote", "")};

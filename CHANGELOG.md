@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.33.0
+- **You hear about updates sooner.** The router now checks for a new Orbit twice an hour instead of every 6 hours, and adds an "Orbit update available" alert once per version. It shows in the bell and as a phone notification in the Android app. Tapping it opens System.
+- **Android app (2.24.0):** it checks for a new app every 15 minutes while it is open, and in the background about once an hour. A notification tells you once per version, and tapping it opens the update prompt.
+- **The Android app now uses the current `/orbit/` address.** An older saved `/kt/` address is switched to `/orbit/` automatically the next time the app connects, so the app can no longer show an old saved copy of the panel.
+
 ## 2.32.1
 - The panel now always shows the newest version. If the Android app or a browser is holding an old copy of the page, the panel notices and loads the new one by itself. The Android app (2.23.0) no longer keeps a saved copy of the panel at all.
 

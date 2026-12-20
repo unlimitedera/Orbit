@@ -1592,6 +1592,14 @@ local function checkUpdate()
   local inst = installedVersion()
   local r = { ok = true, installed = inst, latest = ver, newer = (verNum(ver) or 0) > (verNum(inst) or 0), notes = notes, ts = os.time() }
   writefile(UPD_CACHE, json.stringify(r))
+  -- one alert per new version, so the bell and the phone can tell you
+  if r.newer then
+    local st = loadState()
+    if st.notify.upd_seen ~= ver then
+      st.notify.upd_seen = ver; saveState(st)
+      notify(st, "update", ver, "", "Orbit update available", "Orbit " .. ver .. " is ready. Open System to update.")
+    end
+  end
   return r
 end
 -- ---------- backup and restore ----------
@@ -2148,7 +2156,7 @@ local function tick()
   pcall(KTX.guestTick, st)
   pcall(KTX.weeklyTick, st)
   pcall(KTX.backupTick, st)
-  if tonumber(os.date("%H")) % 6 == 0 and tonumber(os.date("%M")) == 7 then pcall(checkUpdate) end
+  if tonumber(os.date("%M")) == 7 or tonumber(os.date("%M")) == 37 then pcall(checkUpdate) end
   local min = tonumber(os.date("%M"))
   pcall(webMigrate)
   pcall(renameLabels)

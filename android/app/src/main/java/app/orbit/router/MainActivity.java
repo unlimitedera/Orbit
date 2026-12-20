@@ -78,11 +78,17 @@ public class MainActivity extends Activity {
 
     // a screen of the panel to open once it has loaded, for example "weekly" when the weekly summary notification is tapped
     private String pendingRoute = "";
+    private boolean wantUpdateAsk = false;
+    private final android.os.Handler tick = new android.os.Handler();
+    private final Runnable recheck = new Runnable() {
+        public void run() { if (up != null) up.check(false); tick.postDelayed(this, 15L * 60 * 1000); }
+    };
 
     private void route(Intent i) {
         if (i != null && i.getStringExtra("route") != null) {
             String r = i.getStringExtra("route");
             pendingRoute = r != null && r.matches("[a-z]{1,16}") ? r : "";
+            if (pendingRoute.equals("appupdate")) { pendingRoute = ""; wantUpdateAsk = true; }
         }
         if (i != null && "app.orbit.router.SETUP".equals(i.getAction())) { showPage(SETUP); return; }
         if (!configured()) showPage(SETUP);
@@ -100,12 +106,18 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) { super.onNewIntent(i); route(i); }
 
     @Override
-    protected void onPause() { super.onPause(); pausedAt = System.currentTimeMillis(); }
+    protected void onPause() { super.onPause(); pausedAt = System.currentTimeMillis(); tick.removeCallbacks(recheck); }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (up != null) { if (up.wantInstall && up.canInstall()) up.install(); else up.autoCheck(); }
+        if (up != null) {
+            if (wantUpdateAsk) { wantUpdateAsk = false; sp.edit().remove("upd_skip").apply(); up.check(false); }
+            else if (up.wantInstall && up.canInstall()) up.install(); else up.autoCheck();
+        }
+        // while the app is open, look for a new version every 15 minutes
+        tick.removeCallbacks(recheck);
+        tick.postDelayed(recheck, 15L * 60 * 1000);
         String u = web.getUrl();
         if (pausedAt > 0 && configured() && u != null && !u.equals(SETUP)
                 && (onFailPage || System.currentTimeMillis() - pausedAt > 10 * 60 * 1000)) connect();
@@ -118,8 +130,14 @@ public class MainActivity extends Activity {
     // Routers on older Orbit versions answer at /kt/, newer ones at /orbit/ (and keep /kt/ as a link). Try the saved address, then the other one.
     static String pickUrl(String base, int ms) {
         if (base == null || base.isEmpty()) return null;
+        // the current address is /orbit/, so try it first, even when an older /kt/ address was saved
+        if (base.contains("/kt/")) {
+            String neu = base.replace("/kt/", "/orbit/");
+            if (reach(neu, ms)) return neu;
+            return reach(base, ms) ? base : null;
+        }
         if (reach(base, ms)) return base;
-        String alt = base.contains("/orbit/") ? base.replace("/orbit/", "/kt/") : base.contains("/kt/") ? base.replace("/kt/", "/orbit/") : null;
+        String alt = base.contains("/orbit/") ? base.replace("/orbit/", "/kt/") : null;
         return alt != null && reach(alt, ms) ? alt : null;
     }
 
@@ -156,6 +174,13 @@ public class MainActivity extends Activity {
             if (pick == null) pick = pickUrl(remote, 7000);
             if (pick == null) pick = pickUrl(home, 4000);
             final String go = pick;
+            // an old saved /kt/ address is replaced by the working /orbit/ one
+            if (go != null && go.contains("/orbit/")) {
+                SharedPreferences.Editor ed = sp.edit();
+                if (home.contains("/kt/") && go.startsWith(home.substring(0, home.indexOf("/kt/")))) ed.putString("home", go);
+                if (remote.contains("/kt/") && go.startsWith(remote.substring(0, remote.indexOf("/kt/")))) ed.putString("remote", go);
+                ed.apply();
+            }
             runOnUiThread(() -> {
                 if (token != connectToken) return;
                 clearHistoryNext = true;

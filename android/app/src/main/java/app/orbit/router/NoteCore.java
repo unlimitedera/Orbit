@@ -76,7 +76,7 @@ public class NoteCore {
     }
 
     // Which panel screen a tap on this alert should open ("" means the panel's home).
-    public static String route(Note n) { return n.kind.equals("weekly") ? "weekly" : ""; }
+    public static String route(Note n) { return n.kind.equals("weekly") ? "weekly" : n.kind.equals("update") ? "system" : ""; }
 
     public static long newest(List<Note> l) { return l.isEmpty() ? 0 : l.get(0).ts; }
 
@@ -112,6 +112,9 @@ public class NoteCore {
             m = ar ? "الاستهلاك " + gb + " جيجا" + (ch.isEmpty() ? "" : " (" + ch + " عن الأسبوع اللي فات)") + (top.isEmpty() ? "" : ". الأكتر: " + top)
                    : "Home used " + gb + " GB" + (ch.isEmpty() ? "" : " (" + ch + " vs last week)") + (top.isEmpty() ? "" : ". Most: " + top);
             m += ar ? ". اضغط تشوف التقرير." : ". Tap to see the report.";
+        } else if (n.kind.equals("update")) {
+            t = ar ? "تحديث جديد لـ Orbit" : "Orbit update available";
+            m = ar ? "النسخة " + name + " جاهزة. اضغط تحدّث لوحة الراوتر." : "Version " + name + " is ready. Tap to update your router panel.";
         } else if (n.kind.equals("dalert")) {
             String[] p = n.b.split("/");
             String used = p.length > 0 ? p[0] : "", cap = p.length > 1 ? p[1] : "";
