@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="Orbit">
 <script>
 (function(){try{
-  var TACC={midnight:'blue',graphite:'silver',ocean:'teal',nord:'indigo',forest:'green',dusk:'purple',rose:'pink',mocha:'gold',aurora:'blue',orbit:'indigo',sunset:'coral',light:'blue',sand:'gold',mint:'green',lavender:'indigo',christmas:'red',ramadan:'gold',eid:'pink',adha:'green'};
+  var TACC={midnight:'blue',graphite:'silver',ocean:'teal',nord:'indigo',forest:'green',dusk:'purple',rose:'pink',mocha:'gold',aurora:'blue',orbit:'indigo',glassl:'blue',glassd:'blue',sunset:'coral',light:'blue',sand:'gold',mint:'green',lavender:'indigo',christmas:'red',ramadan:'gold',eid:'pink',adha:'green'};
   window.TACC=TACC;
   var th=localStorage.kt_theme||'midnight',ac=localStorage.kt_accent,r=document.documentElement;
   if(th==='auto')th=matchMedia('(prefers-color-scheme: light)').matches?'light':'midnight';
@@ -60,15 +60,15 @@
 [data-accent=silver]{--accent:#d1d1d6;--on-accent:#111}
 [data-accent=lime]{--accent:#a8e63d;--on-accent:#132200}
 /* on light themes the bright accents get a deeper shade so links and buttons stay readable */
-[data-theme=light][data-accent=yellow],[data-theme=sand][data-accent=yellow],[data-theme=mint][data-accent=yellow],[data-theme=lavender][data-accent=yellow]{--accent:#a67c00;--on-accent:#fff}
-[data-theme=light][data-accent=lime],[data-theme=sand][data-accent=lime],[data-theme=mint][data-accent=lime],[data-theme=lavender][data-accent=lime]{--accent:#4d7c0f;--on-accent:#fff}
-[data-theme=light][data-accent=mint],[data-theme=sand][data-accent=mint],[data-theme=mint][data-accent=mint],[data-theme=lavender][data-accent=mint]{--accent:#0f8a6a;--on-accent:#fff}
-[data-theme=light][data-accent=silver],[data-theme=sand][data-accent=silver],[data-theme=mint][data-accent=silver],[data-theme=lavender][data-accent=silver]{--accent:#636366;--on-accent:#fff}
-[data-theme=light][data-accent=green],[data-theme=sand][data-accent=green],[data-theme=mint][data-accent=green],[data-theme=lavender][data-accent=green]{--accent:#178a3a;--on-accent:#fff}
-[data-theme=light][data-accent=teal],[data-theme=sand][data-accent=teal],[data-theme=mint][data-accent=teal],[data-theme=lavender][data-accent=teal]{--accent:#0e8aa3;--on-accent:#fff}
-[data-theme=light][data-accent=orange],[data-theme=sand][data-accent=orange],[data-theme=mint][data-accent=orange],[data-theme=lavender][data-accent=orange]{--accent:#c2670a;--on-accent:#fff}
-[data-theme=light][data-accent=gold],[data-theme=sand][data-accent=gold],[data-theme=mint][data-accent=gold],[data-theme=lavender][data-accent=gold]{--accent:#9a6f1c;--on-accent:#fff}
-[data-theme=light][data-accent=coral],[data-theme=sand][data-accent=coral],[data-theme=mint][data-accent=coral],[data-theme=lavender][data-accent=coral]{--accent:#e4572e;--on-accent:#fff}
+[data-theme=light][data-accent=yellow],[data-theme=sand][data-accent=yellow],[data-theme=mint][data-accent=yellow],[data-theme=lavender][data-accent=yellow],[data-theme=glassl][data-accent=yellow]{--accent:#a67c00;--on-accent:#fff}
+[data-theme=light][data-accent=lime],[data-theme=sand][data-accent=lime],[data-theme=mint][data-accent=lime],[data-theme=lavender][data-accent=lime],[data-theme=glassl][data-accent=lime]{--accent:#4d7c0f;--on-accent:#fff}
+[data-theme=light][data-accent=mint],[data-theme=sand][data-accent=mint],[data-theme=mint][data-accent=mint],[data-theme=lavender][data-accent=mint],[data-theme=glassl][data-accent=mint]{--accent:#0f8a6a;--on-accent:#fff}
+[data-theme=light][data-accent=silver],[data-theme=sand][data-accent=silver],[data-theme=mint][data-accent=silver],[data-theme=lavender][data-accent=silver],[data-theme=glassl][data-accent=silver]{--accent:#636366;--on-accent:#fff}
+[data-theme=light][data-accent=green],[data-theme=sand][data-accent=green],[data-theme=mint][data-accent=green],[data-theme=lavender][data-accent=green],[data-theme=glassl][data-accent=green]{--accent:#178a3a;--on-accent:#fff}
+[data-theme=light][data-accent=teal],[data-theme=sand][data-accent=teal],[data-theme=mint][data-accent=teal],[data-theme=lavender][data-accent=teal],[data-theme=glassl][data-accent=teal]{--accent:#0e8aa3;--on-accent:#fff}
+[data-theme=light][data-accent=orange],[data-theme=sand][data-accent=orange],[data-theme=mint][data-accent=orange],[data-theme=lavender][data-accent=orange],[data-theme=glassl][data-accent=orange]{--accent:#c2670a;--on-accent:#fff}
+[data-theme=light][data-accent=gold],[data-theme=sand][data-accent=gold],[data-theme=mint][data-accent=gold],[data-theme=lavender][data-accent=gold],[data-theme=glassl][data-accent=gold]{--accent:#9a6f1c;--on-accent:#fff}
+[data-theme=light][data-accent=coral],[data-theme=sand][data-accent=coral],[data-theme=mint][data-accent=coral],[data-theme=lavender][data-accent=coral],[data-theme=glassl][data-accent=coral]{--accent:#e4572e;--on-accent:#fff}
 [data-theme=nord][data-accent=indigo]{--accent:#7d7bff}
 
 [data-theme=christmas]{--bg:#0a1710;--card:#13281c;--card2:#1c3a29;--line:rgba(255,220,200,.13);--tx:#fff8f0;--tx2:#bcd2c2;--tx3:#86a592;--bar:rgba(10,23,16,.82);--shadow:none;color-scheme:dark}
@@ -380,6 +380,24 @@ table.mini-t{width:100%;border-collapse:collapse}
 [data-theme=orbit] .ob svg rect{fill:url(#orbTile);stroke:rgba(255,255,255,.14);stroke-width:3}
 [data-theme=orbit] .ob svg circle[stroke]{stroke:url(#orbRing)}
 [data-theme=orbit] .ob svg circle[fill="#30d158"]{fill:#46f0b0;filter:drop-shadow(0 0 16px rgba(70,240,176,.8))}
+/* Glass Dark and Glass Light: translucent, blurred surfaces over a soft colour field, with a bright rim like frosted glass */
+[data-theme=glassd]{--bg:#0a0b12;--card:rgba(255,255,255,.09);--card2:rgba(255,255,255,.10);--line:rgba(255,255,255,.16);--tx:#fff;--tx2:rgba(235,240,255,.72);--tx3:rgba(225,232,255,.48);--bar:rgba(18,20,32,.55);--shadow:0 10px 30px rgba(0,0,0,.35);color-scheme:dark}
+[data-theme=glassd] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(520px 520px at 8% 6%,rgba(58,110,255,.55),transparent 70%),radial-gradient(480px 480px at 100% 22%,rgba(255,80,150,.34),transparent 70%),radial-gradient(560px 560px at 30% 100%,rgba(0,200,190,.30),transparent 70%),radial-gradient(420px 420px at 85% 92%,rgba(255,150,60,.20),transparent 70%)}
+[data-theme=glassl]{--bg:#e6ebf6;--card:rgba(255,255,255,.58);--card2:rgba(255,255,255,.55);--line:rgba(255,255,255,.75);--tx:#0b1020;--tx2:rgba(20,28,60,.68);--tx3:rgba(20,28,60,.46);--bar:rgba(235,240,252,.6);--shadow:0 10px 30px rgba(40,60,130,.14);color-scheme:light}
+[data-theme=glassl] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(520px 520px at 6% 4%,rgba(90,150,255,.55),transparent 70%),radial-gradient(480px 480px at 100% 20%,rgba(255,130,190,.42),transparent 70%),radial-gradient(560px 560px at 28% 100%,rgba(70,220,190,.40),transparent 70%),radial-gradient(420px 420px at 90% 94%,rgba(255,190,110,.36),transparent 70%)}
+[data-theme=glassd] .card,[data-theme=glassd] .list,[data-theme=glassd] nav.side,[data-theme=glassl] .card,[data-theme=glassl] .list,[data-theme=glassl] nav.side{backdrop-filter:blur(28px) saturate(1.8);-webkit-backdrop-filter:blur(28px) saturate(1.8);border:1px solid var(--line)}
+[data-theme=glassd] .card,[data-theme=glassd] .list{box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 0 0 .5px rgba(255,255,255,.10),var(--shadow)}
+[data-theme=glassl] .card,[data-theme=glassl] .list{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(255,255,255,.6),var(--shadow)}
+[data-theme=glassd] .sheet{background:rgba(28,30,46,.74);backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 -10px 40px rgba(0,0,0,.45)}
+[data-theme=glassl] .sheet{background:rgba(248,250,255,.80);backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);box-shadow:inset 0 1px 0 #fff,0 -10px 40px rgba(40,60,130,.22)}
+[data-theme=glassd] header.top,[data-theme=glassd] nav.bottom,[data-theme=glassd] #nav,[data-theme=glassl] header.top,[data-theme=glassl] nav.bottom,[data-theme=glassl] #nav{backdrop-filter:blur(30px) saturate(1.8);-webkit-backdrop-filter:blur(30px) saturate(1.8)}
+[data-theme=glassd] .btn:not(.fill):not(.plain):not(.dang),[data-theme=glassl] .btn:not(.fill):not(.plain):not(.dang){background:var(--card2);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+[data-theme=glassd] .btn.fill{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 18px color-mix(in srgb,var(--accent) 45%,transparent)}
+[data-theme=glassl] .btn.fill{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px color-mix(in srgb,var(--accent) 38%,transparent)}
+[data-theme=glassd] .rep{background:rgba(10,11,18,.7);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px)}
+[data-theme=glassl] .rep{background:rgba(232,237,248,.72);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px)}
+[data-theme=glassd] input,[data-theme=glassd] select,[data-theme=glassd] textarea{background:rgba(255,255,255,.08)}
+[data-theme=glassl] input,[data-theme=glassl] select,[data-theme=glassl] textarea{background:rgba(255,255,255,.7)}
 </style>
 </head>
 <body>
@@ -464,7 +482,7 @@ pf_t:"Port forwarding",pf_name:"Name",pf_proto:"Protocol",pf_ext:"Outside port",
 bk_t:"Backup and restore",bk_s:"Saves your device names, rules, schedules, limits, notes and usage history. It does not include your panel password or login sessions.",bk_restore:"Restore from file",bk_confirm:"Restore this backup? Current settings are replaced. A reboot is needed to apply.",bk_bad:"This file is not a valid backup",
 up_t:"Updates",up_geo:"Update geo databases",up_s:"Runs in the background.",
 reboot_t:"Reboot",reboot_s:"Takes about 90 seconds.",reboot:"Reboot router",confirm_reboot:"Reboot the router now?",
-look:"Appearance",theme:"Theme",accent:"Accent",th_midnight:"Midnight",th_graphite:"Graphite",th_light:"Light",th_sand:"Sand",th_ocean:"Ocean",th_aurora:"Aurora",th_orbit:"Orbit",th_nord:"Nord",th_forest:"Forest",th_dusk:"Dusk",th_rose:"Rose",th_mocha:"Mocha",th_sunset:"Sunset",th_mint:"Mint",th_lavender:"Lavender",th_auto:"Auto",
+look:"Appearance",theme:"Theme",accent:"Accent",th_midnight:"Midnight",th_graphite:"Graphite",th_light:"Light",th_sand:"Sand",th_ocean:"Ocean",th_aurora:"Aurora",th_orbit:"Orbit",th_glassl:"Glass Light",th_glassd:"Glass Dark",th_nord:"Nord",th_forest:"Forest",th_dusk:"Dusk",th_rose:"Rose",th_mocha:"Mocha",th_sunset:"Sunset",th_mint:"Mint",th_lavender:"Lavender",th_auto:"Auto",
 more:"More",cancel:"Cancel",ok:"OK",logout:"Sign out",close:"Close",loading:"Loading",
 },
 ar:{
@@ -520,7 +538,7 @@ pf_t:"فتح البورتات",pf_name:"الاسم",pf_proto:"البروتوكو
 bk_t:"النسخ الاحتياطي والاستعادة",bk_s:"بيحفظ أسماء الأجهزة والقواعد والمواعيد والحدود والملاحظات وسجل الاستهلاك. مش بيشمل باسورد اللوحة ولا جلسات الدخول.",bk_restore:"استعادة من ملف",bk_confirm:"استعادة هذه النسخة؟ الإعدادات الحالية هتتبدل. محتاج إعادة تشغيل للتطبيق.",bk_bad:"الملف ده مش نسخة احتياطية صالحة",
 up_t:"التحديثات",up_geo:"تحديث قواعد الـ geo",up_s:"بيشتغل في الخلفية.",
 reboot_t:"إعادة التشغيل",reboot_s:"تستغرق حوالي 90 ثانية.",reboot:"إعادة تشغيل الراوتر",confirm_reboot:"إعادة تشغيل الراوتر الآن؟",
-look:"المظهر",theme:"الثيم",accent:"اللون",th_midnight:"منتصف الليل",th_graphite:"جرافيت",th_light:"فاتح",th_sand:"رملي",th_ocean:"محيط",th_aurora:"شفق",th_orbit:"أوربت",th_nord:"نورد",th_forest:"غابة",th_dusk:"غسق",th_rose:"عنابي",th_mocha:"موكا",th_sunset:"غروب",th_mint:"نعناع",th_lavender:"لافندر",th_auto:"تلقائي",
+look:"المظهر",theme:"الثيم",accent:"اللون",th_midnight:"منتصف الليل",th_graphite:"جرافيت",th_light:"فاتح",th_sand:"رملي",th_ocean:"محيط",th_aurora:"شفق",th_orbit:"أوربت",th_glassl:"زجاج فاتح",th_glassd:"زجاج داكن",th_nord:"نورد",th_forest:"غابة",th_dusk:"غسق",th_rose:"عنابي",th_mocha:"موكا",th_sunset:"غروب",th_mint:"نعناع",th_lavender:"لافندر",th_auto:"تلقائي",
 more:"المزيد",cancel:"إلغاء",ok:"موافق",logout:"تسجيل الخروج",close:"إغلاق",loading:"جاري التحميل",
 }};
 let lang=localStorage.ktlang||((navigator.language||'').startsWith('ar')?'ar':'en');
@@ -590,7 +608,7 @@ function confirmSheet(msg,label,danger=true){
 }
 
 /* ============ theme ============ */
-const THEMES=[['midnight','#000','#1c1c1e','#2c2c2e'],['graphite','#1c1c1e','#2c2c2e','#3a3a3c'],['ocean','#06111d','#0d2133','#16324b'],['nord','#2e3440','#3b4252','#434c5e'],['forest','#08120d','#101f17','#1a3024'],['dusk','#0e0a1c','#1a1430','#271f47'],['rose','#14070c','#240f17','#371824'],['mocha','#17100c','#241a14','#352720'],['aurora','#0b0b14','#2a2a48','#5b3d8f'],['orbit','#070918','#2d1d66','#6d7dff'],['sunset','#140b10','#4a2530','#a8452f'],['light','#f2f2f7','#fff','#e5e5ea'],['sand','#f4efe6','#fffdf8','#efe8da'],['mint','#eaf5ef','#fff','#dcece3'],['lavender','#f1eefa','#fff','#e7e1f6'],['auto','#000','#fff','#8e8e93']];
+const THEMES=[['midnight','#000','#1c1c1e','#2c2c2e'],['graphite','#1c1c1e','#2c2c2e','#3a3a3c'],['ocean','#06111d','#0d2133','#16324b'],['nord','#2e3440','#3b4252','#434c5e'],['forest','#08120d','#101f17','#1a3024'],['dusk','#0e0a1c','#1a1430','#271f47'],['rose','#14070c','#240f17','#371824'],['mocha','#17100c','#241a14','#352720'],['aurora','#0b0b14','#2a2a48','#5b3d8f'],['orbit','#070918','#2d1d66','#6d7dff'],['glassl','#e6ebf6','#ffffff','#9cc3ff'],['glassd','#0a0b12','#2c3358','#4b78ff'],['sunset','#140b10','#4a2530','#a8452f'],['light','#f2f2f7','#fff','#e5e5ea'],['sand','#f4efe6','#fffdf8','#efe8da'],['mint','#eaf5ef','#fff','#dcece3'],['lavender','#f1eefa','#fff','#e7e1f6'],['auto','#000','#fff','#8e8e93']];
 const THEMES_F=[['christmas','#0a1710','#13281c','#d62828'],['ramadan','#080c26','#121a47','#f6c453'],['eid','#14072a','#231046','#ff4d8d'],['adha','#04150f','#0b2a1d','#d4a24c']];
 const FEST=['christmas','ramadan','eid','adha'];
 const ACC=[['blue','#0a84ff'],['indigo','#5e5ce6'],['purple','#bf5af2'],['pink','#ff375f'],['red','#ff453a'],['coral','#ff7a59'],['orange','#ff9f0a'],['yellow','#ffd60a'],['gold','#d4a24c'],['lime','#a8e63d'],['green','#30d158'],['mint','#63e6be'],['teal','#40c8e0'],['silver','#d1d1d6']];
@@ -1986,7 +2004,7 @@ A.speed=()=>{
 };
 
 /* ============ boot ============ */
-const PANEL_VER='2.33.1';
+const PANEL_VER='2.34.0';
 /* If the router has a newer panel than the page you are looking at (an app or browser kept an old copy), load the new one once. */
 function freshCheck(){fetch('VERSION?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
   if(/^\d+\.\d+\.\d+$/.test(v)&&v!==PANEL_VER&&!sessionStorage.kt_rl){sessionStorage.kt_rl='1';location.replace(location.pathname+'?v='+v+location.hash)}}).catch(()=>{})}

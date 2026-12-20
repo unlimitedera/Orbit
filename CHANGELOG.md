@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.34.0
+- Two new themes, **Glass Light** and **Glass Dark**, in an iOS glass style. Cards, sheets and bars are frosted and see-through, with a bright edge, over soft blue, pink and mint colour. Pick them in System, Appearance. The accent is the familiar iOS blue, and you can change it.
+
 ## 2.33.1
 - **`http://orbit.home` now opens the dashboard directly.** You no longer need to add `/orbit` to the end. The router's own address (192.168.2.1) still opens the router login page.
 - Every address shown in the panel and in the README now uses the new form. The Android app (2.24.1) also rewrites any saved address that still ends in `/kt/` to `/orbit/` as soon as it starts, including the remote (ZeroTier) address.

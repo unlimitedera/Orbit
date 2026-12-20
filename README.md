@@ -220,12 +220,16 @@ Blocking happens in the router's DNS. If a child turns on Private DNS or a VPN a
 <img src="docs/img/ar_strip.png" width="720" alt="Arabic right-to-left layout and the light theme">
 </div>
 
-Pick from 16 themes and 14 accent colours in **System → Appearance**. Each theme chooses a matching accent for you. **Orbit** is a space theme built on our logo, with a starfield and glass cards. Pick a colour to use your own, or tap Auto to go back. Auto follows your phone's light or dark setting. On the light themes the bright accents use a deeper shade so text stays readable.
+Pick from 18 themes and 14 accent colours in **System → Appearance**. Each theme chooses a matching accent for you. **Orbit** is a space theme built on our logo, with a starfield and glass cards. **Glass Light** and **Glass Dark** are iOS-style frosted glass. Pick a colour to use your own, or tap Auto to go back. Auto follows your phone's light or dark setting. On the light themes the bright accents use a deeper shade so text stays readable.
 
 During Christmas, Ramadan, Eid al-Fitr and Eid al-Adha a seasonal theme switches on by itself, with snow, lanterns, fireworks or sheep ornaments and a festive badge on the logo. Pick any other theme and Orbit keeps it. When the season ends your own theme comes back. You can also switch the effects off.
 
 <div align="center">
 <img src="docs/img/orbit_theme.png" width="620" alt="The Orbit space theme in English and Arabic">
+</div>
+
+<div align="center">
+<img src="docs/img/glass_themes.png" width="620" alt="Glass Light and Glass Dark">
 </div>
 
 <div align="center">
@@ -333,12 +337,16 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 <a href="docs/img/desk_light_home.png"><img src="docs/img/desk_light_home.png" width="49%" alt="الثيم الفاتح"></a>
 <br><sub>العربي بتصميم من اليمين للشمال، والثيم الفاتح. اضغط على أي صورة عشان تشوفها بالحجم الكامل.</sub>
 
-فيه 16 ثيم و14 لون مميز تختار منهم من **النظام ← المظهر**. كل ثيم بيختارلك لون مناسب لوحده. وثيم **Orbit** ثيم فضاء مبني على لوجو Orbit، فيه نجوم وكروت زجاجية. اختار لون لو عايز لونك، أو دوس تلقائي ترجع. الثيم التلقائي بيمشي على وضع موبايلك فاتح أو داكن.
+فيه 18 ثيم و14 لون مميز تختار منهم من **النظام ← المظهر**. كل ثيم بيختارلك لون مناسب لوحده. وثيم **Orbit** ثيم فضاء مبني على لوجو Orbit، فيه نجوم وكروت زجاجية. و**Glass Light** و**Glass Dark** ثيمات زجاج مصنفر بستايل iOS. اختار لون لو عايز لونك، أو دوس تلقائي ترجع. الثيم التلقائي بيمشي على وضع موبايلك فاتح أو داكن.
 
 وقت الكريسماس ورمضان وعيد الفطر وعيد الأضحى بيشتغل ثيم موسمي لوحده، بتلج أو فوانيس أو ألعاب نارية أو زينة خرفان وشارة مميزة على اللوجو. لو اخترت ثيم تاني بيفضل زي ما اخترته، ولما الموسم يخلص ثيمك بيرجع. وتقدر تقفل المؤثرات. وفي الثيمات الفاتحة الألوان الفاتحة بتتغير لدرجة أغمق عشان الكلام يفضل مقروء.
 
 <div align="center">
 <img src="docs/img/orbit_theme.png" width="620" alt="ثيم Orbit الفضائي بالإنجليزي والعربي">
+</div>
+
+<div align="center">
+<img src="docs/img/glass_themes.png" width="620" alt="ثيما Glass Light وGlass Dark">
 </div>
 
 <div align="center">
