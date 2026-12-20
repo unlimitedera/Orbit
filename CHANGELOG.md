@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.36.2
+- The installer now works on newer OpenWrt and ImmortalWrt (25.x). It checks what the router already has and only installs what is missing, using the right tool for that firmware. A router that has everything is left alone.
+
 ## 2.36.1
 - Installing ZeroTier from Orbit now also works on routers running ImmortalWrt 25.12 and newer.
 

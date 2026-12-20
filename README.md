@@ -118,7 +118,7 @@ Already installed? The same screen shows the version on your router and offers *
 <img src="docs/img/app_strip.png" width="720" alt="The Orbit Android app: the setup screen, checking a router that already has Orbit, and removing it">
 </div>
 
-The app checks the router first. It must be OpenWrt or ImmortalWrt, have about 3 MB free, and have LuCI.
+The app checks the router first. It must be OpenWrt or ImmortalWrt, have about 3 MB free, and have LuCI. On OpenWrt and ImmortalWrt 24.x and 25.x, the installer adds Lua and the web server only if they are missing, and leaves a router that has them untouched.
 Your router password is used for this install only. It is never saved.
 
 ### Option 2. One command
@@ -387,7 +387,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 </div>
 
 
-التطبيق بيفحص الراوتر الأول. لازم يكون OpenWrt أو ImmortalWrt، وفيه حوالي 3 ميجا فاضيين، ومعاه LuCI.
+التطبيق بيفحص الراوتر الأول. لازم يكون OpenWrt أو ImmortalWrt، وفيه حوالي 3 ميجا فاضيين، ومعاه LuCI. على نسخ 24 و25، المثبّت بيضيف Lua وسيرفر الويب بس لو ناقصين، والراوتر اللي عنده كل حاجة مبيتلمسش.
 باسورد الراوتر بيتستخدم للتثبيت ده بس. ومش بيتحفظ.
 
 ### الطريقة 2. أمر واحد

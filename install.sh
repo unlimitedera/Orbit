@@ -6,10 +6,29 @@ set -e
 URL="https://codeload.github.com/unlimitedera/Orbit/tar.gz/refs/heads/main"
 T=/tmp/orbit_install
 rm -rf $T; mkdir -p $T
-# needs a Lua web server (uhttpd) and about 2 MB of free space
+# needs about 2 MB of free space (plus the packages below if the router lacks them)
 [ -f /etc/openwrt_release ] || { echo "This is not an OpenWrt router. Nothing installed."; exit 1; }
 FREE=$(df -k /overlay 2>/dev/null | tail -1 | awk '{print $4}')
 [ -z "$FREE" ] || [ "$FREE" -ge 2000 ] || { echo "Not enough free space on the router. Nothing installed."; exit 1; }
+# What Orbit needs: Lua with two libraries, and the uhttpd web server. Routers that already have them (most ImmortalWrt builds)
+# are left alone. Only what is missing gets installed, with the package manager of that firmware: apk on 25.x, opkg on older.
+NEED=""
+command -v lua >/dev/null 2>&1 || NEED="$NEED lua"
+if command -v lua >/dev/null 2>&1; then
+  lua -e 'require "nixio"' >/dev/null 2>&1 || NEED="$NEED luci-lib-nixio"
+  lua -e 'require "luci.jsonc"' >/dev/null 2>&1 || NEED="$NEED luci-lib-jsonc"
+else NEED="$NEED luci-lib-nixio luci-lib-jsonc"; fi
+command -v uhttpd >/dev/null 2>&1 || NEED="$NEED uhttpd"
+if [ -n "$NEED" ]; then
+  REL=$(. /etc/openwrt_release; echo "$DISTRIB_RELEASE")
+  echo "Firmware $REL. Missing:$NEED"
+  if command -v apk >/dev/null 2>&1; then PM="apk"; apk update >/dev/null 2>&1 || true; apk add $NEED >/dev/null 2>&1 || true
+  elif command -v opkg >/dev/null 2>&1; then PM="opkg"; opkg update >/dev/null 2>&1 || true; opkg install $NEED >/dev/null 2>&1 || true
+  else echo "No package manager found. Install$NEED by hand, then run this again. Nothing installed."; exit 1; fi
+  command -v lua >/dev/null 2>&1 && lua -e 'require "nixio"; require "luci.jsonc"' >/dev/null 2>&1 && command -v uhttpd >/dev/null 2>&1 \
+    || { echo "Could not install$NEED with $PM. Check the router has internet and free space, then run this again. Nothing else was changed."; exit 1; }
+  echo "Installed$NEED with $PM."
+fi
 echo "Downloading Orbit..."
 if command -v curl >/dev/null 2>&1; then
   curl -sL -m 60 -o $T/o.tgz "$URL"
