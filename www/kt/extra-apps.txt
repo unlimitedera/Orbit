@@ -1,0 +1,14 @@
+# Servers that apps use for their own features. Blocking these can break Instagram, Facebook, YouTube and similar apps.
+s.youtube.com
+redirector.googlevideo.com
+connect.facebook.net
+graph.facebook.com
+graph.instagram.com
+i.instagram.com
+vk.com
+xp.apple.com
+dai.google.com
+ssl.p.jwpcdn.com
+click.mailchimp.com
+widget.intercom.io
+clientstream.launchdarkly.com

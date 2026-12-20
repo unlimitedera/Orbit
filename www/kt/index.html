@@ -482,7 +482,7 @@ pf_t:"Port forwarding",pf_name:"Name",pf_proto:"Protocol",pf_ext:"Outside port",
 bk_t:"Backup and restore",bk_s:"Saves your device names, rules, schedules, limits, notes and usage history. It does not include your panel password or login sessions.",bk_restore:"Restore from file",bk_confirm:"Restore this backup? Current settings are replaced. A reboot is needed to apply.",bk_bad:"This file is not a valid backup",
 up_t:"Updates",up_geo:"Update geo databases",up_s:"Runs in the background.",
 reboot_t:"Reboot",reboot_s:"Takes about 90 seconds.",reboot:"Reboot router",confirm_reboot:"Reboot the router now?",
-look:"Appearance",theme:"Theme",accent:"Accent",th_midnight:"Midnight",th_graphite:"Graphite",th_light:"Light",th_sand:"Sand",th_ocean:"Ocean",th_aurora:"Aurora",th_orbit:"Orbit",th_glassl:"Glass Light",th_glassd:"Glass Dark",th_nord:"Nord",th_forest:"Forest",th_dusk:"Dusk",th_rose:"Rose",th_mocha:"Mocha",th_sunset:"Sunset",th_mint:"Mint",th_lavender:"Lavender",th_auto:"Auto",
+look:"Appearance",theme:"Theme",accent:"Accent",th_midnight:"Midnight",th_graphite:"Graphite",th_light:"Light",th_sand:"Sand",th_ocean:"Ocean",th_aurora:"Aurora",th_orbit:"Orbit",ad_x_ads:"Extra trackers and ad servers",ad_x_ads_s:"Ad networks, analytics and cookie pop-ups that the big lists miss",ad_x_apps:"App servers (stronger)",ad_x_apps_s:"Also blocks YouTube watch history, Facebook and Instagram servers. Can break those apps.",th_glassl:"Glass Light",th_glassd:"Glass Dark",th_nord:"Nord",th_forest:"Forest",th_dusk:"Dusk",th_rose:"Rose",th_mocha:"Mocha",th_sunset:"Sunset",th_mint:"Mint",th_lavender:"Lavender",th_auto:"Auto",
 more:"More",cancel:"Cancel",ok:"OK",logout:"Sign out",close:"Close",loading:"Loading",
 },
 ar:{
@@ -538,7 +538,7 @@ pf_t:"فتح البورتات",pf_name:"الاسم",pf_proto:"البروتوكو
 bk_t:"النسخ الاحتياطي والاستعادة",bk_s:"بيحفظ أسماء الأجهزة والقواعد والمواعيد والحدود والملاحظات وسجل الاستهلاك. مش بيشمل باسورد اللوحة ولا جلسات الدخول.",bk_restore:"استعادة من ملف",bk_confirm:"استعادة هذه النسخة؟ الإعدادات الحالية هتتبدل. محتاج إعادة تشغيل للتطبيق.",bk_bad:"الملف ده مش نسخة احتياطية صالحة",
 up_t:"التحديثات",up_geo:"تحديث قواعد الـ geo",up_s:"بيشتغل في الخلفية.",
 reboot_t:"إعادة التشغيل",reboot_s:"تستغرق حوالي 90 ثانية.",reboot:"إعادة تشغيل الراوتر",confirm_reboot:"إعادة تشغيل الراوتر الآن؟",
-look:"المظهر",theme:"الثيم",accent:"اللون",th_midnight:"منتصف الليل",th_graphite:"جرافيت",th_light:"فاتح",th_sand:"رملي",th_ocean:"محيط",th_aurora:"شفق",th_orbit:"أوربت",th_glassl:"زجاج فاتح",th_glassd:"زجاج داكن",th_nord:"نورد",th_forest:"غابة",th_dusk:"غسق",th_rose:"عنابي",th_mocha:"موكا",th_sunset:"غروب",th_mint:"نعناع",th_lavender:"لافندر",th_auto:"تلقائي",
+look:"المظهر",theme:"الثيم",accent:"اللون",th_midnight:"منتصف الليل",th_graphite:"جرافيت",th_light:"فاتح",th_sand:"رملي",th_ocean:"محيط",th_aurora:"شفق",th_orbit:"أوربت",ad_x_ads:"متتبعات وسيرفرات إعلانات إضافية",ad_x_ads_s:"شبكات إعلانات وتحليلات ونوافذ الكوكيز اللي القوائم الكبيرة بتفوتها",ad_x_apps:"سيرفرات التطبيقات (أقوى)",ad_x_apps_s:"بتحجب كمان سجل مشاهدة يوتيوب وسيرفرات فيسبوك وإنستجرام. ممكن تعطّل التطبيقات دي.",th_glassl:"زجاج فاتح",th_glassd:"زجاج داكن",th_nord:"نورد",th_forest:"غابة",th_dusk:"غسق",th_rose:"عنابي",th_mocha:"موكا",th_sunset:"غروب",th_mint:"نعناع",th_lavender:"لافندر",th_auto:"تلقائي",
 more:"المزيد",cancel:"إلغاء",ok:"موافق",logout:"تسجيل الخروج",close:"إغلاق",loading:"جاري التحميل",
 }};
 let lang=localStorage.ktlang||((navigator.language||'').startsWith('ar')?'ar':'en');
@@ -1304,7 +1304,9 @@ async function loadAd(){
   <div class="list" style="margin-top:14px"><div class="li"><div class="grow mu">${t('ad_source')}<div class="xs mu3 ltr" style="white-space:normal">${esc(r.source||'')}</div></div><span class="pill ${r.active?'ok':''}">${r.active?t('ad_active'):t('ad_inactive')}</span></div>
   <div class="li"><div class="grow mu">${t('ad_domains')}</div><b class="num">${(r.count||0).toLocaleString('en')}</b></div>
   <div class="li"><div class="grow mu">${t('ad_upd')}</div><span class="num">${esc(when(r.updated))}</span></div>
-  <div class="li"><div class="grow">${t('ad_auto')}</div><button class="sw" role="switch" aria-checked="${!!r.auto}" id="adAuto" aria-label="${t('ad_auto')}"></button></div></div>
+  <div class="li"><div class="grow">${t('ad_auto')}</div><button class="sw" role="switch" aria-checked="${!!r.auto}" id="adAuto" aria-label="${t('ad_auto')}"></button></div>
+  <div class="li"><div class="grow">${t('ad_x_ads')}<div class="xs mu3">${t('ad_x_ads_s')}</div></div><button class="sw" role="switch" aria-checked="${!!(r.extra&&r.extra.ads)}" id="adXads" aria-label="${t('ad_x_ads')}"></button></div>
+  <div class="li"><div class="grow">${t('ad_x_apps')}<div class="xs mu3">${t('ad_x_apps_s')}</div></div><button class="sw" role="switch" aria-checked="${!!(r.extra&&r.extra.apps)}" id="adXapps" aria-label="${t('ad_x_apps')}"></button></div></div>
   <div class="mini" style="grid-template-columns:1fr 1fr;margin-top:12px"><div><div class="l">${t('ad_blocked_today')}</div><div class="v num">${(r.today||0).toLocaleString('en')}</div></div><div><div class="l">${t('ad_blocked_total')}</div><div class="v num">${(r.total||0).toLocaleString('en')}</div></div></div>
   <div style="display:flex;gap:4px;align-items:flex-end;height:44px;margin-top:12px" role="img" aria-label="${t('ad_week')}">${(()=>{const w=r.week||[],m=Math.max(1,...w);return w.map(v=>`<i style="flex:1;border-radius:3px 3px 0 0;background:var(--accent);height:${Math.max(4,v/m*100)}%;opacity:${v?1:.25}"></i>`).join('')})()}</div><div class="xs mu3" style="margin-top:4px">${t('ad_week')}</div>
   <div class="sec-h" style="margin:14px 0 6px">${t('ad_top')}</div><div class="list">${(r.top||[]).map(x=>`<div class="li"><div class="grow t ltr">${esc(x.domain)}</div><b class="num">${x.n}</b></div>`).join('')||`<div class="empty">${t('ad_none_top')}</div>`}</div>
@@ -1314,6 +1316,7 @@ async function loadAd(){
   <div class="list" style="margin-top:10px">${(r.allow||[]).map(d=>`<div class="li"><div class="grow t ltr">${esc(d)}</div><button class="btn sm dang" data-act="adaldel" data-d="${esc(d)}">${t('del')}</button></div>`).join('')||`<div class="empty">${t('ad_none')}</div>`}</div>
   <p class="mu xs" style="margin:10px 2px 0">${t('ad_allow_s')} ${t('ad_note')}</p></div>`;
   $('#adSw').onclick=async e=>{const on=e.currentTarget.getAttribute('aria-checked')!=='true';e.currentTarget.setAttribute('aria-checked',on);const x=await api('ad_set',{enabled:on});toast(x.ok?t('saved'):t('failed'));loadAd()};
+  [['adXads','ads'],['adXapps','apps']].forEach(([id,k])=>{$('#'+id).onclick=async e=>{const on=e.currentTarget.getAttribute('aria-checked')!=='true';e.currentTarget.setAttribute('aria-checked',on);const x=await api('ad_extra',{[k]:on});toast(x.ok?t('saved'):t('failed'))}});
   $('#adAuto').onclick=async e=>{const on=e.currentTarget.getAttribute('aria-checked')!=='true';e.currentTarget.setAttribute('aria-checked',on);await api('ad_auto',{auto:on})};
   $('#adAl').onkeydown=e=>{if(e.key==='Enter')A.adaladd($('[data-act=adaladd]'))};
   adTimer=setTimeout(()=>{if(tab==='bypass'&&!$('#scrim'))loadAd()},busy?1500:30000);
@@ -2004,7 +2007,7 @@ A.speed=()=>{
 };
 
 /* ============ boot ============ */
-const PANEL_VER='2.34.0';
+const PANEL_VER='2.35.0';
 /* If the router has a newer panel than the page you are looking at (an app or browser kept an old copy), load the new one once. */
 function freshCheck(){fetch('VERSION?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
   if(/^\d+\.\d+\.\d+$/.test(v)&&v!==PANEL_VER&&!sessionStorage.kt_rl){sessionStorage.kt_rl='1';location.replace(location.pathname+'?v='+v+location.hash)}}).catch(()=>{})}

@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.35.0
+- **More ads and trackers are blocked.** Two new switches in Filters, Ad blocking. **Extra trackers and ad servers** (on by default) adds ad networks, analytics and cookie pop-up servers that the big lists miss. **App servers (stronger)** (off by default) also blocks YouTube watch history and Facebook and Instagram servers, which can break those apps, so turn it on only if you want it.
+- The lists are two small text files, `extra-ads.txt` and `extra-apps.txt`, so new domains can be added in later updates.
+
 ## 2.34.0
 - Two new themes, **Glass Light** and **Glass Dark**, in an iOS glass style. Cards, sheets and bars are frosted and see-through, with a bright edge, over soft blue, pink and mint colour. Pick them in System, Appearance. The accent is the familiar iOS blue, and you can change it.
 

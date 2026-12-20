@@ -97,6 +97,7 @@ local function loadState()
   st.adblock = st.adblock or { enabled = true, auto = true, allow = {}, count = 0, updated = 0 }
   st.adblock.allow = st.adblock.allow or {}
   st.adblock.off = st.adblock.off or {}
+  st.adblock.extra = st.adblock.extra or { ads = true, apps = false }
   st.family = st.family or { macs = {} }
   st.family.macs = st.family.macs or {}
   st.alerts = st.alerts or {}
@@ -1006,6 +1007,17 @@ local function adStart()
   adKill()
   os.execute("gzip -dc " .. AD_SAVE .. " > " .. AD_LIST)
   local extra = {}
+  -- extra domains from the bundled lists (extra-ads.txt, extra-apps.txt), switched on in Filters
+  local keep = {}
+  for _, d in ipairs(AD_KEEP) do keep[d] = true end
+  for _, grp in ipairs({ { "ads", "extra-ads.txt" }, { "apps", "extra-apps.txt" } }) do
+    if st.adblock.extra[grp[1]] then
+      for line in (readfile("/www/orbit/" .. grp[2]) or readfile("/www/kt/" .. grp[2]) or ""):gmatch("[^\r\n]+") do
+        local d = line:match("^%s*([%w%-%.]+)%s*$")
+        if d and d:find(".", 1, true) and not keep[d] and #d < 100 and not d:find("..", 1, true) then extra[#extra + 1] = "address=/" .. d:lower() .. "/" end
+      end
+    end
+  end
   for _, d in ipairs(st.adblock.allow) do extra[#extra + 1] = "server=/" .. d .. "/#" end
   if #extra > 0 then local f = io.open(AD_LIST, "a"); if f then f:write(table.concat(extra, "\n") .. "\n"); f:close() end end
   writefile(AD_CONF, table.concat({ "port=" .. AD_PORT, "listen-address=" .. lanIp(), "bind-interfaces", "no-resolv", "no-hosts", "no-poll", "cache-size=0",
@@ -1770,7 +1782,7 @@ end
 -- fetch only the files Orbit needs, straight from GitHub, into the same layout as the package.
 function UP.fetchFiles(ref, dir, proxy)
   local base = (UP.RT ~= "" and os.getenv("KT_TEST_RAW")) or ("https://raw.githubusercontent.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/" .. ref .. "/")
-  local panel = { "index.html", "manifest.json", "sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "qr.js" }
+  local panel = { "index.html", "manifest.json", "sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "qr.js", "extra-ads.txt", "extra-apps.txt" }
   local body, code = ghFetch("https://api.github.com/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/contents/www/kt?ref=" .. ref)
   local list = code == 200 and json.parse(body) or nil
   if type(list) == "table" and #list > 0 then
@@ -2737,7 +2749,7 @@ elseif act == "ad_get" then
   for i = 6, 0, -1 do week[#week + 1] = a.days[os.date("%Y-%m-%d", os.time() - i * 86400)] or 0 end
   local up = json.parse(readfile("/tmp/kt_adupd.json") or "") or {}
   local busy = (up.state == "downloading" or up.state == "processing" or up.state == "installing") and (os.time() - (up.ts or 0)) < 300
-  reply({ ok = true, enabled = ab.enabled, auto = ab.auto, count = ab.count, updated = ab.updated, allow = ab.allow, source = table.concat(ab.sources or { "AdGuard DNS filter" }, " + "),
+  reply({ ok = true, enabled = ab.enabled, auto = ab.auto, count = ab.count, updated = ab.updated, allow = ab.allow, extra = ab.extra, source = table.concat(ab.sources or { "AdGuard DNS filter" }, " + "),
     active = adAlive() and adListening(), today = a.days[today] or 0, total = a.total, top = top, week = week, update = { busy = busy, state = up.state, err = up.err, stage = up.stage, name = up.name, pct = up.pct, got = up.got, total = up.total, lowmem = up.lowmem, partial = up.partial } })
 
 elseif act == "ad_set" then
@@ -2754,6 +2766,14 @@ elseif act == "ad_set" then
     reply({ ok = true, updating = true })
   end
   adStop()
+  reply({ ok = true })
+
+elseif act == "ad_extra" then
+  local st = loadState()
+  if req.ads ~= nil then st.adblock.extra.ads = req.ads and true or false end
+  if req.apps ~= nil then st.adblock.extra.apps = req.apps and true or false end
+  saveState(st)
+  if st.adblock.enabled and exists(AD_SAVE) then bg(UP.SELF .. " adstart") end
   reply({ ok = true })
 
 elseif act == "ad_auto" then
