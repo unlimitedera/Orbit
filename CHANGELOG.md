@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.32.1
+- The panel now always shows the newest version. If the Android app or a browser is holding an old copy of the page, the panel notices and loads the new one by itself. The Android app (2.23.0) no longer keeps a saved copy of the panel at all.
+
 ## 2.32.0
 - New **Orbit** theme, a space look built on our logo. A deep navy sky with slowly twinkling stars, glass cards and an indigo to violet glow. The logo keeps its ring and dot, with a gradient ring and a glowing mint dot. The stars stand still if you turn off Seasonal effects or your phone asks for reduced motion. Pick it in System, Appearance.
 

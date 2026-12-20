@@ -54,6 +54,8 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
+        // the panel is served by the router and changes with every update, so never show a saved copy
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setMediaPlaybackRequiresUserGesture(true);
         String ua = s.getUserAgentString();
         up = new Updater(this);
@@ -63,6 +65,8 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new OrbitClient(this));
         web.setWebChromeClient(new OrbitChrome(this));
         web.setDownloadListener(new OrbitDownloads(this));
+        // drop whatever older versions of the app saved, once
+        if (!sp.getBoolean("cache_cleared_2", false)) { web.clearCache(true); sp.edit().putBoolean("cache_cleared_2", true).apply(); }
         route(getIntent());
         up.autoCheck();
         if (sp.getBoolean("alerts", true) && !sp.getString("sid", "").isEmpty()) PollJob.schedule(this, true);
