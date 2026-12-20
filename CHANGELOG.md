@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.36.1
+- Installing ZeroTier from Orbit now also works on routers running ImmortalWrt 25.12 and newer.
+
 ## 2.36.0
 - **Orbit now shows in the router page.** Open Services, then Orbit, and the dashboard opens inside it, with a button to open it in its own page. It appears by itself within a minute of updating, and Uninstall removes it again.
 

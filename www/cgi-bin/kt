@@ -1456,8 +1456,9 @@ end
 function rzSetup(id)
   rzStatus("installing")
   if not rzInstalled() then
-    sh("opkg update; opkg install zerotier")
-    os.execute("rm -rf /tmp/opkg-lists")
+    -- newer firmware (25.12 and later) uses apk, older firmware uses opkg
+    if exists("/usr/bin/apk") then sh("apk update; apk add zerotier")
+    else sh("opkg update; opkg install zerotier"); os.execute("rm -rf /tmp/opkg-lists") end
     if not rzInstalled() then rzStatus("error", { err = "install" }); return false end
   end
   rzStatus("joining")
