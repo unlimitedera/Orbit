@@ -1640,7 +1640,12 @@ function OT.off(remove)
 end
 -- keeps the theme in step with Orbit and with the router page; if the standard theme changed so much that it can no longer
 -- be built, the router page goes back to the standard look instead of breaking
+function OT.choice(v) writefile("/etc/kt/theme_choice", v) end
+-- on by default: turned on once for anyone who has never chosen; a later choice to turn it off is kept
 function OT.tick()
+  if not exists("/etc/kt/theme_choice") and OT.supported() then
+    if OT.on() then OT.choice("on") else OT.choice("failed") end
+  end
   if not OT.active() then return end
   local t = OT.make()
   if not t then OT.off(false); return end
@@ -3542,9 +3547,11 @@ elseif act == "theme_get" then
 elseif act == "theme_set" then
   if req.enabled then
     local ok, why = OT.on()
+    if ok then OT.choice("on") end
     reply({ ok = ok, error = why, active = OT.active() })
   end
   OT.off(true)
+  OT.choice("off")
   reply({ ok = true, active = false })
 
 elseif act == "guest_get" then

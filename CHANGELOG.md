@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.37.2
+- The Orbit look for the router page is now on by default, for new installs and for updates. If you turn it off in System, it stays off.
+
 ## 2.37.1
 - The router page menu now has one button per category (Status, System, Services, Network) that opens and closes. It remembers what you left open, and the page you are on opens by itself.
 - A button fixed at the bottom of the menu opens the Orbit dashboard in full screen.
