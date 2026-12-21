@@ -23,15 +23,25 @@ header>a.brand,header .brand{float:none;display:flex!important;align-items:cente
 header .brand::before,header>a.brand::before{content:"";width:40px;height:40px;flex:none;background:url(logo.svg) center/contain no-repeat;filter:drop-shadow(0 6px 16px rgba(143,160,255,.35))}
 header ul.nav{display:flex!important;flex-direction:column;gap:2px;float:none;margin:0;padding:0;list-style:none}
 header ul.nav>li{float:none;display:block;position:static}
-header ul.nav>li>a.menu{display:block;padding:14px 12px 4px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--o-tx3);pointer-events:none;background:none;text-shadow:none}
-header ul.nav>li>a.menu::after,header .dropdown-toggle::after{display:none}
-header .nav .dropdown-menu{position:static!important;display:flex!important;flex-direction:column;gap:2px;float:none;min-width:0;margin:0;padding:0;background:none;border:0;box-shadow:none;border-radius:0;opacity:1;visibility:visible}
+header ul.nav>li{margin:3px 0}
+header ul.nav>li>a.menu{display:flex!important;align-items:center;justify-content:space-between;min-height:44px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:600;letter-spacing:.01em;color:#e4e7ff;background:var(--o-card2);border:1px solid var(--o-line);cursor:pointer;text-shadow:none;user-select:none;transition:background .15s}
+header ul.nav>li>a.menu:hover{background:rgba(255,255,255,.11)}
+header ul.nav>li>a.menu::after{content:"";display:block!important;width:8px;height:8px;border:solid #aab1dc;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 2px 0 0;border-top:0;transition:transform .2s;position:static}
+header ul.nav>li.o-open>a.menu::after{transform:rotate(-135deg);margin-top:3px}
+header ul.nav>li.o-open>a.menu{background:rgba(143,160,255,.16);border-color:rgba(190,200,255,.28)}
+header .nav .dropdown-menu{position:static!important;display:none!important;margin:4px 0 6px!important;padding-inline-start:6px!important;flex-direction:column;gap:2px;float:none;min-width:0;margin:0;padding:0;background:none;border:0;box-shadow:none;border-radius:0;opacity:1;visibility:visible}
 header .nav .dropdown-menu li{display:block}
 header .nav .dropdown-menu li a,header ul.nav>li>a:not(.menu){display:flex;align-items:center;min-height:34px;padding:0 12px;border-radius:12px;color:var(--o-tx2);font-size:15px;text-shadow:none;text-decoration:none;transition:background .15s,color .15s}
 header .nav .dropdown-menu li a:hover,header ul.nav>li>a:not(.menu):hover{background:var(--o-card2);color:#fff}
 header .nav a.o-on{background:linear-gradient(135deg,rgba(143,160,255,.28),rgba(185,139,255,.22))!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(190,200,255,.22)}
+header ul.nav>li.o-open>.dropdown-menu{display:flex!important}
 header #indicators{margin-top:auto;float:none;padding:12px 6px 0;display:flex;flex-wrap:wrap;gap:6px}
 header #indicators .label,header #indicators span{border-radius:12px}
+/* pinned button to the full screen dashboard */
+header .o-orbit{position:sticky;bottom:-16px;margin:auto -4px -4px;flex:none;display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 16px;border-radius:16px;background:linear-gradient(135deg,#8fa0ff,#b98bff);color:#0a0d26!important;font-weight:700;font-size:15px;text-decoration:none;box-shadow:0 -14px 22px 6px rgba(10,12,34,.85),0 10px 28px rgba(143,160,255,.35)}
+header .o-orbit:hover{filter:brightness(1.06)}
+header .o-orbit .o-dot{width:10px;height:10px;border-radius:50%;background:#0a0d26;box-shadow:inset 0 0 0 2px #46f0b0}
+header #indicators{margin-top:0!important}
 /* ---- content ---- */
 #maincontent.container{max-width:none;width:auto;margin:0;margin-inline-start:var(--o-side);padding:30px 40px 24px}
 body[data-page] #view>h2:first-child,#view>h2{font-size:34px;line-height:1.15;letter-spacing:-.025em;font-weight:700;margin:2px 0 18px}
@@ -86,11 +96,11 @@ input[type=checkbox],input[type=radio]{width:auto;accent-color:#8fa0ff}
 .alert-message h4,.alert-message p,.alert-message strong{color:var(--text-color-highest)!important;text-shadow:none}
 .alert-message.warning h4{color:var(--warn-color-high)!important}
 .alert-message.error h4{color:var(--error-color-high)!important}
-/* sign-in page */
-body[data-page=""] .modal{margin:11vh auto 0;max-width:440px;text-align:start}
-body[data-page=""] .modal::before{content:"";display:block;width:84px;height:84px;margin:0 auto 14px;background:url(logo.svg) center/contain no-repeat;filter:drop-shadow(0 10px 24px rgba(143,160,255,.4))}
-body[data-page=""] .modal h4{text-align:center;font-size:26px}
-body[data-page=""] .cbi-button-positive.important,body[data-page=""] .btn.cbi-button-positive{width:100%;min-height:48px;background:linear-gradient(135deg,#8fa0ff,#b98bff)!important;color:#0a0d26!important;border:0!important;font-weight:700;font-size:16px;box-shadow:0 10px 30px rgba(143,160,255,.35)}
+/* sign-in pop-up */
+.modal.login{margin:11vh auto 0;max-width:440px}
+.modal.login::before{content:"";display:block;width:84px;height:84px;margin:0 auto 14px;background:url(logo.svg) center/contain no-repeat;filter:drop-shadow(0 10px 24px rgba(143,160,255,.4))}
+.modal.login h4{text-align:center;font-size:26px}
+.modal.login .cbi-button-positive,.modal.login .btn.important{width:100%;min-height:48px;background:linear-gradient(135deg,#8fa0ff,#b98bff)!important;color:#0a0d26!important;border:0!important;font-weight:700;font-size:16px;box-shadow:0 10px 30px rgba(143,160,255,.35)}
 /* footer */
 footer{margin-inline-start:var(--o-side);padding:16px 40px 22px;border-top:1px solid var(--o-line);color:var(--o-tx3);font-size:12px;background:none}
 footer a{color:var(--o-tx2)}
@@ -106,6 +116,8 @@ header::-webkit-scrollbar{width:6px}header::-webkit-scrollbar-thumb{background:r
   header ul.nav{flex-direction:row;flex:none}header ul.nav>li>a.menu{display:none}
   header .nav .dropdown-menu{flex-direction:row}header .nav .dropdown-menu li a{white-space:nowrap}
   header #indicators{display:none}
+  header ul.nav>li>a.menu{display:none!important}header .nav .dropdown-menu{display:flex!important;margin:0!important;padding:0!important}
+  header .o-orbit{position:static;margin:0 0 0 auto;min-height:36px;padding:0 12px;border-radius:12px;box-shadow:none;white-space:nowrap;font-size:13px}header .o-orbit span:last-child{font-size:0}header .o-orbit span:last-child::after{content:"Orbit";font-size:13px}
   #maincontent.container{margin-inline-start:0;padding:18px 14px}
   footer{margin-inline-start:0;padding:14px}
   .cbi-section{padding:6px 14px 12px;border-radius:18px}

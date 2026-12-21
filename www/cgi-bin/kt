@@ -1567,8 +1567,28 @@ function OT.supported() return exists(OT.T .. "bootstrap/header.ut") and exists(
 function OT.installed() return exists(OT.T .. "orbit/header.ut") and exists(OT.MEDIA .. "/orbit.css") end
 function OT.active() return trim(sh("uci -q get luci.main.mediaurlbase")) == OT.ME end
 function OT.flush() os.execute("rm -rf /tmp/luci-indexcache /tmp/luci-modulecache /tmp/luci-indexcache.* 2>/dev/null") end
-OT.MARK = [[<script>(function(){function m(){var p=location.pathname.replace(/\/+$/,''),b=null,bl=0;document.querySelectorAll('#topmenu a[href]').forEach(function(a){a.classList.remove('o-on');var h=(a.getAttribute('href')||'').replace(/^[a-z]+:\/\/[^\/]+/,'').replace(/\/+$/,'');if(h&&h!=='#'&&(p===h||p.indexOf(h+'/')===0)&&h.length>bl){b=a;bl=h.length}});if(b)b.classList.add('o-on')}var t=document.getElementById('topmenu');if(t){new MutationObserver(m).observe(t,{childList:true,subtree:true});}m();})();</script>
-]]
+OT.MARK = [==[<script>(function(){
+var K='orbit_menu_open',st={};try{st=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
+function hl(){var p=location.pathname.replace(/\/+$/,''),b=null,bl=0;document.querySelectorAll('#topmenu a[href]').forEach(function(a){a.classList.remove('o-on');var h=(a.getAttribute('href')||'').replace(/^[a-z]+:\/\/[^\/]+/,'').replace(/\/+$/,'');if(h&&h!=='#'&&(p===h||p.indexOf(h+'/')===0)&&h.length>bl){b=a;bl=h.length}});if(b)b.classList.add('o-on');return b}
+function build(){
+ var t=document.getElementById('topmenu');if(!t)return;
+ var act=hl(),actLi=act&&act.closest('#topmenu>li');
+ t.querySelectorAll(':scope>li').forEach(function(li,i){
+  var m=li.querySelector(':scope>a.menu');if(!m)return;
+  var key=(m.textContent||'').trim()||('g'+i);
+  if(!li.dataset.oi){li.dataset.oi='1';m.setAttribute('role','button');m.setAttribute('tabindex','0');
+   var tg=function(ev){ev.preventDefault();ev.stopPropagation();var o=!li.classList.contains('o-open');li.classList.toggle('o-open',o);m.setAttribute('aria-expanded',String(o));st[key]=o?1:0;save()};
+   m.addEventListener('click',tg);m.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' ')tg(ev)});
+   var o=st[key]===1||(li===actLi&&st[key]!==0);li.classList.toggle('o-open',!!o);m.setAttribute('aria-expanded',String(!!o))}
+  else if(li===actLi&&!li.classList.contains('o-open')&&st[key]!==0){li.classList.add('o-open')}
+ });
+}
+function pin(){var h=document.querySelector('header');if(!h||h.querySelector('.o-orbit'))return;var a=document.createElement('a');a.className='o-orbit';a.href='/orbit/';a.innerHTML='<span class="o-dot"></span><span>Open Orbit dashboard</span>';a.title='Orbit, full screen';h.appendChild(a)}
+var t=document.getElementById('topmenu');if(t){new MutationObserver(function(){build()}).observe(t,{childList:true,subtree:true})}
+build();pin();setTimeout(build,600);setTimeout(build,1800);
+})();</script>
+]==]
 -- builds the three page templates of the theme from the standard ones; returns the texts, or nil and a reason
 function OT.make()
   local hdr = readfile(OT.T .. "bootstrap/header.ut")

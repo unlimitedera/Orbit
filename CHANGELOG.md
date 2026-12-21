@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.37.1
+- The router page menu now has one button per category (Status, System, Services, Network) that opens and closes. It remembers what you left open, and the page you are on opens by itself.
+- A button fixed at the bottom of the menu opens the Orbit dashboard in full screen.
+- The sign-in pop-up of the router page has the Orbit logo and button.
+
 ## 2.37.0
 - **Orbit look for the router page.** New switch in System, "Router page look". It gives the router's own web page the dark glass style of Orbit, with a side menu and the Orbit logo, on phones too. Only the looks change. Turn it off, or remove Orbit, and the standard look comes back. Works on both OpenWrt 24 and 25.
 
