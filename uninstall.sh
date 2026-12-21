@@ -16,6 +16,13 @@ for cfg in wireless network dhcp firewall; do
   uci commit $cfg
 done
 [ -f /etc/kt/orig_index.html ] && cp /etc/kt/orig_index.html /www/index.html
+# router page: go back to the standard look and remove the Orbit look
+if [ "$(uci -q get luci.main.mediaurlbase)" = "/luci-static/orbit" ]; then
+  P=$(cat /etc/kt/theme_prev 2>/dev/null); [ -z "$P" ] && P=/luci-static/bootstrap
+  uci set luci.main.mediaurlbase="$P"
+fi
+uci -q delete luci.themes.Orbit; uci commit luci
+rm -rf /usr/share/ucode/luci/template/themes/orbit /www/luci-static/orbit /tmp/luci-indexcache /tmp/luci-modulecache
 rm -f /tmp/kt_* /tmp/kt.nft /tmp/ad.*
 rm -f /usr/share/luci/menu.d/luci-app-orbit.json /www/luci-static/resources/view/orbit.js; rm -f /tmp/luci-indexcache* 2>/dev/null; rm -rf /tmp/luci-modulecache
 rm -rf /www/kt /www/orbit /www/cgi-bin/kt /etc/init.d/kt /etc/kt

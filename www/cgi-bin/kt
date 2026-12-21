@@ -1560,6 +1560,78 @@ function SM.job()
   SM.apply(tostring(p.ssid or ""), tostring(p.password or ""), tostring(p.enc or "psk2"))
   SM.status("done")
 end
+-- ---------- Orbit look for the router page (LuCI theme). Looks only: it is built from the installed standard theme. ----------
+OT = { T = "/usr/share/ucode/luci/template/themes/", MEDIA = "/www/luci-static/orbit", BASE = "/luci-static/bootstrap", ME = "/luci-static/orbit" }
+function OT.src() return exists("/www/orbit/luci-theme.css") and "/www/orbit" or "/www/kt" end
+function OT.supported() return exists(OT.T .. "bootstrap/header.ut") and exists("/www/luci-static/bootstrap/cascade.css") end
+function OT.installed() return exists(OT.T .. "orbit/header.ut") and exists(OT.MEDIA .. "/orbit.css") end
+function OT.active() return trim(sh("uci -q get luci.main.mediaurlbase")) == OT.ME end
+function OT.flush() os.execute("rm -rf /tmp/luci-indexcache /tmp/luci-modulecache /tmp/luci-indexcache.* 2>/dev/null") end
+OT.MARK = [[<script>(function(){function m(){var p=location.pathname.replace(/\/+$/,''),b=null,bl=0;document.querySelectorAll('#topmenu a[href]').forEach(function(a){a.classList.remove('o-on');var h=(a.getAttribute('href')||'').replace(/^[a-z]+:\/\/[^\/]+/,'').replace(/\/+$/,'');if(h&&h!=='#'&&(p===h||p.indexOf(h+'/')===0)&&h.length>bl){b=a;bl=h.length}});if(b)b.classList.add('o-on')}var t=document.getElementById('topmenu');if(t){new MutationObserver(m).observe(t,{childList:true,subtree:true});}m();})();</script>
+]]
+-- builds the three page templates of the theme from the standard ones; returns the texts, or nil and a reason
+function OT.make()
+  local hdr = readfile(OT.T .. "bootstrap/header.ut")
+  local ftr = readfile(OT.T .. "bootstrap/footer.ut")
+  local sys = readfile(OT.T .. "bootstrap/sysauth.ut")
+  if not (hdr and ftr and sys) then return nil, "base" end
+  local n1, n2, n3, n4
+  hdr, n1 = hdr:gsub("const darkpref = [^\n]*\n", function() return "const darkpref = 'true';\n" end, 1)
+  hdr, n2 = hdr:gsub("{{ media }}/cascade%.css", function() return OT.BASE .. "/cascade.css" end, 1)
+  hdr, n3 = hdr:gsub('(<link rel="stylesheet" href="' .. OT.BASE:gsub("%-", "%%-") .. '/cascade%.css[^>]*>)', function(m) return m .. '\n\t\t<link rel="stylesheet" href="{{ media }}/orbit.css?v=' .. os.time() .. '">' end, 1)
+  hdr = hdr:gsub("{{ media }}/mobile%.css", function() return OT.BASE .. "/mobile.css" end, 1)
+  hdr = hdr:gsub('%s*<link rel="icon" href="{{ media }}/logo_48%.png"[^>]*>', "", 1)
+  ftr, n4 = ftr:gsub("</body>", function() return OT.MARK .. "\t</body>" end, 1)
+  if n1 ~= 1 or n2 ~= 1 or n3 ~= 1 or n4 ~= 1 or not hdr:find("orbit.css", 1, true) then return nil, "template" end
+  return { header = hdr, footer = ftr, sysauth = sys }
+end
+function OT.install()
+  if not OT.supported() then return false, "unsupported" end
+  local t, why = OT.make()
+  if not t then return false, why end
+  local src = OT.src()
+  local css, svg = readfile(src .. "/luci-theme.css"), readfile(src .. "/luci-theme.svg")
+  if not css or not svg then return false, "files" end
+  os.execute("mkdir -p " .. OT.T .. "orbit " .. OT.MEDIA)
+  writefile(OT.MEDIA .. "/orbit.css", css); writefile(OT.MEDIA .. "/logo.svg", svg)
+  for name, body in pairs(t) do writefile(OT.T .. "orbit/" .. name .. ".ut", body) end
+  sh("uci -q set luci.themes.Orbit=" .. q(OT.ME) .. "; uci commit luci")
+  return true
+end
+function OT.on()
+  local ok, why = OT.install()
+  if not ok then return false, why end
+  local cur = trim(sh("uci -q get luci.main.mediaurlbase"))
+  if cur ~= OT.ME then writefile("/etc/kt/theme_prev", cur ~= "" and cur or OT.BASE) end
+  sh("uci set luci.main.mediaurlbase=" .. q(OT.ME) .. "; uci commit luci")
+  OT.flush()
+  return true
+end
+function OT.off(remove)
+  local prev = trim(readfile("/etc/kt/theme_prev") or "")
+  if prev == "" or prev == OT.ME then prev = OT.BASE end
+  if OT.active() then sh("uci set luci.main.mediaurlbase=" .. q(prev) .. "; uci commit luci") end
+  if remove ~= false then
+    sh("uci -q delete luci.themes.Orbit; uci commit luci")
+    os.execute("rm -rf " .. OT.T .. "orbit " .. OT.MEDIA)
+  end
+  os.remove("/etc/kt/theme_prev")
+  OT.flush()
+end
+-- keeps the theme in step with Orbit and with the router page; if the standard theme changed so much that it can no longer
+-- be built, the router page goes back to the standard look instead of breaking
+function OT.tick()
+  if not OT.active() then return end
+  local t = OT.make()
+  if not t then OT.off(false); return end
+  local css = readfile(OT.src() .. "/luci-theme.css")
+  local stale = css ~= readfile(OT.MEDIA .. "/orbit.css") or not OT.installed()
+  for name, body in pairs(t) do
+    local cur = readfile(OT.T .. "orbit/" .. name .. ".ut")
+    if cur ~= body and not (name == "header" and cur and cur:gsub("orbit%.css%?v=%d+", "") == body:gsub("orbit%.css%?v=%d+", "")) then stale = true end
+  end
+  if stale then OT.install(); OT.flush() end
+end
 function rzApply(id)
   sh("uci set zerotier.global.enabled=1; uci -q delete zerotier.earth; uci set zerotier.main=network; uci set zerotier.main.id=" .. q(id) ..
      "; uci set zerotier.main.enabled=1; uci set zerotier.main.allow_managed=1; uci set zerotier.main.allow_global=0; uci set zerotier.main.allow_default=0; uci set zerotier.main.allow_dns=0; uci set zerotier.main.fw_allow_input=1; uci set zerotier.main.fw_allow_forward=0; uci commit zerotier")
@@ -1909,7 +1981,7 @@ end
 -- fetch only the files Orbit needs, straight from GitHub, into the same layout as the package.
 function UP.fetchFiles(ref, dir, proxy)
   local base = (UP.RT ~= "" and os.getenv("KT_TEST_RAW")) or ("https://raw.githubusercontent.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/" .. ref .. "/")
-  local panel = { "index.html", "manifest.json", "sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "qr.js", "extra-ads.txt", "extra-apps.txt", "luci-orbit.js", "luci-orbit.json" }
+  local panel = { "index.html", "manifest.json", "sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "qr.js", "extra-ads.txt", "extra-apps.txt", "luci-orbit.js", "luci-orbit.json", "luci-theme.css", "luci-theme.svg" }
   local body, code = ghFetch("https://api.github.com/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/contents/www/kt?ref=" .. ref)
   local list = code == 200 and json.parse(body) or nil
   if type(list) == "table" and #list > 0 then
@@ -2303,6 +2375,7 @@ local function tick()
   pcall(profTick)
   pcall(adTick, st)
   pcall(rzTick)
+  pcall(OT.tick)
   pcall(newDeviceTick, st)
   pcall(usageNotifyTick, st)
   pcall(KTX.dailyTick, st)
@@ -3442,6 +3515,17 @@ elseif act == "wifi_set" then
   sh("uci commit wireless")
   bg("sleep 1; wifi reload")
   reply({ ok = true })
+
+elseif act == "theme_get" then
+  reply({ ok = true, supported = OT.supported(), installed = OT.installed(), active = OT.active() })
+
+elseif act == "theme_set" then
+  if req.enabled then
+    local ok, why = OT.on()
+    reply({ ok = ok, error = why, active = OT.active() })
+  end
+  OT.off(true)
+  reply({ ok = true, active = false })
 
 elseif act == "guest_get" then
   local ssid = trim(sh(U .. " -q get wireless.kt_guest24.ssid"))

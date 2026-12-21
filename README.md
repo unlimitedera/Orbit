@@ -44,7 +44,7 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 | **Notifications** | New device joined. A device used up its data or passed its daily amount. A child used up the daily internet time. Guest WiFi turned off. Alerts on your phone through the Android app, plus optional push messages. |
 | **Self check** | One card shows if the panel, background job, ad blocking, parental filter, VPN, internet, memory, storage and backups are healthy, with a plain hint when something is wrong. |
 | **Backup and restore** | The router saves a small backup every week and keeps the last 4. A backup (about 30 KB) of your device names, rules, schedules, limits, notes and usage history. It never contains your panel password, login sessions or the router's private keys. A restore shows what is inside first, and usage history is merged, so newer days are never lost. A separate full backup adds router settings, WiFi and VPN servers. |
-| **Router tools** | WiFi with a smart mode (one name for both bands, installed from Orbit) and a choice of security type, guest WiFi, QR codes, port forwarding, DMZ, schedules, LEDs, router password. |
+| **Router tools** | WiFi with a smart mode (one name for both bands, installed from Orbit) and a choice of security type, guest WiFi, QR codes, an optional Orbit look for the router's own page, port forwarding, DMZ, schedules, LEDs, router password. |
 
 <br>
 

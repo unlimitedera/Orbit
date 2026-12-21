@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.37.0
+- **Orbit look for the router page.** New switch in System, "Router page look". It gives the router's own web page the dark glass style of Orbit, with a side menu and the Orbit logo, on phones too. Only the looks change. Turn it off, or remove Orbit, and the standard look comes back. Works on both OpenWrt 24 and 25.
+
 ## 2.36.8
 - Going back to an older Orbit is no longer offered on ImmortalWrt and OpenWrt 25 for versions that do not work there. On those systems the oldest choice is 2.36.4. Other systems keep every version.
 
