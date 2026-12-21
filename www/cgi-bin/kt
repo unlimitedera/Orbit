@@ -848,9 +848,40 @@ local function notify(st, kind, a, b, title, msg)
   os.execute("mkdir -p /etc/kt"); writefile(NOTES, json.stringify(n))
   pushNtfy(st, title or "Orbit", msg or kind)
 end
+-- A phone with a private (randomized) address gets a new address for each WiFi network. It keeps sending the same device name,
+-- so a name you gave an older address is copied to the new one when that device name matches exactly one named device.
+local HN_GENERIC = { localhost = true, android = true, unknown = true, iphone = true, ipad = true, openwrt = true, ["android-device"] = true }
+local function adoptNames(st)
+  if type(st.hn) ~= "table" then st.hn = {} end
+  if type(st.adopted) ~= "table" then st.adopted = {} end
+  if type(st.noadopt) ~= "table" then st.noadopt = {} end
+  local ls, ch = leases(), false
+  for mac, l in pairs(ls) do
+    local hn = l.host and l.host:lower()
+    if hn and st.hn[mac] ~= hn then st.hn[mac] = hn; ch = true end
+  end
+  for mac, l in pairs(ls) do
+    local hn = l.host and l.host:lower()
+    if hn and not st.names[mac] and not st.noadopt[mac] and not HN_GENERIC[hn] and not hn:match("^android%-%x+$") and not hn:match("^[%d%-]+$") then
+      local alias, n = nil, 0
+      for m2, h2 in pairs(st.hn) do
+        local a = st.names[m2]
+        if m2 ~= mac and h2 == hn and a and a ~= alias then alias = a; n = n + 1 end
+      end
+      if n == 1 and alias:lower() ~= hn then st.names[mac] = alias; st.adopted[mac] = os.time(); ch = true end
+    end
+  end
+  if ch then
+    local cnt = 0
+    for _ in pairs(st.hn) do cnt = cnt + 1 end
+    if cnt > 400 then for m in pairs(st.hn) do if not ls[m] and not st.names[m] then st.hn[m] = nil end end end
+  end
+  return ch
+end
 local function newDeviceTick(st)
   local nt = st.notify
   local ls = leases()
+  if adoptNames(st) then saveState(st) end
   if not nt.seeded then
     for mac in pairs(ls) do nt.known[mac] = true end
     for mac in pairs(neighbors()) do nt.known[mac] = true end
@@ -2448,6 +2479,7 @@ elseif act == "add" then
 
 elseif act == "devices" then
   local st = loadState()
+  if adoptNames(st) then saveState(st) end
   local nb, ls, wf, byp, stat = neighbors(), leases(), wifiClients(), bypassMacs(), staticLeases()
   local blocked = computeBlocked(st)
   local usage = loadUsage()
@@ -2462,7 +2494,7 @@ elseif act == "devices" then
     return { mac = mac, ip = ip or "", name = nameFor(st, ls, mac), alias = st.names[mac], priv = (("26ae"):find(mac:sub(2, 2), 1, true) ~= nil), band = w and w.band or (seen[mac] and seen[mac].band) or "LAN", signal = w and w.signal or nil,
       online = online, vpn = not byp[mac], blocked = false, down = l.down or 0, up = l.up or 0,
       static = stat[mac], today = t, month = { d = md, u = mu }, quota = st.quota[mac] or 0,
-      ads = not st.adblock.off[mac], fam = st.family.macs[mac] and true or false, pc = (st.pc[mac] and st.pc[mac].on) and true or false, alert = st.alerts[mac] or 0, dalert = st.dalerts[mac] or 0, adn = adDevs[mac] or 0 }
+      adopted = (type(st.adopted) == "table" and st.adopted[mac]) and true or false, ads = not st.adblock.off[mac], fam = st.family.macs[mac] and true or false, pc = (st.pc[mac] and st.pc[mac].on) and true or false, alert = st.alerts[mac] or 0, dalert = st.dalerts[mac] or 0, adn = adDevs[mac] or 0 }
   end
   for mac, n in pairs(nb) do
     if not blocked[mac] and (wf[mac] or n.state == "REACHABLE" or n.state == "DELAY" or n.state == "PROBE" or n.state == "STALE") then
@@ -2532,7 +2564,12 @@ elseif act == "rename" then
   if not isMac(req.mac) then reply({ ok = false }) end
   local st = loadState()
   local n = trim(tostring(req.name or "")):gsub("[%c<>\"']", ""):sub(1, 40)
-  st.names[req.mac:lower()] = (n ~= "") and n or nil
+  local rm = req.mac:lower()
+  st.names[rm] = (n ~= "") and n or nil
+  if type(st.noadopt) ~= "table" then st.noadopt = {} end
+  if type(st.adopted) ~= "table" then st.adopted = {} end
+  st.noadopt[rm] = (n == "") and true or nil
+  st.adopted[rm] = nil
   saveState(st); reply({ ok = true })
 
 elseif act == "block" then

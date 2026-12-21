@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.36.7
+- **A renamed phone keeps its name.** Phones with a private WiFi address get a new address when the WiFi name or security changes. If the new address sends the same device name as one you renamed, Orbit now copies your name to it and tells you in the device page. It never guesses when two devices share a name, and a name you clear on purpose stays cleared.
+
 ## 2.36.6
 - **Smart mode.** New first switch on the WiFi page. It uses one WiFi name for both bands, and the router moves each device to the better band. Orbit downloads and installs what it needs. With it on, the page only asks for the name, password and security type.
 - **Security type.** Choose WPA2, WPA2 + WPA3, WPA3, WPA + WPA2 or open for each network.
