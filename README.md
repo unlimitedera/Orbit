@@ -44,7 +44,7 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 | **Notifications** | New device joined. A device used up its data or passed its daily amount. A child used up the daily internet time. Guest WiFi turned off. Alerts on your phone through the Android app, plus optional push messages. |
 | **Self check** | One card shows if the panel, background job, ad blocking, parental filter, VPN, internet, memory, storage and backups are healthy, with a plain hint when something is wrong. |
 | **Backup and restore** | The router saves a small backup every week and keeps the last 4. A backup (about 30 KB) of your device names, rules, schedules, limits, notes and usage history. It never contains your panel password, login sessions or the router's private keys. A restore shows what is inside first, and usage history is merged, so newer days are never lost. A separate full backup adds router settings, WiFi and VPN servers. |
-| **Router tools** | WiFi and guest WiFi with QR codes, port forwarding, DMZ, schedules, LEDs, router password. |
+| **Router tools** | WiFi with a smart mode (one name for both bands, installed from Orbit) and a choice of security type, guest WiFi, QR codes, port forwarding, DMZ, schedules, LEDs, router password. |
 
 <br>
 
@@ -305,7 +305,7 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 | **الفحص الذاتي** | كارت واحد بيوريك لو اللوحة والمهمة الخلفية وحظر الإعلانات والفلتر العائلي والـ VPN والإنترنت والذاكرة والتخزين والنسخ الاحتياطية سليمة، مع تلميح بسيط لو في حاجة غلط. |
 | **الإشعارات** | جهاز جديد دخل الشبكة. جهاز خلّص بياناته أو عدّى كميته اليومية. طفل خلّص وقت الإنترنت اليومي. واي فاي الضيوف اتقفل. وتنبيهات على موبايلك من تطبيق الأندرويد، وإشعارات اختيارية تانية. |
 | **النسخ الاحتياطي** | الراوتر بيحفظ نسخة صغيرة كل أسبوع وبيحتفظ بآخر 4. والنسخة (حوالي 30 كيلوبايت) فيها أسماء الأجهزة والقواعد والمواعيد والحدود والملاحظات وسجل الاستهلاك. مفيهاش باسورد اللوحة ولا جلسات الدخول ولا مفاتيح الراوتر الخاصة. والاستعادة بتعرضلك اللي جوا الملف الأول، وسجل الاستهلاك بيتدمج فمفيش أيام جديدة بتضيع. ونسخة كاملة منفصلة بتضيف إعدادات الراوتر والواي فاي وسيرفرات الـ VPN. |
-| **أدوات الراوتر** | واي فاي وواي فاي الضيوف مع QR، فتح بورتات، DMZ، جداول، LED، وباسورد الراوتر. |
+| **أدوات الراوتر** | واي فاي بوضع ذكي (اسم واحد للنطاقين، وبيتثبت من Orbit) واختيار نوع الحماية، وواي فاي الضيوف، وQR، فتح بورتات، DMZ، جداول، LED، وباسورد الراوتر. |
 
 
 <div align="center">

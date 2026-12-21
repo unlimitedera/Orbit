@@ -1457,6 +1457,78 @@ end
 RZ_ST = "/tmp/kt_rz.json"
 function rzInstalled() return exists("/etc/init.d/zerotier") and exists("/usr/bin/zerotier-one") end
 function rzStatus(state, extra) local t = extra or {}; t.state, t.ts = state, os.time(); writefile(RZ_ST, json.stringify(t)) end
+-- ---------- smart WiFi: one name on both bands, with band steering (usteer) ----------
+local SM = { ST = "/tmp/kt_smart.json", REQ = "/tmp/kt_smart_req.json", ENC = { "psk2", "sae-mixed", "sae", "psk-mixed", "none" } }
+function SM.status(state, extra) local t = extra or {}; t.state, t.ts = state, os.time(); writefile(SM.ST, json.stringify(t)) end
+-- which WPA package is installed: the small "basic" builds cannot do WPA3 or steering
+function SM.wpadName()
+  return trim(sh("{ apk list -I 2>/dev/null; opkg list-installed 2>/dev/null; } | grep -o '^wpad[a-z0-9-]*' | head -n 1"))
+end
+function SM.wpadFull() local n = SM.wpadName(); return n ~= "" and not n:find("basic", 1, true) and not n:find("mini", 1, true) end
+function SM.encOk(e) for _, x in ipairs(SM.ENC) do if x == e then return (e:sub(1, 3) ~= "sae") or SM.wpadFull() end end return false end
+function SM.encList() local o = {}; for _, x in ipairs(SM.ENC) do if SM.encOk(x) then o[#o + 1] = x end end return o end
+function SM.installed() return trim(sh("command -v usteerd")) ~= "" end
+function SM.on()
+  local a = trim(sh("uci -q get wireless.default_radio0.ssid"))
+  if a == "" or a ~= trim(sh("uci -q get wireless.default_radio1.ssid")) then return false end
+  return SM.installed() and trim(sh("ls /etc/rc.d/S*usteer 2>/dev/null")) ~= ""
+end
+function SM.pm(pkg)
+  if exists("/usr/bin/apk") then sh("apk update; apk add " .. pkg)
+  else sh("opkg update; opkg install " .. pkg); os.execute("rm -rf /tmp/opkg-lists") end
+end
+-- installs what smart mode needs: usteer, and the full WPA package when only the basic one is there
+function SM.prepare()
+  if not SM.installed() then
+    SM.status("installing", { step = "usteer" })
+    SM.pm("usteer")
+    if not SM.installed() then return false, "install" end
+  end
+  if not SM.wpadFull() then
+    SM.status("installing", { step = "wpad" })
+    local old = SM.wpadName()
+    if old ~= "" then
+      if exists("/usr/bin/apk") then sh("apk del " .. old .. "; apk add wpad-openssl")
+      else sh("opkg remove " .. old .. "; opkg install wpad-openssl") end
+      if not SM.wpadFull() then SM.pm(old); return false, "wpad" end
+    end
+  end
+  return true
+end
+function SM.setEnc(id, enc, pw)
+  if enc == "none" then return "uci set wireless." .. id .. ".encryption=none; uci -q delete wireless." .. id .. ".key; " end
+  local c = "uci set wireless." .. id .. ".encryption=" .. q(enc) .. "; "
+  if pw ~= "" then c = c .. "uci set wireless." .. id .. ".key=" .. q(pw) .. "; " end
+  return c
+end
+function SM.apply(ssid, pw, enc)
+  local keep = trim(sh("uci -q get wireless.default_radio0.key"))
+  if enc ~= "none" and pw == "" then pw = keep end
+  local cmd = ""
+  for _, r in ipairs(radios) do
+    cmd = cmd .. "uci set wireless." .. r.id .. ".ssid=" .. q(ssid) .. "; " .. SM.setEnc(r.id, enc, pw)
+      .. "uci set wireless." .. r.id .. ".ieee80211k=1; uci set wireless." .. r.id .. ".bss_transition=1; uci set wireless." .. r.id .. ".wnm_sleep_mode=1; "
+  end
+  sh(cmd)
+  sh("uci -q get usteer.@usteer[0] >/dev/null || uci add usteer usteer >/dev/null; uci set usteer.@usteer[0].network=lan; uci set usteer.@usteer[0].band_steering_interval=120000; uci set usteer.@usteer[0].band_steering_min_snr=-60; uci set usteer.@usteer[0].link_measurement_interval=30000; uci set usteer.@usteer[0].syslog=1; uci commit usteer")
+  sh("uci commit wireless; /etc/init.d/usteer enable; /etc/init.d/usteer restart")
+  bg("sleep 1; wifi reload")
+end
+function SM.off()
+  sh("/etc/init.d/usteer stop 2>/dev/null; /etc/init.d/usteer disable 2>/dev/null")
+  for _, r in ipairs(radios) do sh("uci -q delete wireless." .. r.id .. ".ieee80211k; uci -q delete wireless." .. r.id .. ".bss_transition; uci -q delete wireless." .. r.id .. ".wnm_sleep_mode") end
+  sh("uci commit wireless")
+end
+function SM.job()
+  local p = json.parse(readfile(SM.REQ) or "") or {}
+  os.remove(SM.REQ)
+  local ok, why = SM.prepare()
+  if not ok then SM.status("error", { err = why }); return end
+  if not SM.encOk(tostring(p.enc or "psk2")) then SM.status("error", { err = "enc" }); return end
+  SM.status("applying")
+  SM.apply(tostring(p.ssid or ""), tostring(p.password or ""), tostring(p.enc or "psk2"))
+  SM.status("done")
+end
 function rzApply(id)
   sh("uci set zerotier.global.enabled=1; uci -q delete zerotier.earth; uci set zerotier.main=network; uci set zerotier.main.id=" .. q(id) ..
      "; uci set zerotier.main.enabled=1; uci set zerotier.main.allow_managed=1; uci set zerotier.main.allow_global=0; uci set zerotier.main.allow_default=0; uci set zerotier.main.allow_dns=0; uci set zerotier.main.fw_allow_input=1; uci set zerotier.main.fw_allow_forward=0; uci commit zerotier")
@@ -2212,6 +2284,7 @@ if arg and arg[1] == "apply" then refresh(true); os.exit(0) end
 if arg and arg[1] == "adupdate" then adUpdate(); os.exit(0) end
 if arg and arg[1] == "famupdate" then famUpdate(); os.exit(0) end
 if arg and arg[1] == "pcapply" then pcApply(true); os.exit(0) end
+if arg and arg[1] == "smartjob" then SM.job(); os.exit(0) end
 if arg and arg[1] == "rzsetup" then rzSetup(arg[2] or ""); os.exit(0) end
 if arg and arg[1] == "rsrun" then rsRun(arg[2] == "vpn"); os.exit(0) end
 if arg and arg[1] == "adstart" then adStart(); os.exit(0) end
@@ -2439,15 +2512,21 @@ elseif act == "devices" then
 
 elseif act == "dev_forget" then
   local st = loadState()
+  local famChanged = false
   st.hidden = st.hidden or {}
   local n = 0
   local list = type(req.macs) == "table" and req.macs or { req.mac }
   for i, m in ipairs(list) do
     if i > 300 then break end
-    if isMac(m) then st.hidden[m:lower()] = os.time(); n = n + 1 end
+    if isMac(m) then
+      st.hidden[m:lower()] = os.time(); n = n + 1
+      if st.family.macs[m:lower()] then st.family.macs[m:lower()] = nil; famChanged = true end
+    end
   end
   if n == 0 then reply({ ok = false }) end
-  saveState(st); reply({ ok = true, n = n })
+  saveState(st)
+  if famChanged then pcall(famStart) end
+  reply({ ok = true, n = n })
 
 elseif act == "rename" then
   if not isMac(req.mac) then reply({ ok = false }) end
@@ -2841,6 +2920,13 @@ elseif act == "fam_get" then
   local week = {}
   for i = 6, 0, -1 do week[#week + 1] = a.days[os.date("%Y-%m-%d", os.time() - i * 86400)] or 0 end
   local devs, ls = {}, leases()
+  -- a device the user removed from the list no longer keeps the filter
+  local seen, pruned = loadSeen(), false
+  for mac in pairs(st.family.macs) do
+    local hid = (st.hidden or {})[mac]
+    if hid and (not seen[mac] or (seen[mac].ts or 0) <= hid) then st.family.macs[mac] = nil; pruned = true end
+  end
+  if pruned then saveState(st); pcall(famStart) end
   for mac in pairs(st.family.macs) do devs[#devs + 1] = { mac = mac, name = nameFor(st, ls, mac), today = (a.devs[today] or {})[mac] or 0, total = a.tot[mac] or 0 } end
   reply({ ok = true, today = a.days[today] or 0, total = a.total, week = week, devs = devs, count = st.family.count or 0, ready = exists(FAM_SAVE), active = famAlive() })
 
@@ -3236,27 +3322,55 @@ elseif act == "led_night" then
 elseif act == "wifi_get" then
   local out = {}
   for _, r in ipairs(radios) do
-    out[#out + 1] = { label = r.label, ssid = trim(sh("uci -q get wireless." .. r.id .. ".ssid")),
-      open = trim(sh("uci -q get wireless." .. r.id .. ".encryption")) == "none" }
+    local enc = trim(sh("uci -q get wireless." .. r.id .. ".encryption"))
+    out[#out + 1] = { label = r.label, ssid = trim(sh("uci -q get wireless." .. r.id .. ".ssid")), enc = enc, open = enc == "none" }
   end
-  reply({ ok = true, wifi = out })
+  reply({ ok = true, wifi = out, smart = SM.on(), installed = SM.installed(), encs = SM.encList(), wpad = SM.wpadFull() })
+
+elseif act == "smart_status" then
+  local j = json.parse(readfile(SM.ST) or "") or { state = "idle" }
+  if j.state ~= "idle" and j.state ~= "done" and j.state ~= "error" and (os.time() - (j.ts or 0)) > 400 then j = { state = "error", err = "timeout" } end
+  reply({ ok = true, r = j })
+
+elseif act == "smart_apply" then
+  local ssid, pw, enc = tostring(req.ssid or ""), tostring(req.password or ""), tostring(req.enc or "psk2")
+  if #ssid < 1 or #ssid > 32 then reply({ ok = false, error = "ssid" }) end
+  local cur = trim(sh("uci -q get wireless.default_radio0.encryption"))
+  if enc ~= "none" and pw == "" and (cur == "none" or cur == "") then reply({ ok = false, error = "password" }) end
+  if pw ~= "" and (#pw < 8 or #pw > 63) then reply({ ok = false, error = "password" }) end
+  local known = false
+  for _, x in ipairs(SM.ENC) do if x == enc then known = true end end
+  if not known then reply({ ok = false, error = "enc" }) end
+  if SM.installed() and SM.wpadFull() then
+    if not SM.encOk(enc) then reply({ ok = false, error = "enc" }) end
+    SM.apply(ssid, pw, enc); SM.status("done"); reply({ ok = true })
+  end
+  local j = json.parse(readfile(SM.ST) or "") or {}
+  if (j.state == "installing" or j.state == "applying") and (os.time() - (j.ts or 0)) < 300 then reply({ ok = true, started = true, busy = true }) end
+  writefile(SM.REQ, json.stringify({ ssid = ssid, password = pw, enc = enc })); os.execute("chmod 600 " .. SM.REQ)
+  SM.status("installing", { step = "usteer" })
+  bg("nice -n 10 " .. UP.SELF .. " smartjob")
+  reply({ ok = true, started = true })
 
 elseif act == "wifi_qr" then
   local out = {}
-  for _, r in ipairs(radios) do
-    local enc = trim(sh("uci -q get wireless." .. r.id .. ".encryption"))
-    out[#out + 1] = { label = r.label, ssid = trim(sh("uci -q get wireless." .. r.id .. ".ssid")), open = enc == "none", password = trim(sh("uci -q get wireless." .. r.id .. ".key")) }
+  local function ent(label, id)
+    local enc = trim(sh("uci -q get wireless." .. id .. ".encryption"))
+    return { label = label, ssid = trim(sh("uci -q get wireless." .. id .. ".ssid")), enc = enc, open = enc == "none", password = trim(sh("uci -q get wireless." .. id .. ".key")) }
   end
+  if SM.on() then out[1] = ent("WiFi", radios[1].id)
+  else for _, r in ipairs(radios) do out[#out + 1] = ent(r.label, r.id) end end
   for _, g in ipairs({ { "kt_guest24", "Guest 2.4G" } }) do
     if trim(sh(U .. " -q get wireless." .. g[1] .. ".ssid")) ~= "" and trim(sh(U .. " -q get wireless." .. g[1] .. ".disabled")) ~= "1" then
-      local enc = trim(sh(U .. " -q get wireless." .. g[1] .. ".encryption"))
-      out[#out + 1] = { label = "Guest", ssid = trim(sh(U .. " -q get wireless." .. g[1] .. ".ssid")), open = enc == "none", password = trim(sh(U .. " -q get wireless." .. g[1] .. ".key")) }
+      local e = ent("Guest", g[1]); out[#out + 1] = e
     end
   end
   reply({ ok = true, wifi = out })
 
 elseif act == "wifi_set" then
   if type(req.wifi) ~= "table" then reply({ ok = false }) end
+  local wasSmart = SM.on()
+  local cmds = {}
   for i, r in ipairs(radios) do
     local w = req.wifi[i]
     if w then
@@ -3264,12 +3378,16 @@ elseif act == "wifi_set" then
       if #ssid < 1 or #ssid > 32 then reply({ ok = false, error = "ssid" }) end
       local pw = tostring(w.password or "")
       if pw ~= "" and (#pw < 8 or #pw > 63) then reply({ ok = false, error = "password" }) end
-      local c = "uci set wireless." .. r.id .. ".ssid=" .. q(ssid) .. ";"
-      if w.open then c = c .. "uci set wireless." .. r.id .. ".encryption=none; uci -q delete wireless." .. r.id .. ".key;"
-      elseif pw ~= "" then c = c .. "uci set wireless." .. r.id .. ".encryption=psk2; uci set wireless." .. r.id .. ".key=" .. q(pw) .. ";" end
-      sh(c)
+      local enc = tostring(w.enc or (w.open and "none" or ""))
+      local cur = trim(sh("uci -q get wireless." .. r.id .. ".encryption"))
+      if enc == "" then enc = (cur ~= "" and cur) or "psk2" end
+      if not SM.encOk(enc) then reply({ ok = false, error = "enc" }) end
+      if enc ~= "none" and pw == "" and cur == "none" then reply({ ok = false, error = "password" }) end
+      cmds[#cmds + 1] = "uci set wireless." .. r.id .. ".ssid=" .. q(ssid) .. "; " .. SM.setEnc(r.id, enc, pw)
     end
   end
+  if wasSmart and req.smart == false then SM.off() end
+  sh(table.concat(cmds))
   sh("uci commit wireless")
   bg("sleep 1; wifi reload")
   reply({ ok = true })

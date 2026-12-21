@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.36.6
+- **Smart mode.** New first switch on the WiFi page. It uses one WiFi name for both bands, and the router moves each device to the better band. Orbit downloads and installs what it needs. With it on, the page only asks for the name, password and security type.
+- **Security type.** Choose WPA2, WPA2 + WPA3, WPA3, WPA + WPA2 or open for each network.
+- **Adult site blocking.** The list now shows every device with its own switch. A device you remove from the list no longer keeps the block, and old leftovers are cleaned up.
+
 ## 2.36.5
 - Instagram and Facebook logins no longer break with the app block list switched on. The sign-in addresses of those apps are never blocked now.
 
