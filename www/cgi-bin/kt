@@ -905,7 +905,7 @@ local AD_URL = "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.t
 local AD_STAT_TMP, AD_STAT_FLASH = "/tmp/kt_adstat.json", "/etc/kt/adstat.json"
 local AD_PORT = 5353
 local AD_CONF, AD_LIST, AD_LOG, AD_PID = "/tmp/kt_adns.conf", "/tmp/kt_adlist.conf", "/tmp/kt_adns.log", "/tmp/kt_adns.pid"
-local AD_KEEP = { "github.com", "githubusercontent.com", "codeload.github.com", "api.github.com", "cloudflare.com", "ip-api.com", "gstatic.com", "connectivitycheck.gstatic.com", "msftconnecttest.com", "orbit.home" }
+local AD_KEEP = { "i.instagram.com", "graph.instagram.com", "graph.facebook.com", "github.com", "githubusercontent.com", "codeload.github.com", "api.github.com", "cloudflare.com", "ip-api.com", "gstatic.com", "connectivitycheck.gstatic.com", "msftconnecttest.com", "orbit.home" }
 local function lanIp() return trim(sh("uci -q get network.lan.ipaddr | head -n 1 | cut -d/ -f1")) end
 local function adMainDir()
   return trim(sh("grep -h '^conf-dir=' /var/etc/dnsmasq.conf.* | head -1")):match("^conf%-dir=([^,]+)") or "/tmp/dnsmasq.d"

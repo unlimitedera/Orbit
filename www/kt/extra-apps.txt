@@ -2,9 +2,6 @@
 s.youtube.com
 redirector.googlevideo.com
 connect.facebook.net
-graph.facebook.com
-graph.instagram.com
-i.instagram.com
 vk.com
 xp.apple.com
 dai.google.com

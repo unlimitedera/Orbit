@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.36.5
+- Instagram and Facebook logins no longer break with the app block list switched on. The sign-in addresses of those apps are never blocked now.
+
 ## 2.36.4
 - The VPN IP check, list downloads through the VPN and the updater now work with newer OpenClash, which asks for a login even from the router itself.
 
