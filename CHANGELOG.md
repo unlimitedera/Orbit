@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.36.4
+- The VPN IP check, list downloads through the VPN and the updater now work with newer OpenClash, which asks for a login even from the router itself.
+
 ## 2.36.3
 - Ad blocking and the guest network now work on ImmortalWrt and OpenWrt 25.x. These versions show the router address with a suffix, which the ad blocker could not use.
 

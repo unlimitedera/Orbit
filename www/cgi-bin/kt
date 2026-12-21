@@ -35,6 +35,15 @@ local function writefile(p, d)
   f:write(d); f:close(); return true
 end
 local function trim(s) return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", "")) end
+-- OpenClash's local proxy address. Newer OpenClash can ask for a login even from the router itself, so the login is read from its settings when one is switched on.
+local function pxUrl()
+  local u = trim(sh("uci -q get openclash.@authentication[0].username 2>/dev/null"))
+  local p = trim(sh("uci -q get openclash.@authentication[0].password 2>/dev/null"))
+  local on = trim(sh("uci -q get openclash.@authentication[0].enabled 2>/dev/null"))
+  local function enc(s) return (s:gsub("[^%w]", function(ch) return string.format("%%%02X", ch:byte()) end)) end
+  if on == "1" and u ~= "" and p ~= "" then return "http://" .. enc(u) .. ":" .. enc(p) .. "@127.0.0.1:7890" end
+  return "http://127.0.0.1:7890"
+end
 local function bg(cmd) os.execute("( " .. cmd .. " ) </dev/null >/dev/null 2>&1 &") end
 local function exists(p) local f = io.open(p, "r"); if f then f:close(); return true end return false end
 
@@ -529,7 +538,7 @@ end
 local function fetchSub(url)
   local ua = "-A 'v2rayN/6.0'"
   local body = sh("curl -sL -m 25 " .. ua .. " " .. q(url))
-  if body == "" and running() then body = sh("curl -sL -m 25 -x http://127.0.0.1:7890 " .. ua .. " " .. q(url)) end
+  if body == "" and running() then body = sh("curl -sL -m 25 -x " .. pxUrl() .. " " .. ua .. " " .. q(url)) end
   return body
 end
 local function decodeSub(body)
@@ -830,7 +839,7 @@ local function pushNtfy(st, title, msg)
   local topic = st.notify.ntfy or ""
   if topic == "" then return end
   local cmd = "-H " .. q("Title: " .. title) .. " -H 'Tags: bell' -d " .. q(msg) .. " " .. q("https://ntfy.sh/" .. topic)
-  bg("curl -s -m 20 " .. cmd .. " || curl -s -m 25 -x http://127.0.0.1:7890 " .. cmd)
+  bg("curl -s -m 20 " .. cmd .. " || curl -s -m 25 -x " .. pxUrl() .. " " .. cmd)
 end
 local function notify(st, kind, a, b, title, msg)
   local n = loadNotes()
@@ -1055,7 +1064,7 @@ function adDownload(src, file, lo, hi, state)
   local total = tonumber((sh("curl -sIL -m 12 " .. q(src.url) .. " | grep -i '^content-length' | tail -1 | tr -dc '0-9'"):gsub("%s", ""))) or 0
   if total < 100000 then total = src.size end
   local function try(proxy)
-    writefile("/tmp/kt_adstep.sh", "curl -sL -m 240 " .. (proxy and "-x http://127.0.0.1:7890 " or "") .. "-o " .. file .. " " .. q(src.url) .. "\n")
+    writefile("/tmp/kt_adstep.sh", "curl -sL -m 240 " .. (proxy and "-x " .. pxUrl() .. " " or "") .. "-o " .. file .. " " .. q(src.url) .. "\n")
     os.execute("rm -f /tmp/kt_adstep.rc " .. file .. "; (sh /tmp/kt_adstep.sh; echo $? > /tmp/kt_adstep.rc) >/dev/null 2>&1 &")
     local t0 = os.time()
     while not exists("/tmp/kt_adstep.rc") and os.time() - t0 < 260 do
@@ -1204,7 +1213,7 @@ function famUpdate()
   os.execute("rm -f /tmp/fam.txt /tmp/fam.conf")
   local function size() return tonumber(trim(sh("wc -c < /tmp/fam.txt"))) or 0 end
   sh("curl -sL -m 90 -o /tmp/fam.txt " .. q(FAM_URL))
-  if size() < 200000 and running() then sh("curl -sL -m 120 -x http://127.0.0.1:7890 -o /tmp/fam.txt " .. q(FAM_URL)) end
+  if size() < 200000 and running() then sh("curl -sL -m 120 -x " .. pxUrl() .. " -o /tmp/fam.txt " .. q(FAM_URL)) end
   if size() < 200000 then os.remove("/tmp/fam.txt"); return false end
   sh([[grep -E '^0\.0\.0\.0 [a-z0-9._-]+$' /tmp/fam.txt | awk '{print $2}' | grep '\.' | grep -v '^0\.0\.0\.0$' | sort -u | awk '{print "address=/"$1"/0.0.0.0"}' > /tmp/fam.conf]])
   local n = tonumber(trim(sh("wc -l < /tmp/fam.conf"))) or 0
@@ -1526,7 +1535,7 @@ function rsPhase(name, dir, secs, launch, st)
   end
   return n > 0 and sum / n or peak
 end
-RS_PX = "http://127.0.0.1:7890"
+RS_PX = pxUrl()
 -- viaVpn: send the test through the router's VPN (the local proxy of OpenClash) instead of straight out of the WAN.
 function rsRun(viaVpn)
   local st = { phase = "ping", rate = 0, busy = true, via = viaVpn and "vpn" or "direct" }
@@ -1576,7 +1585,7 @@ end
 local function ghFetch(url, extra)
   -- direct first, then through the local proxy if the router cannot reach GitHub directly
   local function try(proxy)
-    local out = sh("curl -sL --connect-timeout 5 -m " .. (proxy and 15 or 12) .. " -H 'User-Agent: orbit-updater' " .. (proxy and "-x http://127.0.0.1:7890 " or "") .. (extra or "") .. " -w '\\n%{http_code}' " .. q(url))
+    local out = sh("curl -sL --connect-timeout 5 -m " .. (proxy and 15 or 12) .. " -H 'User-Agent: orbit-updater' " .. (proxy and "-x " .. pxUrl() .. " " or "") .. (extra or "") .. " -w '\\n%{http_code}' " .. q(url))
     local body, code = out:match("^(.*)\n(%d+)$")
     return body or "", tonumber(code) or 0
   end
@@ -1765,7 +1774,7 @@ function UP.dl(url, out, proxy, maxkb, note)
   local rc, pidf, scr = UP.DIR .. "/rc", UP.DIR .. "/pid", UP.DIR .. "/dl.sh"
   os.remove(rc)
   writefile(scr, "#!/bin/sh\necho $$ > " .. pidf .. "\nexec curl -sS -L -f --connect-timeout 8 -m 110 --speed-limit 1000 --speed-time 20 -H 'User-Agent: orbit-updater' "
-    .. (proxy and "-x http://127.0.0.1:7890 " or "") .. "-o " .. q(out) .. " " .. q(url) .. "\n")
+    .. (proxy and "-x " .. pxUrl() .. " " or "") .. "-o " .. q(out) .. " " .. q(url) .. "\n")
   bg("sh " .. scr .. "; echo $? > " .. rc)
   local waited, big = 0, false
   while true do
@@ -2308,14 +2317,14 @@ elseif act == "status" then
     update = (json.parse(readfile(UPD_CACHE) or "") or {}).newer and (json.parse(readfile(UPD_CACHE) or "") or {}).latest or nil })
 
 elseif act == "ip" then
-  local out = sh("curl -s -m 8 -x http://127.0.0.1:7890 'http://ip-api.com/json?fields=query,country,countryCode,isp,status'")
+  local out = sh("curl -s -m 8 -x " .. pxUrl() .. " 'http://ip-api.com/json?fields=query,country,countryCode,isp,status'")
   local r = json.parse(out)
   if r and r.status == "success" then writefile("/tmp/kt_ip.json", out); reply({ ok = true, ip = r.query, country = r.country, cc = r.countryCode, isp = r.isp }) end
   reply({ ok = false })
 
 elseif act == "ip_check" then
   local function look(proxy)
-    local out = sh("curl -s -m 8 " .. (proxy and "-x http://127.0.0.1:7890 " or "") .. "'http://ip-api.com/json?fields=query,country,countryCode,isp,status'")
+    local out = sh("curl -s -m 8 " .. (proxy and "-x " .. pxUrl() .. " " or "") .. "'http://ip-api.com/json?fields=query,country,countryCode,isp,status'")
     local r = json.parse(out)
     if r and r.status == "success" then return { ip = r.query, country = r.country, cc = r.countryCode, isp = r.isp } end
     return nil
