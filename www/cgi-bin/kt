@@ -1685,6 +1685,20 @@ local function verNum(v)
   if not a then return nil end
   return tonumber(a) * 1000000 + tonumber(b) * 1000 + tonumber(c)
 end
+-- The oldest Orbit that works on this firmware. ImmortalWrt and OpenWrt 25 and newer need Orbit 2.36.4 or later,
+-- so going back to an older one is not offered there.
+function orbitMinVer()
+  local rel = (readfile("/etc/openwrt_release") or ""):match("DISTRIB_RELEASE='([^']*)'") or ""
+  local major = tonumber(rel:match("^(%d+)"))
+  if (major and major >= 25) or rel:upper():find("SNAPSHOT", 1, true) then return "2.36.4" end
+  return nil
+end
+function orbitPrevOk()
+  local mv = orbitMinVer()
+  if not mv then return true end
+  local v = trim(sh("tar xzOf /etc/kt/prev.tgz www/orbit/VERSION 2>/dev/null || tar xzOf /etc/kt/prev.tgz www/kt/VERSION 2>/dev/null"))
+  return (verNum(v) or 0) >= (verNum(mv) or 0)
+end
 local function ghFetch(url, extra)
   -- direct first, then through the local proxy if the router cannot reach GitHub directly
   local function try(proxy)
@@ -3600,7 +3614,7 @@ elseif act == "update_info" then
     checking = true
   end
   local newer = c.latest ~= nil and (verNum(c.latest) or 0) > (verNum(inst) or 0)
-  reply({ ok = true, installed = inst, repo = GH_OWNER .. "/" .. GH_REPO, latest = c.latest, newer = newer, notes = newer and c.notes or nil, checked = c.ts, checking = checking, has_prev = exists(UP.RT .. "/etc/kt/prev.tgz") })
+  reply({ ok = true, installed = inst, repo = GH_OWNER .. "/" .. GH_REPO, latest = c.latest, newer = newer, notes = newer and c.notes or nil, checked = c.ts, checking = checking, has_prev = exists(UP.RT .. "/etc/kt/prev.tgz") and (UP.RT ~= "" or orbitPrevOk()) })
 
 elseif act == "update_check" then
   reply(checkUpdate())
@@ -3610,6 +3624,7 @@ elseif act == "update_install" or act == "update_to" then
   if act == "update_to" then
     local v = tostring(req.version or "")
     if not v:match("^%d+%.%d+%.%d+$") or (verNum(v) or 0) >= (verNum(installedVersion()) or 0) then reply({ ok = false, error = "bad_pkg" }) end
+    if orbitMinVer() and (verNum(v) or 0) < (verNum(orbitMinVer()) or 0) then reply({ ok = false, error = "unsupported", min = orbitMinVer() }) end
     ref, want = "refs/tags/v" .. v, v
     os.remove(UP.RT .. "/tmp/kt_vers.json")
   end
@@ -3675,19 +3690,21 @@ elseif act == "update_versions" then
     end
     if next(set) == nil then set = heads end   -- GitHub's tag list was not reachable: use the change log
     local cur = verNum(c.inst) or 0
+    local lo = orbitMinVer() and (verNum(orbitMinVer()) or 0) or 0
     for v in pairs(set) do
       local n = verNum(v)
-      if n and n < cur then c.list[#c.list + 1] = { version = v, n = n, note = notes[v] } end
+      if n and n < cur and n >= lo then c.list[#c.list + 1] = { version = v, n = n, note = notes[v] } end
     end
     table.sort(c.list, function(x, y) return x.n > y.n end)
     while #c.list > 20 do table.remove(c.list) end
-    if #c.list > 0 then writefile("/tmp/kt_vers.json", json.stringify(c)) end
+    if #c.list > 0 or orbitMinVer() then writefile("/tmp/kt_vers.json", json.stringify(c)) end
   end
-  if #c.list == 0 then reply({ ok = false, error = "net" }) end
-  reply({ ok = true, installed = installedVersion(), versions = c.list })
+  if #c.list == 0 and not orbitMinVer() then reply({ ok = false, error = "net" }) end
+  reply({ ok = true, installed = installedVersion(), versions = c.list, min = orbitMinVer() })
 
 elseif act == "update_rollback" then
   if not exists("/etc/kt/prev.tgz") then reply({ ok = false, error = "none" }) end
+  if not orbitPrevOk() then reply({ ok = false, error = "unsupported", min = orbitMinVer() }) end
   for line in sh("tar tzf /etc/kt/prev.tgz"):gmatch("[^\n]+") do
     if not (line:match("^www/") or line:match("^etc/init.d/kt$")) or line:find("..", 1, true) then reply({ ok = false, error = "bad_pkg" }) end
   end

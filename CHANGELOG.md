@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.36.8
+- Going back to an older Orbit is no longer offered on ImmortalWrt and OpenWrt 25 for versions that do not work there. On those systems the oldest choice is 2.36.4. Other systems keep every version.
+
 ## 2.36.7
 - **A renamed phone keeps its name.** Phones with a private WiFi address get a new address when the WiFi name or security changes. If the new address sends the same device name as one you renamed, Orbit now copies your name to it and tells you in the device page. It never guesses when two devices share a name, and a name you clear on purpose stays cleared.
 
