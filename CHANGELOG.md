@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.36.3
+- Ad blocking and the guest network now work on ImmortalWrt and OpenWrt 25.x. These versions show the router address with a suffix, which the ad blocker could not use.
+
 ## 2.36.2
 - The installer now works on newer OpenWrt and ImmortalWrt (25.x). It checks what the router already has and only installs what is missing, using the right tool for that firmware. A router that has everything is left alone.
 

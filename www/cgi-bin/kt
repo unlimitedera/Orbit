@@ -897,7 +897,7 @@ local AD_STAT_TMP, AD_STAT_FLASH = "/tmp/kt_adstat.json", "/etc/kt/adstat.json"
 local AD_PORT = 5353
 local AD_CONF, AD_LIST, AD_LOG, AD_PID = "/tmp/kt_adns.conf", "/tmp/kt_adlist.conf", "/tmp/kt_adns.log", "/tmp/kt_adns.pid"
 local AD_KEEP = { "github.com", "githubusercontent.com", "codeload.github.com", "api.github.com", "cloudflare.com", "ip-api.com", "gstatic.com", "connectivitycheck.gstatic.com", "msftconnecttest.com", "orbit.home" }
-local function lanIp() return trim(sh("uci -q get network.lan.ipaddr")) end
+local function lanIp() return trim(sh("uci -q get network.lan.ipaddr | head -n 1 | cut -d/ -f1")) end
 local function adMainDir()
   return trim(sh("grep -h '^conf-dir=' /var/etc/dnsmasq.conf.* | head -1")):match("^conf%-dir=([^,]+)") or "/tmp/dnsmasq.d"
 end
@@ -3315,7 +3315,7 @@ elseif act == "guest_set" then
 -- ----- static IPs, port forwards, wake on lan -----
 elseif act == "static_set" then
   if not isMac(req.mac) or not isIp(req.ip) then reply({ ok = false, error = "value" }) end
-  local lan = trim(sh(U .. " -q get network.lan.ipaddr"))
+  local lan = trim(sh(U .. " -q get network.lan.ipaddr | head -n 1 | cut -d/ -f1"))
   if lan:match("^(%d+%.%d+%.%d+%.)") ~= req.ip:match("^(%d+%.%d+%.%d+%.)") or req.ip == lan or req.ip:match("%.0$") or req.ip:match("%.255$") then reply({ ok = false, error = "range" }) end
   local sec = "dhcp.kt_host_" .. mk(req.mac:lower())
   local st = loadState()
@@ -3405,7 +3405,7 @@ elseif act == "wol" then
   local pkt = string.rep("\255", 6) .. string.rep(mac, 16)
   local s = nixio.socket("inet", "dgram")
   s:setopt("socket", "broadcast", 1)
-  local lan = trim(sh(U .. " -q get network.lan.ipaddr"))
+  local lan = trim(sh(U .. " -q get network.lan.ipaddr | head -n 1 | cut -d/ -f1"))
   local mask = trim(sh(U .. " -q get network.lan.netmask"))
   local bc = (mask == "255.255.255.0" and lan:match("^(%d+%.%d+%.%d+%.)")) and (lan:match("^(%d+%.%d+%.%d+%.)") .. "255") or "255.255.255.255"
   s:sendto(pkt, bc, 9)
@@ -3533,7 +3533,7 @@ elseif act == "update_rollback" then
 
 elseif act == "host_get" then
   local name = trim(sh(U .. " -q get dhcp.kt_orbit.name"))
-  reply({ ok = true, enabled = name ~= "", name = name ~= "" and name or "orbit.home", ip = trim(sh(U .. " -q get network.lan.ipaddr")) })
+  reply({ ok = true, enabled = name ~= "", name = name ~= "" and name or "orbit.home", ip = trim(sh(U .. " -q get network.lan.ipaddr | head -n 1 | cut -d/ -f1")) })
 
 elseif act == "host_set" then
   if not req.enabled then
@@ -3541,7 +3541,7 @@ elseif act == "host_set" then
   else
     local n = tostring(req.name or ""):lower()
     if not n:match("^[a-z0-9%-]+%.[a-z0-9%-%.]+$") or #n > 60 or n:find("..", 1, true) or n:match("%-%.") then reply({ ok = false, error = "name" }) end
-    local ip = trim(sh(U .. " -q get network.lan.ipaddr"))
+    local ip = trim(sh(U .. " -q get network.lan.ipaddr | head -n 1 | cut -d/ -f1"))
     sh(U .. " set dhcp.kt_orbit=domain; " .. U .. " set dhcp.kt_orbit.name=" .. q(n) .. "; " .. U .. " set dhcp.kt_orbit.ip=" .. q(ip) .. "; " .. U .. " commit dhcp")
   end
   if not os.getenv("KT_UCI_DIR") then bg("/etc/init.d/dnsmasq reload") end
@@ -3549,7 +3549,7 @@ elseif act == "host_set" then
 
 elseif act == "sys_info" then
   local shadow = sh("awk -F: '/^root:/{print $2}' /etc/shadow")
-  local lanip = trim(sh("uci -q get network.lan.ipaddr"))
+  local lanip = trim(sh("uci -q get network.lan.ipaddr | head -n 1 | cut -d/ -f1"))
   reply({ ok = true, version = installedVersion(), model = trim(readfile("/tmp/sysinfo/model") or ""), release = (readfile("/etc/openwrt_release") or ""):match("DISTRIB_DESCRIPTION='([^']*)'") or "",
     kernel = trim(sh("uname -r")), time = os.date("%Y-%m-%d %H:%M"), tz = trim(sh(U .. " -q get system.@system[0].zonename")),
     root_pw_empty = trim(shadow) == "", lan_ip = lanip, clash_ver = (clash("/version", 2):match('"version":"([^"]*)"')) or "" })
