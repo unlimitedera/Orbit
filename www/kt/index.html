@@ -385,7 +385,13 @@ table.mini-t{width:100%;border-collapse:collapse}
 [data-theme=glassd] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(520px 520px at 8% 6%,rgba(58,110,255,.55),transparent 70%),radial-gradient(480px 480px at 100% 22%,rgba(255,80,150,.34),transparent 70%),radial-gradient(560px 560px at 30% 100%,rgba(0,200,190,.30),transparent 70%),radial-gradient(420px 420px at 85% 92%,rgba(255,150,60,.20),transparent 70%)}
 [data-theme=glassl]{--bg:#e6ebf6;--card:rgba(255,255,255,.58);--card2:rgba(255,255,255,.55);--line:rgba(255,255,255,.75);--tx:#0b1020;--tx2:rgba(20,28,60,.68);--tx3:rgba(20,28,60,.46);--bar:rgba(235,240,252,.6);--shadow:0 10px 30px rgba(40,60,130,.14);color-scheme:light}
 [data-theme=glassl] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(520px 520px at 6% 4%,rgba(90,150,255,.55),transparent 70%),radial-gradient(480px 480px at 100% 20%,rgba(255,130,190,.42),transparent 70%),radial-gradient(560px 560px at 28% 100%,rgba(70,220,190,.40),transparent 70%),radial-gradient(420px 420px at 90% 94%,rgba(255,190,110,.36),transparent 70%)}
-[data-theme=glassd] .card,[data-theme=glassd] .list,[data-theme=glassd] nav.side,[data-theme=glassl] .card,[data-theme=glassl] .list,[data-theme=glassl] nav.side{backdrop-filter:blur(28px) saturate(1.8);-webkit-backdrop-filter:blur(28px) saturate(1.8);border:1px solid var(--line)}
+/* Glass cost: the page behind cards is a smooth fixed gradient, so a 28px blur on every card changed nothing you could see but made the GPU do the work 33 times per frame.
+   Dark glass keeps the colour lift (saturate, no blur) and looks the same; light glass needs neither. Blur stays only where content scrolls underneath (bars, sheets, side menu). */
+[data-theme=glassd] .card,[data-theme=glassd] .list,[data-theme=glassl] .card,[data-theme=glassl] .list,[data-theme=glassd] nav.side,[data-theme=glassl] nav.side{border:1px solid var(--line)}
+[data-theme=glassd] nav.side,[data-theme=glassl] nav.side{backdrop-filter:blur(28px) saturate(1.8);-webkit-backdrop-filter:blur(28px) saturate(1.8)}
+[data-theme=glassd] .card,[data-theme=glassd] .list{backdrop-filter:saturate(1.8);-webkit-backdrop-filter:saturate(1.8)}
+[data-theme=glassd] .card .card,[data-theme=glassd] .card .list,[data-theme=glassd] .list .list{backdrop-filter:none;-webkit-backdrop-filter:none}
+@media (prefers-reduced-transparency:reduce){[data-theme=glassd] .card,[data-theme=glassd] .list,[data-theme=glassd] nav.side,[data-theme=glassl] nav.side,[data-theme=glassd] header.top,[data-theme=glassd] nav.bottom,[data-theme=glassd] #nav,[data-theme=glassl] header.top,[data-theme=glassl] nav.bottom,[data-theme=glassl] #nav,[data-theme=glassd] .sheet,[data-theme=glassl] .sheet,[data-theme=glassd] .rep,[data-theme=glassl] .rep{backdrop-filter:none;-webkit-backdrop-filter:none}[data-theme=glassd]{--bar:rgba(18,20,32,.96)}[data-theme=glassl]{--bar:rgba(235,240,252,.97)}[data-theme=glassd] .sheet{background:rgba(28,30,46,.98)}[data-theme=glassl] .sheet{background:rgba(248,250,255,.98)}}
 [data-theme=glassd] .card,[data-theme=glassd] .list{box-shadow:inset 0 1px 0 rgba(255,255,255,.30),inset 0 0 0 .5px rgba(255,255,255,.10),var(--shadow)}
 [data-theme=glassl] .card,[data-theme=glassl] .list{box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 .5px rgba(255,255,255,.6),var(--shadow)}
 [data-theme=glassd] .sheet{background:rgba(28,30,46,.74);backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 -10px 40px rgba(0,0,0,.45)}
@@ -1682,7 +1688,7 @@ async function vSystem(el){
   api('sys_info').then(r=>{if(!r.ok||!$('#sysTop'))return;
     if($('#abVer'))$('#abVer').textContent=t('about_ver')+' '+r.version;
     $('#sysTop').innerHTML=(r.root_pw_empty?`<div class="banner"><div><b>${t('root_warn')}</b><div class="sm">${t('root_warn_s')}</div></div></div>`:'')+
-    `<div class="list">${[['model',r.model],['release',r.release],['kernel',r.kernel],['core',r.clash_ver],['clock',r.time+(r.tz?' · '+r.tz:'')],['lan_ip',r.lan_ip]].map(([k,v])=>`<div class="li"><div class="grow mu">${t(k)}</div><div class="ltr" style="text-align:end">${esc(v)}</div></div>`).join('')}</div>`;
+    `<div class="list">${[['model',r.model],['release',r.release],['kernel',r.kernel],['core',r.clash_ver],['clock',r.time+(r.tz?' · '+r.tz:'')],['lan_ip',r.lan_ip]].map(([k,v])=>`<div class="li"><div class="mu" style="flex:none">${t(k)}</div><div class="ltr" style="text-align:end;flex:1;min-width:0;overflow-wrap:anywhere">${esc(v)}</div></div>`).join('')}</div>`;
     if(r.tz&&$('#tzS'))$('#tzS').value=r.tz});
   loadLeds();loadTheme();loadStats();loadCore();loadAddr();loadRemote();loadRp();paintInst();loadPerf();paintAbout();loadUpd();loadHealth();loadWk();loadAb();
 }
@@ -2126,7 +2132,7 @@ A.speed=()=>{
 };
 
 /* ============ boot ============ */
-const PANEL_VER='2.39.3';
+const PANEL_VER='2.39.4';
 /* If the router has a newer panel than the page you are looking at (an app or browser kept an old copy), load the new one once. */
 function freshCheck(){fetch('VERSION?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
   if(/^\d+\.\d+\.\d+$/.test(v)&&v!==PANEL_VER&&!sessionStorage.kt_rl){sessionStorage.kt_rl='1';location.replace(location.pathname+'?v='+v+location.hash)}}).catch(()=>{})}
