@@ -2301,10 +2301,11 @@ end
 -- The signed channel file says which version is newest, when it came out, and whether updates are paused.
 -- Its counter only goes up, so an old copy cannot be replayed to undo a pause.
 function UP.channel()
-  local body, code = rawFile("channel.json")
+  local text, code = rawFile("channel.json")
   if code ~= 200 then return nil, "net" end
-  local sig, c2 = rawFile("channel.json.sig")
-  if c2 ~= 200 then return nil, "nosig" end
+  -- one file, so the content and its signature always belong together: the first line is the JSON, the rest is the signature
+  local body, sig = text:match("^([^\n]*\n)(.+)$")
+  if not body or not sig:find("untrusted comment", 1, true) then return nil, "nosig" end
   local f, sf = "/tmp/kt_ch.json", "/tmp/kt_ch.sig"
   writefile(f, body); writefile(sf, sig)
   local ok, why = UP.verify(f, sf)
@@ -2338,7 +2339,7 @@ function UP.signedFetch(ver, note)
   if rc ~= 0 then return nil, rc == 99 and "bad_pkg" or "net" end
   local ok, why = UP.verify(tgz, sigf)
   if not ok then return nil, why end
-  local pre = "Orbit-" .. ver:gsub("%.", "%%.")
+  local pre = (("Orbit-" .. ver):gsub("[%-%.]", "%%%0"))
   local n = 0
   for line in sh("tar tzf " .. tgz):gmatch("[^\n]+") do
     n = n + 1
@@ -2368,7 +2369,7 @@ function UP.selftest()
     local out = trim(sh(UP.SELF .. " selftest 2>&1 | tail -1"))
     if out ~= "SELFTEST_OK" then return false end
   end
-  local http = sh("wget -q -O- -T 8 --post-data='{\"action\":\"need_setup\"}' http://127.0.0.1/cgi-bin/kt")
+  local http = sh("curl -s -m 8 -d '{\"action\":\"need_setup\"}' http://127.0.0.1/cgi-bin/kt")
   return http:find('"ok":true', 1, true) ~= nil
 end
 -- ---------- automatic updates (on by default; System has a switch) ----------
@@ -2472,7 +2473,7 @@ function UP.job(ref, want)
     local d, err, v2 = UP.signedFetch(signedVer, note)
     if d then
       dir, want, usedSigned = d, v2, true
-    elseif err == "nosig" and not exists(UP.RT .. "/etc/kt/signed_ok") then
+    elseif err ~= "bad_sig" and err ~= "replay" and not exists(UP.RT .. "/etc/kt/signed_ok") then
       ref = signedVer ~= "latest" and ("refs/tags/v" .. signedVer) or nil
       tagname = ref and ref:match("^refs/tags/(.+)$") or "main"
       url = testMode or ("https://codeload.github.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/tar.gz/" .. (ref or "refs/heads/main"))

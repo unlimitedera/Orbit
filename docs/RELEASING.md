@@ -5,7 +5,7 @@ Every release is signed. The private key is a file on the maintainer's computer 
 ## Publish a version
 
 1. Bump `VERSION` and `PANEL_VER`, add the `CHANGELOG.md` entry, commit and push.
-2. `python release.py publish X.Y.Z` makes the GitHub release, attaches `Orbit-X.Y.Z.tar.gz` and `Orbit-X.Y.Z.tar.gz.sig`, then publishes a signed `channel.json`.
+2. `python release.py publish X.Y.Z` makes the GitHub release, attaches `Orbit-X.Y.Z.tar.gz` and `Orbit-X.Y.Z.tar.gz.sig`, then publishes a signed `channel.json` (one file: a JSON line followed by its signature).
 3. By default routers wait 3 days before installing automatically. For an urgent fix: `python release.py publish X.Y.Z --soak 0`.
 
 ## Stop automatic updates for everyone

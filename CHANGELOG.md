@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.39.2
+- Fixes the signed update check in 2.39.0 and 2.39.1, which refused every update. If you are on one of those versions, update to this one.
+
 ## 2.39.1
 - Fixes 2.39.0, which could not start on some routers. If you are on 2.39.0, update to this version.
 
