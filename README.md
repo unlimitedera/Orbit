@@ -38,13 +38,13 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 | **Data** | Usage per day, per device and per connection. Billing cycles and a projection for the month. Tap a day to see its devices, busiest time, blocked ads and most used websites. |
 | **Filters** | Ad blocking with 340,000+ domains (AdGuard and HaGeZi Pro lists) and a blocked-ads counter. A switch for each device. Works with the VPN on or off. |
 | **Parental controls** | Per device or per group of devices (for example "Kids' devices"): block adult sites, block categories (social, video, games, gambling, dating, AI), block your own sites, pick days and hours, set a daily time limit. |
-| **Speed test** | Test from the router itself, so you see what your line really delivers, even when you are away from home. |
+| **Speed test** | Test from the router itself, so you see what your line really delivers, even when you are away from home. An animated dial built from the Orbit logo shows the delay while it measures, then your download and upload as they climb. Your last result is kept on the card. |
 | **Remote access** | Open the panel from anywhere through your own private ZeroTier network. |
 | **Weekly summary** | Every Monday a notification opens a clean report of the week: total data, change from the week before, each day, busiest day and hour, who used the most, ads blocked, new devices. In the Android app the tap opens the report directly. |
 | **Notifications** | New device joined. A device used up its data or passed its daily amount. A child used up the daily internet time. Guest WiFi turned off. Alerts on your phone through the Android app, plus optional push messages. |
 | **Self check** | One card shows if the panel, background job, ad blocking, parental filter, VPN, internet, memory, storage and backups are healthy, with a plain hint when something is wrong. |
 | **Backup and restore** | The router saves a small backup every week and keeps the last 4. A backup (about 30 KB) of your device names, rules, schedules, limits, notes and usage history. It never contains your panel password, login sessions or the router's private keys. A restore shows what is inside first, and usage history is merged, so newer days are never lost. A separate full backup adds router settings, WiFi and VPN servers. |
-| **Router tools** | WiFi with a smart mode (one name for both bands, installed from Orbit) and a choice of security type, guest WiFi, QR codes, an optional Orbit look for the router's own page, a kill switch that pauses the internet if the VPN stops, an exposed ports check, port forwarding, DMZ, OpenClash core safety with automatic go-back, schedules, LEDs, router password. |
+| **Router tools** | WiFi with a smart mode (one name for both bands, installed from Orbit) and a choice of security type, guest WiFi, QR codes, an optional Orbit look for the router's own page, a kill switch that pauses the internet if the VPN stops, an exposed ports check, port forwarding, DMZ (all on one [Security page](#security)), OpenClash core safety with automatic go-back, schedules, LEDs, router password. |
 
 <br>
 
@@ -82,6 +82,7 @@ Open `http://orbit.home` (it goes straight to the dashboard) or `http://192.168.
 <tr><td width="50%"><a href="docs/img/desk_filters.png"><img src="docs/img/desk_filters.png" alt="Ad blocking"></a></td><td width="50%"><a href="docs/img/desk_rules.png"><img src="docs/img/desk_rules.png" alt="Parental controls"></a></td></tr>
 <tr><td width="50%"><a href="docs/img/desk_speed.png"><img src="docs/img/desk_speed.png" alt="Speed test"></a></td><td width="50%"><a href="docs/img/desk_remote.png"><img src="docs/img/desk_remote.png" alt="Remote access"></a></td></tr>
 <tr><td colspan="2"><a href="docs/img/desk_day.png"><img src="docs/img/desk_day.png" alt="Day details in Data"></a></td></tr>
+<tr><td width="50%"><a href="docs/img/desk_security.png"><img src="docs/img/desk_security.png" alt="Security"></a></td><td width="50%"><a href="docs/img/desk_updates.png"><img src="docs/img/desk_updates.png" alt="Automatic updates and usage statistics in System"></a></td></tr>
 </table>
 
 <div align="center">
@@ -189,14 +190,39 @@ The ZeroTier app on your phone must be on while you are away.
 
 ## Speed test
 
-Orbit can test from three places. Pick one under the gauge.
+Orbit can test from three places. Pick one under the dial.
 
 - **This device** measures your phone or computer to the internet. Away from home this shows your phone's connection, not the router's.
 - **Router** makes the router download and upload on its own line. Use this when you are away. It skips the VPN and counts anything else using the internet at that moment.
 - **Router + VPN** does the same, but through the router's VPN. It shows the speed your VPN really gives, the delay, and the country it leaves from.
 
+The dial is made from the Orbit logo. The green dot waits inside the logo, then flies out and circles the ring. First it measures the delay, and you see the milliseconds counting live. Then the comet circles in blue for download and in purple for upload, faster as your speed goes up. When the test ends, it flies back into the logo and your results appear.
+
 <div align="center">
-<img src="docs/img/speed.png" width="260" alt="Speed test from the router">
+<a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-speed-en.mp4"><img src="docs/video/orbit-speed-en.gif" width="300" alt="Video: the Orbit speed test, from the first tap to the result"></a>
+<br><sub>Tap the video to open the full quality MP4 (30 seconds, captions only, no sound)</sub>
+</div>
+
+<div align="center">
+<img src="docs/img/speed_strip.png" width="720" alt="The speed test: ready, download, upload, finished">
+</div>
+
+## Security
+
+Open **More**, then **Security**. Everything that decides who can reach your network is on one page.
+
+- **Kill switch.** If the VPN stops, the internet pauses instead of your devices quietly going online without it. Devices you set to skip the VPN are not blocked.
+- **Exposed ports.** Lists every port the router has open and which program uses it, marked **Home only**, **All networks** or **Also modem side**. It warns you if the router has no password.
+- **Port forwarding.** Open one port to one device, for example a game server or a camera.
+- **DMZ.** Send all unsolicited traffic to one device. The page warns you before you turn it on.
+
+<div align="center">
+<a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-security-en.mp4"><img src="docs/video/orbit-security-en.gif" width="300" alt="Video: the Orbit Security page"></a>
+<br><sub>Tap the video to open the full quality MP4 (15 seconds, captions only, no sound)</sub>
+</div>
+
+<div align="center">
+<img src="docs/img/security_strip.png" width="720" alt="Security: kill switch and exposed ports, port forwarding, DMZ">
 </div>
 
 ## Parental controls
@@ -268,10 +294,15 @@ Once a day it sends four things: a random install ID, the Orbit version, the fir
 - Update from the panel, or run the one command again. Your settings stay.
 - **Automatic updates** are on by default and can be turned off in System, Update Orbit automatically. Orbit installs a new version at night, only when the router is quiet and has memory to spare, and only after the version has been out for 3 days. Big (major) versions are never installed automatically. If a new version does not pass its checks, the old one is put back and you get a notice.
 - **Signed releases.** Every release is signed with a key that only the developer holds, and Orbit installs an update only if the signature matches the key built into it ([`orbit.pub`](orbit.pub)). A copy of the code on GitHub that was not signed by that key is refused. The first install is the one step that cannot be checked this way, so install from this page.
+
+<div align="center">
+<img src="docs/img/system_strip.png" width="480" alt="System: automatic updates and anonymous usage statistics">
+</div>
+
 - The panel address is `http://192.168.2.1/orbit/`. Older versions used `/kt/`. That address still works, so existing bookmarks, home screen shortcuts and the app keep working.
+- New versions come out at most once a day, so the Releases page stays short and easy to follow.
 - Every version is on the [Releases page](https://github.com/unlimitedera/Orbit/releases), with its notes and the Android app for that version.
 - Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved. The code is public so you can read it and update installed copies. You may install and run unmodified copies on routers you own or administer. Any other use needs written permission. See [`LICENSE`](LICENSE).
-- Maintainers: bump `VERSION`, add a section on top of `CHANGELOG.md`, commit and push to `main`, then publish a release for the version.
 
 ---
 
@@ -307,13 +338,13 @@ Once a day it sends four things: a random install ID, the Orbit version, the fir
 | **البيانات** | الاستهلاك في اليوم وللجهاز وللاتصال. دورات الفواتير وتوقع الشهر. اضغط على أي يوم تشوف أجهزته ووقت الذروة والإعلانات المحظورة وأكتر المواقع استخدامًا. |
 | **الفلاتر** | حظر إعلانات لأكتر من 340 ألف دومين (قوائم AdGuard وHaGeZi Pro) وعداد للإعلانات المحظورة. زرار لكل جهاز، وبيشتغل والـ VPN شغال أو واقف. |
 | **الرقابة الأبوية** | لكل جهاز: حظر المواقع الإباحية، حظر فئات (سوشيال، فيديو، ألعاب، قمار، تعارف، ذكاء اصطناعي)، حظر مواقعك انت، تحديد الأيام والساعات، وحد يومي للوقت. |
-| **اختبار السرعة** | بيقيس من الراوتر نفسه، فتشوف اللي خطك بيدّيه فعلًا، حتى وانت بعيد عن البيت. وكمان من الراوتر عن طريق الـ VPN، فتشوف السرعة الحقيقية اللي الـ VPN بيدّيها. |
+| **اختبار السرعة** | بيقيس من الراوتر نفسه، فتشوف اللي خطك بيدّيه فعلًا، حتى وانت بعيد عن البيت. وكمان من الراوتر عن طريق الـ VPN، فتشوف السرعة الحقيقية اللي الـ VPN بيدّيها. عدّاد متحرك مصنوع من لوجو Orbit بيوريك زمن الاستجابة وهو بيتقاس، وبعدين سرعة التحميل والرفع وهي بتطلع. وآخر نتيجة بتفضل على الكارت. |
 | **الدخول من بعيد** | افتح اللوحة من أي مكان عن طريق شبكة ZeroTier الخاصة بيك. |
 | **ملخص الأسبوع** | كل اتنين بيجيلك إشعار يفتح تقرير نضيف عن الأسبوع: إجمالي البيانات والفرق عن الأسبوع اللي قبله وكل يوم وأكتر يوم وساعة ومين استهلك أكتر والإعلانات المحظورة والأجهزة الجديدة. وفي تطبيق الأندرويد اللمسة بتفتح التقرير على طول. |
 | **الفحص الذاتي** | كارت واحد بيوريك لو اللوحة والمهمة الخلفية وحظر الإعلانات والفلتر العائلي والـ VPN والإنترنت والذاكرة والتخزين والنسخ الاحتياطية سليمة، مع تلميح بسيط لو في حاجة غلط. |
 | **الإشعارات** | جهاز جديد دخل الشبكة. جهاز خلّص بياناته أو عدّى كميته اليومية. طفل خلّص وقت الإنترنت اليومي. واي فاي الضيوف اتقفل. وتنبيهات على موبايلك من تطبيق الأندرويد، وإشعارات اختيارية تانية. |
 | **النسخ الاحتياطي** | الراوتر بيحفظ نسخة صغيرة كل أسبوع وبيحتفظ بآخر 4. والنسخة (حوالي 30 كيلوبايت) فيها أسماء الأجهزة والقواعد والمواعيد والحدود والملاحظات وسجل الاستهلاك. مفيهاش باسورد اللوحة ولا جلسات الدخول ولا مفاتيح الراوتر الخاصة. والاستعادة بتعرضلك اللي جوا الملف الأول، وسجل الاستهلاك بيتدمج فمفيش أيام جديدة بتضيع. ونسخة كاملة منفصلة بتضيف إعدادات الراوتر والواي فاي وسيرفرات الـ VPN. |
-| **أدوات الراوتر** | واي فاي بوضع ذكي (اسم واحد للنطاقين، وبيتثبت من Orbit) واختيار نوع الحماية، وواي فاي الضيوف، وQR، فتح بورتات، DMZ، جداول، LED، وباسورد الراوتر. |
+| **أدوات الراوتر** | واي فاي بوضع ذكي (اسم واحد للنطاقين، وبيتثبت من Orbit) واختيار نوع الحماية، وواي فاي الضيوف، وQR، وقاطع إنترنت لو الـ VPN وقع، وفحص المنافذ المفتوحة، وفتح بورتات، وDMZ (كله في صفحة [الأمان](#الأمان))، جداول، LED، وباسورد الراوتر. |
 
 
 <div align="center">
@@ -468,10 +499,40 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 
 ## اختبار السرعة
 
-بيقيس Orbit من مكانين. اختار واحد تحت العدّاد.
+بيقيس Orbit من ثلاث أماكن. اختار واحد تحت العدّاد.
 
 - **الجهاز ده** بيقيس موبايلك أو كمبيوترك للإنترنت. وانت بعيد بيظهر اتصال موبايلك، مش الراوتر.
 - **الراوتر** بيخلي الراوتر نفسه ينزّل ويرفع على خطه. استخدمه وانت بعيد. بيتخطى الـ VPN وبيحسب أي حاجة تانية بتستخدم النت في اللحظة دي.
+- **الراوتر + VPN** نفس اللي فوق بس من خلال الـ VPN بتاع الراوتر. بيوريك السرعة اللي الـ VPN بيدّيها فعلًا، وزمن الاستجابة، والدولة اللي بيخرج منها.
+
+العدّاد مصنوع من لوجو Orbit. النقطة الخضرا بتستنى جوه اللوجو، وبعدين بتطلع وتلف حوالين الحلقة. الأول بتقيس زمن الاستجابة وانت شايف الملي ثانية وهي بتعدّ. بعدين المذنّب بيلف أزرق للتحميل وبنفسجي للرفع، وبيسرّع كل ما سرعتك تزيد. ولما الاختبار يخلص بيرجع جوه اللوجو والنتايج تظهر.
+
+<div align="center">
+<a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-speed-ar.mp4"><img src="docs/video/orbit-speed-ar.gif" width="300" alt="فيديو: اختبار السرعة في Orbit من أول لمسة لحد النتيجة"></a>
+<br><sub>اضغط على الفيديو لفتح نسخة MP4 بجودة كاملة (30 ثانية، بالعناوين فقط وبدون صوت)</sub>
+</div>
+
+<div align="center">
+<img src="docs/img/speed_strip.png" width="720" alt="اختبار السرعة: جاهز، تحميل، رفع، النتيجة">
+</div>
+
+## الأمان
+
+افتح **المزيد** وبعدين **الأمان**. كل اللي بيحدد مين يقدر يوصل لشبكتك في صفحة واحدة.
+
+- **قاطع الإنترنت.** لو الـ VPN وقف، الإنترنت بيقف بدل ما أجهزتك تدخل النت من غيره من غير ما تحس. الأجهزة اللي ضابطها تتخطى الـ VPN مش بتتقطع.
+- **المنافذ المفتوحة.** بتعرض كل منفذ مفتوح في الراوتر والبرنامج اللي بيستخدمه، ومكتوب جنبه **للبيت بس** أو **كل الشبكات** أو **كمان ناحية المودم**. وبتنبهك لو الراوتر من غير باسورد.
+- **فتح بورتات.** افتح بورت واحد لجهاز واحد، مثلًا لسيرفر لعبة أو كاميرا.
+- **DMZ.** بيوجّه كل الترافيك الغريب لجهاز واحد. الصفحة بتحذرك قبل ما تشغّله.
+
+<div align="center">
+<a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-security-ar.mp4"><img src="docs/video/orbit-security-ar.gif" width="300" alt="فيديو: صفحة الأمان في Orbit"></a>
+<br><sub>اضغط على الفيديو لفتح نسخة MP4 بجودة كاملة (15 ثانية، بالعناوين فقط وبدون صوت)</sub>
+</div>
+
+<div align="center">
+<img src="docs/img/security_strip.png" width="720" alt="الأمان: قاطع الإنترنت والمنافذ المفتوحة، فتح بورتات، DMZ">
+</div>
 
 ## الرقابة الأبوية
 
