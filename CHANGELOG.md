@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.40.3
+- The Speed test dial now shows your latency while it measures it. It used to sit at 0.0 ms until the download started. Now it shows a dash for a moment, then counts up to your real latency, and the Latency tile updates as it goes.
+
 ## 2.40.2
 - Fixes the Speed test dot, which jumped straight back to the logo and turned green the moment the test ended. It now sweeps round the ring, slows down, blends smoothly from purple to green, dives in and lands in the logo.
 - The dot in the logo is no longer frozen. It glows and pulses gently, with a soft ripple now and then.

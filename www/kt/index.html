@@ -1971,10 +1971,10 @@ const ST={host:'https://speed.cloudflare.com',busy:false,ctl:null,xhrs:[]};
 const sleep=ms=>new Promise(o=>setTimeout(o,ms));
 const rnd=()=>Math.random().toString(36).slice(2);
 function stScale(v){for(const m of[10,25,50,100,250,500,1000,2500])if(v<=m*0.92)return m;return 5000}
-async function stPing(n,sig){
+async function stPing(n,sig,onS){   // onS gets a running median, skipping the first request (it pays for opening the connection)
   const xs=[];
   for(let i=0;i<n&&!sig.aborted;i++){const u=`${ST.host}/__down?bytes=0&r=${rnd()}`;const t0=performance.now();
-    try{await fetch(u,{cache:'no-store',signal:sig});const e=performance.getEntriesByName(u).pop();xs.push(e&&e.responseStart&&e.requestStart?e.responseStart-e.requestStart:performance.now()-t0)}catch(e){if(sig.aborted)break}
+    try{await fetch(u,{cache:'no-store',signal:sig});const e=performance.getEntriesByName(u).pop();xs.push(e&&e.responseStart&&e.requestStart?e.responseStart-e.requestStart:performance.now()-t0);if(onS&&xs.length>1){const q=xs.slice(1).sort((a,b)=>a-b);onS(q[Math.floor(q.length/2)])}}catch(e){if(sig.aborted)break}
     performance.clearResourceTimings&&performance.clearResourceTimings();}
   if(xs.length<3)throw new Error('ping');
   let j=0;for(let i=1;i<xs.length;i++)j+=Math.abs(xs[i]-xs[i-1]);
@@ -2107,10 +2107,11 @@ A.speed=()=>{
   const last=hist()[0];if(last)setTimeout(()=>{if(!ST.busy)showResult(last,false)},150);
   $$('#stMode .chip',el).forEach(c=>c.onclick=()=>{if(ST.busy)return;mode=c.dataset.m;localStorage.kt_stmode=mode;$$('#stMode .chip',el).forEach(x=>x.setAttribute('aria-pressed',x===c));dataNote()});
   const G=$('#stG',el),num=$('#stNum',el),CM=cometMount($('#stSvg',el));let cph='idle';
-  let shown=0,target=0,scale=100,sc=100,peak=0,ema=null,raf=0;
+  let shown=0,target=0,scale=100,sc=100,peak=0,ema=null,raf=0,pingLive=null;
   const feed=(r,al)=>{al=al||.12;ema=ema==null?r:ema*(1-al)+r*al;target=ema;peak=Math.max(peak,ema);scale=Math.max(scale,stScale(peak*1.05));series.push(ema);if(series.length>60)series.shift();sp()};
   const loop=()=>{shown+=(target-shown)*.1;if(Math.abs(target-shown)<.02)shown=target;sc+=(scale-sc)*.06;if(Math.abs(scale-sc)<.01)sc=scale;
-    num.textContent=shown>=100?Math.round(shown):shown.toFixed(1);
+    if(cph==='ping'&&pingLive!=null)target=pingLive;
+    num.textContent=cph==='ping'&&pingLive==null?'\u2013':shown>=100?Math.round(shown):shown.toFixed(1);
     CM.frame({ph:cph,f:Math.min(1,shown/Math.max(1,sc))});
     raf=requestAnimationFrame(loop)};
   raf=requestAnimationFrame(loop);
@@ -2126,19 +2127,19 @@ A.speed=()=>{
       ST.busy=true;const btn=e.currentTarget;btn.disabled=true;
       G.classList.remove('done','fresh');G.classList.add('run');series.length=0;target=0;shown=0;scale=100;sc=100;peak=0;ema=null;
       ['tDown','tUp','tPing','tJit'].forEach(id=>setTile(id,'-',id==='tPing'||id==='tJit'?'ms':'Mbps'));
-      $('#stPh',el).textContent=t('st_rt_wait');$('#stUnit',el).textContent='ms';cph='ping';
+      $('#stPh',el).textContent=t('st_rt_wait');$('#stUnit',el).textContent='ms';pingLive=null;cph='ping';
       let ok=false,r={};
       try{
         const sr=await api('rspeed_start',where==='vpn'?{via:'vpn'}:{});if(sr&&sr.ok===false)throw new Error(sr.error||'fail');
         let ph='',seen=0;
         for(let i=0;i<90&&el.isConnected;i++){
           await sleep(500);const x=await api('rspeed_get');if(!x.ok)continue;r=x.r||{};
-          if(r.ping!=null){setTile('tPing',Math.round(r.ping),'ms');setTile('tJit',(r.jitter||0).toFixed(1),'ms')}
+          if(r.ping!=null){setTile('tPing',Math.round(r.ping),'ms');setTile('tJit',(r.jitter||0).toFixed(1),'ms');if(cph==='ping')pingLive=r.ping}
           if(where==='vpn'&&r.exit&&$('#stConn',el))$('#stConn',el).textContent=t('st_rtv_exit').replace('{x}',esc(r.exit));
           if(r.phase==='down'||r.phase==='up'){
             if(ph!==r.phase){
               if(ph==='down'&&r.down!=null){target=r.down;ema=r.down;setTile('tDown',r.down.toFixed(1),'Mbps');await sleep(1100)}
-              ph=r.phase;cph=ph;seen=0;ema=null;series.length=0;target=0;peak=0;scale=100;
+              ph=r.phase;cph=ph;pingLive=null;seen=0;ema=null;series.length=0;target=0;peak=0;scale=100;
               $('#stPh',el).textContent=t(ph==='down'?'st_ph_down':'st_ph_up');mark(ph==='down'?'tDown':'tUp');$('#stUnit',el).textContent=t('st_unit')}
             if(r.down!=null&&ph==='up')setTile('tDown',r.down.toFixed(1),'Mbps');
             const rs=r.rates||[];if(rs.length<seen)seen=0;
@@ -2161,7 +2162,7 @@ A.speed=()=>{
     const res={};
     try{
       $('#stPh',el).textContent=t('st_ph_ping');mark('tPing');$('#stUnit',el).textContent='ms';cph='ping';
-      const p=await stPing(12,sig);res.ping=p.ping;res.jitter=p.jitter;target=0;
+      pingLive=null;const p=await stPing(12,sig,v=>{pingLive=v;setTile('tPing',Math.round(v),'ms')});res.ping=p.ping;res.jitter=p.jitter;pingLive=null;target=0;
       setTile('tPing',Math.round(p.ping),'ms');setTile('tJit',p.jitter.toFixed(1),'ms');
       $('#stUnit',el).textContent=t('st_unit');
       $('#stPh',el).textContent=t('st_ph_down');mark('tDown');series.length=0;cph='down';
@@ -2182,7 +2183,7 @@ A.speed=()=>{
 };
 
 /* ============ boot ============ */
-const PANEL_VER='2.40.2';
+const PANEL_VER='2.40.3';
 /* If the router has a newer panel than the page you are looking at (an app or browser kept an old copy), load the new one once. */
 function freshCheck(){fetch('VERSION?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
   if(/^\d+\.\d+\.\d+$/.test(v)&&v!==PANEL_VER&&!sessionStorage.kt_rl){sessionStorage.kt_rl='1';location.replace(location.pathname+'?v='+v+location.hash)}}).catch(()=>{})}
