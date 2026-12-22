@@ -308,16 +308,16 @@ table.mini-t{width:100%;border-collapse:collapse}
 @media(max-width:860px){.foot{padding-bottom:110px}}
 .gauge{--g:min(280px,72vw);position:relative;width:var(--g);aspect-ratio:1;margin:8px auto 38px}
 .gauge svg{width:100%;height:100%;overflow:visible}
-.gauge .gv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding-top:calc(var(--g)*.47)}
-.gauge .gn{font-size:calc(var(--g)*.145);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;direction:ltr}
-.gauge .gu{color:var(--tx2);font-size:calc(var(--g)*.05);font-weight:600;margin-top:2px}
-.gauge .gp{color:var(--accent);font-size:calc(var(--g)*.046);font-weight:600;margin-top:6px;min-height:19px}
+.gauge .gv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding-top:calc(var(--g)*.585)}
+.gauge .gn{font-size:calc(var(--g)*.129);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;direction:ltr}
+.gauge .gu{color:var(--tx2);font-size:calc(var(--g)*.055);font-weight:600;margin-top:4px}
+.gauge .gp{position:absolute;left:0;right:0;top:calc(100% + 8px);color:var(--accent);font-size:13px;font-weight:600;min-height:19px}
 .gauge .gn,.gauge .gu,.gauge .gp{transition:opacity .35s}
-.gres{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:calc(var(--g)*.465);gap:4px;opacity:0;transform:scale(.9);transition:opacity .6s,transform .6s var(--ease);pointer-events:none}
+.gres{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:calc(var(--g)*.56);gap:3px;opacity:0;transform:scale(.9);transition:opacity .6s,transform .6s var(--ease);pointer-events:none}
 .gauge.done .gres{opacity:1;transform:none}
 .gauge.done .gn,.gauge.done .gu,.gauge.done .gp{opacity:0}
 .gres .rw{display:flex;align-items:baseline;gap:8px;direction:ltr}
-.gres .big{font-size:calc(var(--g)*.1);font-weight:700;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
+.gres .big{font-size:calc(var(--g)*.085);font-weight:700;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
 .gres .ar{font-size:15px;font-weight:700}
 .gres .un{font-size:12px;font-weight:600;color:var(--tx2)}
 .gres .when{position:absolute;top:calc(100% + 8px);left:0;right:0;font-size:12px;color:var(--tx2);text-align:center;line-height:1.35}
@@ -2020,8 +2020,8 @@ function cometMount(svg){
   const rgbOf=c=>{const d=document.createElement('i');d.style.color=c;document.body.appendChild(d);const m=(getComputedStyle(d).color.match(/[\d.]+/g)||[48,209,88]).slice(0,3).map(Number);d.remove();return m};
   const CG=rgbOf('var(--ok)'),CB=rgbOf(CD),CP=[191,90,242],rgb=c=>'rgb('+c.map(Math.round).join(',')+')';
   const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const TAU=Math.PI*2,LOGO=640,CIRC=TAU*130,ORB=200,LS=.3,LX=256,LY=182,sm=x=>x*x*(3-2*x),cl=x=>Math.max(0,Math.min(1,x));
-  const HX=LX+(357-256)*LS,HY=LY+(174.2-256)*LS,HR=30*LS,DR=11;
+  const TAU=Math.PI*2,LOGO=640,CIRC=TAU*130,ORB=176,LS=.36,LX=256,LY=196,sm=x=>x*x*(3-2*x),cl=x=>Math.max(0,Math.min(1,x));
+  const HX=LX+(357-256)*LS,HY=LY+(174.2-256)*LS,HR=30*LS,DR=12;
   const HOMER=Math.hypot(HX-256,HY-256),HOMEA=Math.atan2(HY-256,HX-256),pt=(a,r)=>[256+Math.cos(a)*r,256+Math.sin(a)*r];
   svg.style.color='var(--tx)';
   el(svg,'circle',{cx:256,cy:256,r:ORB,fill:'none','stroke-width':2,style:'stroke:color-mix(in srgb,var(--tx) 10%,transparent)'});
@@ -2039,7 +2039,7 @@ function cometMount(svg){
       c.setAttribute('stroke',col);c.setAttribute('opacity',(.13+.02*i).toFixed(2));c.setAttribute('stroke-dasharray',d.toFixed(2)+' '+(100-d).toFixed(2));
       c.setAttribute('transform','rotate('+(((sgn>0?a-L:a)*180/Math.PI)%360).toFixed(2)+' 256 256)')});
     dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r',(r+shine*2.2).toFixed(2));dot.setAttribute('fill',col);
-    glow.setAttribute('cx',x);glow.setAttribute('cy',y);glow.setAttribute('r',(r*3.1).toFixed(1));glow.setAttribute('fill',col);glow.setAttribute('opacity',(.12+shine*.32+(r<HR*.95?.05:0)).toFixed(3));
+    glow.setAttribute('cx',x);glow.setAttribute('cy',y);glow.setAttribute('r',(r*3.1).toFixed(1));glow.setAttribute('fill',col);glow.setAttribute('opacity',(.12+shine*.32+(r<14?.05:0)).toFixed(3));
     [[rp[0],rip],[rp[1],rip>=0?(rip+.4)%1:-1]].forEach(([c,q])=>{if(q<0||q>1){c.setAttribute('opacity',0);return}c.setAttribute('r',(HR+q*50).toFixed(1));c.setAttribute('stroke',col);c.setAttribute('opacity',((1-q)*.7).toFixed(2))});
     flash.setAttribute('stroke',col);flash.setAttribute('opacity',lp>=0?(.5*Math.sin(lp*Math.PI)).toFixed(2):0)};
   function frame(inp){
@@ -2059,7 +2059,7 @@ function cometMount(svg){
     else if(st==='gather'){const g=cl(tt/.5);shine=(.5+.5*Math.sin(tt*8.5-Math.PI/2))*(1-g)+g*.9;rad=HR*(1+.1*shine)*(1-.38*sm(g));if(g>=1)go('launch',now)}
     if(st==='launch'){const q=cl(tt/1.1),eo=1-Math.pow(1-q,3.2);R=HOMER+(ORB-HOMER)*eo;a=HOMEA+.95*sm(q);[x,y]=pt(a,R);
       om=3.4*(1-q)+1.4*q;tl=(.3+om*.3)*sm(cl((eo-.82)/.18));rad=HR*.62+(DR-HR*.62)*eo;shine=Math.pow(1-q,1.5)*1.1;sgn=1;
-      if(ph==='down')target=CB;if(q>=1)go('orbit',now)}
+      if(q>=1)go('orbit',now)}
     else if(st==='orbit'){const goal=ph==='down'?.9+inp.f*6.4:ph==='up'?-(.9+inp.f*5):(om>=0?.9:-.9);
       om+=(goal-om)*(1-Math.exp(-dt*(ph==='up'&&om>0?2.6:1.8)));a+=om*dt;R=ORB;rad=DR;[x,y]=pt(a,R);tl=Math.min(2.5,.3+Math.abs(om)*.3);sgn=om>=0?1:-1;
       target=ph==='down'?CB:ph==='up'?CP:CG}
@@ -2177,7 +2177,7 @@ A.speed=()=>{
 };
 
 /* ============ boot ============ */
-const PANEL_VER='2.40.0';
+const PANEL_VER='2.40.1';
 /* If the router has a newer panel than the page you are looking at (an app or browser kept an old copy), load the new one once. */
 function freshCheck(){fetch('VERSION?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
   if(/^\d+\.\d+\.\d+$/.test(v)&&v!==PANEL_VER&&!sessionStorage.kt_rl){sessionStorage.kt_rl='1';location.replace(location.pathname+'?v='+v+location.hash)}}).catch(()=>{})}
