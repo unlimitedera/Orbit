@@ -9,7 +9,8 @@
 Switch VPN servers, see who is online, block ads, set rules for the kids, and check your real speed.
 Everything lives next to the firmware, so nothing gets flashed and you can remove it in one command.
 
-[Install](#install) · [Android app](#android-app) · [Away from home](#away-from-home) · [العربية](#العربية)
+[Why Orbit](#why-orbit) · [What you get](#what-you-get) · [On a computer](#on-a-computer) · [Install](#install) · [Android app](#android-app) · [Remote access](#remote-access) · [Speed test](#speed-test)<br>
+[Security](#security) · [Parental controls](#parental-controls) · [Themes](#arabic-themes-and-accents) · [Router password](#set-a-router-password) · [Usage statistics](#usage-statistics) · [Help](#help) · [Updates and releases](#update-licence-and-releases) · [العربية](#العربية)
 
 <img src="docs/img/hero_desktop.png" alt="Orbit in a desktop browser and on a phone" width="100%">
 
@@ -172,7 +173,7 @@ The app opens your panel like any other app. At home it uses your router address
 
 To build the app yourself, see [`android/README.md`](android/README.md).
 
-## Away from home
+## Remote access
 
 Orbit uses a free private network that you own, through [ZeroTier](https://www.zerotier.com). Nobody else can reach your router. You do not need a static IP or any router settings from your internet provider.
 
@@ -309,6 +310,9 @@ Once a day it sends four things: a random install ID, the Orbit version, the fir
 <a id="العربية"></a>
 
 # العربية
+
+[ليه Orbit](#ليه-orbit) · [هتاخد إيه](#هتاخد-إيه) · [على الكمبيوتر](#على-الكمبيوتر) · [التثبيت](#التثبيت) · [تطبيق الأندرويد](#تطبيق-الأندرويد) · [الدخول من بعيد](#الدخول-من-بعيد) · [اختبار السرعة](#اختبار-السرعة)<br>
+[الأمان](#الأمان) · [الرقابة الأبوية](#الرقابة-الأبوية) · [باسورد الراوتر](#باسورد-الراوتر) · [إحصائيات الاستخدام](#إحصائيات-الاستخدام) · [مساعدة](#مساعدة) · [الترخيص](#الترخيص) · [English](#orbit)
 
 **لوحة تحكم لراوتر OpenWrt اسمها Orbit، متصممة للموبايل اللي في إيدك.**
 
