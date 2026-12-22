@@ -4,4 +4,5 @@
 START=99
 start() {
 	/www/cgi-bin/kt apply
+	[ -f /etc/kt/killswitch ] && /www/cgi-bin/kt ks
 }

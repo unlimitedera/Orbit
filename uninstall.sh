@@ -7,6 +7,7 @@ sed -i "/www\/cgi-bin\/kt tick/d" /etc/crontabs/root 2>/dev/null
 # ad blocking and parental filter run as their own small DNS services
 for p in $(ps | grep -E '[k]t_adns.conf|[k]t_fam.conf' | awk '{print $1}'); do kill $p 2>/dev/null; done
 nft delete table inet kt_dns 2>/dev/null
+rm -f /etc/kt/killswitch; [ -f /var/run/kt_ks.pid ] && kill $(cat /var/run/kt_ks.pid) 2>/dev/null; nft delete table inet kt_ks 2>/dev/null
 nft delete table inet kt 2>/dev/null
 wifi up 2>/dev/null; /etc/init.d/led restart 2>/dev/null
 tc qdisc del dev br-lan root 2>/dev/null; tc qdisc del dev br-lan ingress 2>/dev/null; tc qdisc del dev ifb0 root 2>/dev/null

@@ -1,5 +1,11 @@
 # Orbit changelog
 
+## 2.38.0
+- **New Security page** (More, Security). It holds the kill switch, a new exposed ports check, and port forwarding and DMZ, which moved here from System.
+- **Kill switch.** One switch: if the VPN stops, the internet for your devices pauses until the VPN is back, so nothing goes online unprotected. Devices set to skip the VPN are not blocked. The router page and Orbit keep working.
+- **Exposed ports.** Shows which doors the router has open, who can use them, and warns when the router has no password or accepts connections from the network before it.
+- **OpenClash core safety.** Orbit keeps a copy of the last core that worked and tells you when the core changes, including when OpenClash updates it by itself. If the new core does not start, or the router runs out of memory, Orbit puts the old one back. System has a new card with the core version, size and free memory, and a button to switch between saved cores.
+
 ## 2.37.3
 - **Remote access after a power cut.** After the router restarted, ZeroTier could show online while Orbit and the router page were blocked from outside. Orbit now checks every minute and fixes the missing rule.
 - **Usage statistics.** Once a day Orbit sends a random install ID, the Orbit version, the firmware version and the router model, so the developer can see how many people use Orbit and which versions. It is on by default and can be turned off in System, Usage statistics. Nothing about you or your network is sent. The README lists exactly what is sent. Nothing is sent until a counter address is set.

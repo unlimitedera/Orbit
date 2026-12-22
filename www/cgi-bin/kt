@@ -1712,6 +1712,193 @@ function ST.tick()
     ST.save(t)
   end
 end
+-- ---------- Kill switch: blocks the internet for the whole home network while the VPN (OpenClash) is not carrying its traffic ----------
+-- A small watcher checks every 3 seconds. Traffic that OpenClash redirects never goes through the forward path, so the block only
+-- catches traffic that would otherwise leave the router unprotected. Devices set to skip the VPN are not blocked.
+KS = { FLAG = "/etc/kt/killswitch", SCRIPT = "/etc/kt/ks.sh", PID = "/var/run/kt_ks.pid" }
+KS.BODY = [==[#!/bin/sh
+# Orbit kill switch watcher. Started by Orbit; stops by itself when /etc/kt/killswitch is removed.
+echo $$ > /var/run/kt_ks.pid
+while [ -f /etc/kt/killswitch ]; do
+  up=0
+  if pidof clash >/dev/null 2>&1 && nft list chain inet fw4 dstnat 2>/dev/null | grep -q openclash; then up=1; fi
+  if [ "$up" = 0 ]; then
+    if ! nft list table inet kt_ks >/dev/null 2>&1; then
+      macs=""
+      if [ "$(uci -q get openclash.config.lan_ac_mode)" = "0" ]; then
+        for m in $(uci -q get openclash.config.lan_ac_black_macs); do macs="${macs:+$macs, }$m"; done
+      fi
+      if [ -n "$macs" ]; then sel="ether saddr != { $macs } "; else sel=""; fi
+      nft -f - <<EOF
+table inet kt_ks {
+ chain ksfw {
+  type filter hook forward priority -10; policy accept;
+  iifname != "wan" oifname "wan" ${sel}counter drop comment "orbit kill switch"
+ }
+}
+EOF
+    fi
+  else
+    nft delete table inet kt_ks 2>/dev/null
+  fi
+  sleep 3
+done
+nft delete table inet kt_ks 2>/dev/null
+rm -f /var/run/kt_ks.pid
+]==]
+function KS.on() return exists(KS.FLAG) end
+function KS.alive()
+  local p = trim(readfile(KS.PID) or "")
+  return p:match("^%d+$") and exists("/proc/" .. p) or false
+end
+function KS.up() return trim(sh("pidof clash")) ~= "" and trim(sh("nft list chain inet fw4 dstnat 2>/dev/null | grep -c openclash")) ~= "0" end
+function KS.blocking() return trim(sh("nft list table inet kt_ks 2>/dev/null | grep -c drop")) ~= "0" end
+-- makes sure the watcher is running when the switch is on (called at boot and every minute)
+function KS.ensure()
+  if not KS.on() then return end
+  if readfile(KS.SCRIPT) ~= KS.BODY then writefile(KS.SCRIPT, KS.BODY); os.execute("chmod 755 " .. KS.SCRIPT) end
+  if not KS.alive() then bg("sh " .. KS.SCRIPT) end
+end
+function KS.set(on)
+  if on then
+    os.execute("mkdir -p /etc/kt"); writefile(KS.FLAG, "1\n"); KS.ensure()
+  else
+    os.remove(KS.FLAG)  -- the watcher sees this within 3 seconds, removes the block and exits
+    sh("nft delete table inet kt_ks 2>/dev/null")
+  end
+end
+-- ---------- Exposed ports: what the router listens on, and who can reach it ----------
+function exposedReport()
+  local lan = trim(sh("uci -q get network.lan.ipaddr")):match("^[%d%.]+") or "192.168.2.1"
+  local wanin = "ACCEPT"
+  for z in sh("uci show firewall 2>/dev/null"):gmatch("firewall%.@zone%[%d+%]%.name='wan'") do
+    local idx = z:match("%[(%d+)%]"); wanin = trim(sh("uci -q get firewall.@zone[" .. idx .. "].input")); break
+  end
+  if wanin == "" then wanin = "REJECT" end
+  local byport, list = {}, {}
+  for line in sh("netstat -lntup 2>/dev/null"):gmatch("[^\n]+") do
+    local proto, addr, rest = line:match("^(%a+)%d*%s+%d+%s+%d+%s+(%S+)%s+%S+%s+(.*)$")
+    if proto then
+      local host, port = addr:match("^(.*):(%d+)$")
+      local prog = rest:match("%d+/(%S+)") or ""
+      if host and port and not (host:match("^127%.") or host == "::1") then
+        local p = tonumber(port)
+        local e = byport[p]
+        if not e then e = { port = p, protos = {}, proc = prog, scope = "lan", wan = false }; byport[p] = e; list[#list + 1] = e end
+        e.protos[proto:sub(1, 3)] = true
+        if prog ~= "" then e.proc = prog end
+        if not (host == lan) then
+          e.scope = "all"
+          e.wan = (wanin ~= "REJECT" and wanin ~= "DROP")
+        end
+      end
+    end
+  end
+  for _, e in ipairs(list) do
+    local pr = {}
+    if e.protos.tcp then pr[#pr + 1] = "TCP" end
+    if e.protos.udp then pr[#pr + 1] = "UDP" end
+    e.proto = table.concat(pr, "+"); e.protos = nil
+  end
+  table.sort(list, function(a, b) return a.port < b.port end)
+  local shadow = readfile("/etc/shadow") or ""
+  local f = shadow:match("^root:([^:]*):") or ""
+  local ssh = trim(sh("uci -q get dropbear.main.PasswordAuth"))
+  return { ports = list, wan_input = wanin, lan = lan, rootpw = (f ~= "" and f:sub(1, 1) ~= "!" and f ~= "*"),
+           ssh_pw = (ssh ~= "off"), ssh_lan_only = trim(sh("uci -q get dropbear.main.Interface")) ~= "" }
+end
+-- ---------- OpenClash core safety: keeps the last working core and goes back to it when a new core fails ----------
+CORE = { PATH = "/etc/openclash/core/clash_meta", DIR = "/etc/kt/core_backup", ST = "/etc/kt/core_state.json", WAIT_OK = 180, WAIT_FAIL = 300 }
+function CORE.load()
+  local ok, t = pcall(json.parse, readfile(CORE.ST) or "")
+  if not ok or type(t) ~= "table" then t = {} end
+  return t
+end
+function CORE.save(t) writefile(CORE.ST .. ".new", json.stringify(t)); os.execute("mv -f " .. CORE.ST .. ".new " .. CORE.ST) end
+function CORE.fp() return trim(sh("ls -ln " .. CORE.PATH .. " 2>/dev/null | awk '{print $5\"-\"$6\"-\"$7\"-\"$8}'")) end
+function CORE.ver(path)
+  local v = trim(sh(q(path) .. " -v 2>/dev/null | head -1"))
+  local short = v:match("alpha%-g(%x+)") or v:match("(v?%d+%.%d+%.%d+)")
+  return short and (v:match("alpha%-g") and ("alpha-g" .. short) or short) or nil
+end
+function CORE.file(ver) return CORE.DIR .. "/clash_meta_" .. tostring(ver):gsub("[^%w%.%-]", "") end
+function CORE.oom() return tonumber(trim(sh("logread 2>/dev/null | grep -c 'Killed process.*clash'"))) or 0 end
+function CORE.memavail() return tonumber(trim(sh("awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo"))) or 0 end
+function CORE.memtotal() return tonumber(trim(sh("awk '/MemTotal/{print int($2/1024)}' /proc/meminfo"))) or 0 end
+function CORE.size() return tonumber(trim(sh("ls -ln " .. CORE.PATH .. " 2>/dev/null | awk '{print $5}'"))) or 0 end
+-- puts a saved core back and starts OpenClash
+function CORE.restore(ver)
+  local f = CORE.file(ver)
+  if not exists(f) then return false end
+  sh("/etc/init.d/openclash stop >/dev/null 2>&1; sleep 2; cp -f " .. q(f) .. " " .. CORE.PATH .. "; chmod 755 " .. CORE.PATH ..
+     "; uci set openclash.config.enable=1; uci commit openclash")
+  bg("/etc/init.d/openclash start")
+  return true
+end
+function CORE.tick(st)
+  if not exists(CORE.PATH) then return end
+  local s = CORE.load()
+  local fp, now = CORE.fp(), os.time()
+  if fp == "" then return end
+  if not s.fp then
+    -- first look: if OpenClash is running this core, it is the known good one
+    if KS.up() then
+      local v = CORE.ver(CORE.PATH)
+      if v then os.execute("mkdir -p " .. CORE.DIR); sh("cp -p " .. CORE.PATH .. " " .. q(CORE.file(v))); s.fp, s.good, s.ts = fp, v, now; CORE.save(s) end
+    end
+    return
+  end
+  if s.fp ~= fp then
+    -- a new core was put in place (for example from the OpenClash update page)
+    local v = CORE.ver(CORE.PATH) or "new"
+    s.pending = { ver = v, ts = now, oom = CORE.oom(), prev = s.good }
+    s.fp, s.rolled = fp, nil
+    CORE.save(s)
+    if s.good and v ~= s.good and exists(CORE.file(s.good)) then
+      notify(st, "core", "changed", v .. "|" .. s.good, "OpenClash core changed",
+        "OpenClash core changed to " .. v .. ". Orbit kept " .. s.good .. " and will go back to it if the new one does not start. Free memory: " .. CORE.memavail() .. " MB.")
+    end
+    return
+  end
+  local p = s.pending
+  if not p then return end
+  local age = now - p.ts
+  local failing = (not KS.up() and age >= CORE.WAIT_FAIL) or (CORE.oom() - (p.oom or 0) >= 2)
+  if failing and p.prev and p.prev ~= p.ver and exists(CORE.file(p.prev)) then
+    if CORE.restore(p.prev) then
+      s.rolled = { from = p.ver, to = p.prev, ts = now }
+      s.pending, s.good = nil, p.prev
+      CORE.save(s)
+      notify(st, "core", "rolled", p.ver .. "|" .. p.prev, "OpenClash went back to the previous core",
+        "The new OpenClash core " .. p.ver .. " did not run properly (it did not start or the router ran out of memory), so Orbit put back " .. p.prev .. ".")
+      -- the restored file has a new timestamp; remember it so this is not seen as another change
+      s.fp = CORE.fp(); CORE.save(s)
+    end
+    return
+  end
+  if KS.up() and age >= CORE.WAIT_OK and not failing then
+    -- the new core has been running fine: keep a copy and call it good
+    os.execute("mkdir -p " .. CORE.DIR); sh("cp -p " .. CORE.PATH .. " " .. q(CORE.file(p.ver)))
+    s.good, s.pending = p.ver, nil
+    s.last_ok = { ver = p.ver, ts = now, avail = CORE.memavail() }
+    CORE.save(s)
+    local lowmem = CORE.memavail() < 35
+    notify(st, "core", lowmem and "lowmem" or "good", p.ver .. "|" .. CORE.memavail(), lowmem and "OpenClash core is running, memory is low" or "OpenClash core is working",
+      "OpenClash core " .. p.ver .. " is running" .. (lowmem and ", but free memory is only " .. CORE.memavail() .. " MB. Restart can fail if memory runs out." or " fine."))
+    -- keep only the last 3 saved cores
+    sh("ls -t " .. CORE.DIR .. "/clash_meta_* 2>/dev/null | tail -n +4 | xargs rm -f 2>/dev/null")
+  end
+end
+function CORE.report()
+  local s = CORE.load()
+  local ver = CORE.ver(CORE.PATH)
+  local saved = {}
+  for f in sh("ls -t " .. CORE.DIR .. "/clash_meta_* 2>/dev/null"):gmatch("[^\n]+") do saved[#saved + 1] = f:match("clash_meta_(.+)$") end
+  local prev
+  for _, v in ipairs(saved) do if v ~= ver then prev = v; break end end
+  return { version = ver, size = CORE.size(), saved = saved, prev = prev, pending = s.pending and s.pending.ver or nil, rolled = s.rolled,
+           last_ok = s.last_ok, avail = CORE.memavail(), total = CORE.memtotal(), running = KS.up() }
+end
 function rzApply(id)
   sh("uci set zerotier.global.enabled=1; uci -q delete zerotier.earth; uci set zerotier.main=network; uci set zerotier.main.id=" .. q(id) ..
      "; uci set zerotier.main.enabled=1; uci set zerotier.main.allow_managed=1; uci set zerotier.main.allow_global=0; uci set zerotier.main.allow_default=0; uci set zerotier.main.allow_dns=0; uci set zerotier.main.fw_allow_input=1; uci set zerotier.main.fw_allow_forward=0; uci commit zerotier")
@@ -2462,6 +2649,8 @@ local function tick()
   pcall(adTick, st)
   pcall(rzTick)
   pcall(OT.tick)
+  pcall(KS.ensure)
+  pcall(CORE.tick, st)
   pcall(ST.tick)
   pcall(newDeviceTick, st)
   pcall(usageNotifyTick, st)
@@ -2493,6 +2682,7 @@ if arg and arg[1] == "smartjob" then SM.job(); os.exit(0) end
 if arg and arg[1] == "rzsetup" then rzSetup(arg[2] or ""); os.exit(0) end
 if arg and arg[1] == "rsrun" then rsRun(arg[2] == "vpn"); os.exit(0) end
 if arg and arg[1] == "adstart" then adStart(); os.exit(0) end
+if arg and arg[1] == "ks" then KS.ensure(); os.exit(0) end
 if arg and arg[1] == "tick" then tick(); os.exit(0) end
 if arg and arg[1] == "update" then
   -- whatever goes wrong, the job always ends in a finished state, so the panel never waits on a job that died
@@ -3632,6 +3822,33 @@ elseif act == "stats_set" then
   ST.save(t)
   if not t.enabled then pcall(ST.tick) end
   reply({ ok = true, enabled = t.enabled })
+
+elseif act == "ks_get" then
+  reply({ ok = true, enabled = KS.on(), up = KS.up(), blocking = KS.blocking(), watcher = KS.alive() })
+
+elseif act == "ks_set" then
+  KS.set(req.enabled and true or false)
+  os.execute("sleep 1")
+  reply({ ok = true, enabled = KS.on(), up = KS.up(), blocking = KS.blocking() })
+
+elseif act == "exposed" then
+  local r = exposedReport(); r.ok = true
+  reply(r)
+
+elseif act == "core_get" then
+  local r = CORE.report(); r.ok = true
+  reply(r)
+
+elseif act == "core_rollback" then
+  local v = tostring(req.version or "")
+  if not v:match("^[%w%.%-]+$") or not exists(CORE.file(v)) then reply({ ok = false, error = "none" }) end
+  local s = CORE.load()
+  local from = CORE.ver(CORE.PATH) or ""
+  CORE.restore(v)
+  s.good, s.pending = v, nil; s.rolled = { from = from, to = v, ts = os.time(), by = "user" }
+  CORE.save(s)
+  os.execute("sleep 2"); s = CORE.load(); s.fp = CORE.fp(); CORE.save(s)
+  reply({ ok = true })
 
 elseif act == "guest_get" then
   local ssid = trim(sh(U .. " -q get wireless.kt_guest24.ssid"))
