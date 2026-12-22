@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## 2.40.2
+- Fixes the Speed test dot, which jumped straight back to the logo and turned green the moment the test ended. It now sweeps round the ring, slows down, blends smoothly from purple to green, dives in and lands in the logo.
+- The dot in the logo is no longer frozen. It glows and pulses gently, with a soft ripple now and then.
+- The big number now fades out before your results appear, so they no longer overlap.
+
 ## 2.40.1
 - The new Speed test dial now looks like the design we agreed on: a bigger logo, the number well below it, a stronger glow and ripples while the dot shines in the logo, and a green tail as it leaves. The test status ("Testing download") now sits under the dial.
 
