@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.37.3
+- **Remote access after a power cut.** After the router restarted, ZeroTier could show online while Orbit and the router page were blocked from outside. Orbit now checks every minute and fixes the missing rule.
+- **Usage statistics.** Once a day Orbit sends a random install ID, the Orbit version, the firmware version and the router model, so the developer can see how many people use Orbit and which versions. It is on by default and can be turned off in System, Usage statistics. Nothing about you or your network is sent. The README lists exactly what is sent. Nothing is sent until a counter address is set.
+
 ## 2.37.2
 - The Orbit look for the router page is now on by default, for new installs and for updates. If you turn it off in System, it stays off.
 

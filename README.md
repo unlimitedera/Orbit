@@ -246,6 +246,12 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 
 ---
 
+## Usage statistics
+
+Orbit counts how many routers run it and which versions, so the next fixes can go where they matter. It is **on by default** and you can turn it off in **System, Usage statistics**.
+
+Once a day it sends four things: a random install ID, the Orbit version, the firmware version and the router model. It never sends your IP address, WiFi names or passwords, device names, MAC addresses, browsing or any of your settings. The ID is random and is not linked to you. Turning it off also asks the counter to forget your ID. The counter's code is in the `stats` folder.
+
 ## Help
 
 | Problem | Try this |
@@ -479,6 +485,12 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 ## باسورد الراوتر
 
 الراوتر الجديد ملوش باسورد، يعني أي حد على الواي فاي يقدر يفتح صفحة الإدارة بتاعته. روح **النظام ← باسورد الراوتر** واعمل واحد. بيحمي صفحة الراوتر نفسها وSSH. وهو مختلف عن باسورد لوحة Orbit. اكتبه في مكان آمن، لأنك لو ضيعته هتضطر تعمل ريسيت للراوتر.
+
+## إحصائيات الاستخدام
+
+Orbit بيعدّ كام راوتر شغّال عليه Orbit وأنهي نسخ، عشان الإصلاحات الجاية تروح للمكان المهم. هو **شغّال تلقائياً** وتقدر توقّفه من **النظام، إحصائيات الاستخدام**.
+
+مرة في اليوم بيبعت أربع حاجات بس: ID عشوائي للتثبيت، ونسخة Orbit، ونسخة النظام، وموديل الراوتر. مش بيبعت أبداً عنوان الـIP، ولا أسماء أو باسوردات الواي فاي، ولا أسماء الأجهزة، ولا عناوين MAC، ولا التصفح، ولا أي إعدادات. الـID عشوائي ومش مربوط بيك. لما توقّفه Orbit بيطلب من العدّاد إنه ينساه. كود العدّاد في فولدر `stats`.
 
 ## مساعدة
 

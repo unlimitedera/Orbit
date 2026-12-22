@@ -1,0 +1,21 @@
+
+import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
+import worker from "./worker.js";
+const db = new DatabaseSync(":memory:"); db.exec(fs.readFileSync("./schema.sql","utf8"));
+const wrap = sql => { let args=[]; const o={ bind:(...a)=>{args=a;return o}, run:async()=>{db.prepare(sql).run(...args);return{}}, first:async()=>db.prepare(sql).get(...args), all:async()=>({results:db.prepare(sql).all(...args)}) }; return o; };
+const env = { DB:{ prepare:wrap }, STATS_KEY:"k3y" };
+const call = (m,p,b,h={}) => worker.fetch(new Request("https://x"+p,{method:m,body:b?JSON.stringify(b):undefined,headers:h}),env);
+const id=n=>n.toString(16).padStart(32,"0");
+let r;
+for (const [i,v,fw,m] of [[1,"2.37.2","25.12.2","mercury,km08-708h"],[2,"2.37.2","25.12.2","mercury,km08-708h"],[3,"2.36.8","24.10.3","xiaomi,r3g"]]) r=await call("POST","/ping",{id:id(i),v,fw,model:m});
+console.log("ping ok:",r.status);
+await call("POST","/ping",{id:id(1),v:"2.37.3",fw:"25.12.2",model:"mercury,km08-708h"});
+console.log("bad id:",(await call("POST","/ping",{id:"zz",v:"2.37.2",fw:"x",model:"y"})).status);
+console.log("bad version:",(await call("POST","/ping",{id:id(9),v:"1; DROP",fw:"x",model:"y"})).status);
+console.log("bad model:",(await call("POST","/ping",{id:id(9),v:"1.0.0",fw:"x",model:"<script>"})).status);
+console.log("no key:",(await call("GET","/stats")).status,"| wrong key:",(await call("GET","/stats?key=nope")).status);
+let s=await (await call("GET","/stats?format=json",null,{authorization:"Bearer k3y"})).json();console.log(JSON.stringify(s));
+await call("POST","/ping",{id:id(3),optout:true});
+s=await (await call("GET","/stats?format=json&key=k3y")).json();console.log("after opt-out total:",s.total,"versions:",JSON.stringify(s.versions));
+const html=await (await call("GET","/stats?key=k3y")).text();console.log("html ok:",html.includes("Orbit users")&&html.includes("2.37.3"));

@@ -1657,6 +1657,61 @@ function OT.tick()
   end
   if stale then OT.install(); OT.flush() end
 end
+-- ---------- Anonymous usage statistics. On by default, shown in the README and in System, and can be turned off there. ----------
+-- Sends once a day: a random install ID, the Orbit version, the firmware version and the router model. Nothing else.
+ST = { FILE = "/etc/kt/stats.json" }
+function ST.load()
+  local ok, t = pcall(json.parse, readfile(ST.FILE) or "")
+  if not ok or type(t) ~= "table" then t = {} end
+  return t
+end
+function ST.save(t) writefile(ST.FILE .. ".new", json.stringify(t)); os.execute("mv -f " .. ST.FILE .. ".new " .. ST.FILE) end
+function ST.url()
+  local u = trim(readfile("/www/orbit/stats.url") or readfile("/www/kt/stats.url") or "")
+  if u:match("^https://[%w%.%-]+/[%w%./_%-]*$") and #u < 120 then return u end
+  return nil
+end
+function ST.info()
+  local rel = (readfile("/etc/openwrt_release") or ""):match("DISTRIB_RELEASE='([^']*)'") or ""
+  local model = trim(readfile("/tmp/sysinfo/board_name") or "")
+  local ver = trim(readfile("/www/orbit/VERSION") or readfile("/www/kt/VERSION") or "0.0.0")
+  return { v = ver, fw = rel:sub(1, 20), model = model:gsub("[^%w%.,_%-]", ""):sub(1, 40) }
+end
+function ST.ensure(t)
+  if not t.id or not tostring(t.id):match("^%x+$") or #t.id ~= 32 then
+    t.id = trim(sh("cat /proc/sys/kernel/random/uuid")):gsub("%-", ""):lower()
+    t.enabled = true
+  end
+  if t.enabled == nil then t.enabled = true end
+  return t
+end
+function ST.post(body)
+  local u = ST.url()
+  if not u then return false end
+  local f = "/tmp/kt_stats_body.json"
+  writefile(f, json.stringify(body))
+  local code = trim(sh("curl -s -m 15 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data-binary @" .. f .. " " .. q(u) .. " 2>/dev/null"))
+  os.remove(f)
+  return code == "200" or code == "204"
+end
+-- called every minute; does the real work at most once a day, and tries again after an hour when it fails
+function ST.tick()
+  local t = ST.ensure(ST.load())
+  local now = os.time()
+  if not t.created then t.created = now; ST.save(t) end
+  if t.enabled then
+    if now - (t.sent or 0) >= 86400 and now - (t.tried or 0) >= 3600 and ST.url() then
+      t.tried = now
+      local b = ST.info(); b.id = t.id
+      if ST.post(b) then t.sent = now; t.pending_optout = nil end
+      ST.save(t)
+    end
+  elseif t.pending_optout and now - (t.tried or 0) >= 3600 and ST.url() then
+    t.tried = now
+    if ST.post({ id = t.id, optout = true }) then t.pending_optout = nil end
+    ST.save(t)
+  end
+end
 function rzApply(id)
   sh("uci set zerotier.global.enabled=1; uci -q delete zerotier.earth; uci set zerotier.main=network; uci set zerotier.main.id=" .. q(id) ..
      "; uci set zerotier.main.enabled=1; uci set zerotier.main.allow_managed=1; uci set zerotier.main.allow_global=0; uci set zerotier.main.allow_default=0; uci set zerotier.main.allow_dns=0; uci set zerotier.main.fw_allow_input=1; uci set zerotier.main.fw_allow_forward=0; uci commit zerotier")
@@ -1679,6 +1734,12 @@ end
 -- address, which would swallow connections arriving over ZeroTier. Let ZeroTier traffic skip that redirect.
 function rzTick()
   if not rzInstalled() or trim(sh("ip -o link show | grep -c ' zt'")) == "0" then return end
+  -- The router drops everything that arrives from an interface that has no firewall rule. ZeroTier adds its own accept rule when it
+  -- starts, but after a power cut the firewall can load before that rule exists and the rule stays missing: ZeroTier shows ONLINE
+  -- while Orbit and every remote connection are blocked. This puts the rule back (it is cheap and checked every minute).
+  if trim(sh("nft list chain inet fw4 input 2>/dev/null | grep -c orbit-zt-in")) == "0" and trim(sh("nft list chain inet fw4 input 2>/dev/null | grep -c policy")) ~= "0" then
+    sh("nft insert rule inet fw4 input iifname \"zt*\" counter accept comment \"orbit-zt-in\"")
+  end
   if trim(sh("nft list chain inet fw4 dstnat 2>/dev/null | grep -c orbit-zt")) ~= "0" then return end
   if trim(sh("nft list chain inet fw4 dstnat 2>/dev/null | grep -c openclash")) == "0" then return end
   sh("nft insert rule inet fw4 dstnat iifname \"zt*\" counter return comment \"orbit-zt\"")
@@ -2006,7 +2067,7 @@ end
 -- fetch only the files Orbit needs, straight from GitHub, into the same layout as the package.
 function UP.fetchFiles(ref, dir, proxy)
   local base = (UP.RT ~= "" and os.getenv("KT_TEST_RAW")) or ("https://raw.githubusercontent.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/" .. ref .. "/")
-  local panel = { "index.html", "manifest.json", "sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "qr.js", "extra-ads.txt", "extra-apps.txt", "luci-orbit.js", "luci-orbit.json", "luci-theme.css", "luci-theme.svg" }
+  local panel = { "index.html", "manifest.json", "sw.js", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "qr.js", "extra-ads.txt", "extra-apps.txt", "luci-orbit.js", "luci-orbit.json", "luci-theme.css", "luci-theme.svg", "stats.url" }
   local body, code = ghFetch("https://api.github.com/repos/" .. GH_OWNER .. "/" .. GH_REPO .. "/contents/www/kt?ref=" .. ref)
   local list = code == 200 and json.parse(body) or nil
   if type(list) == "table" and #list > 0 then
@@ -2401,6 +2462,7 @@ local function tick()
   pcall(adTick, st)
   pcall(rzTick)
   pcall(OT.tick)
+  pcall(ST.tick)
   pcall(newDeviceTick, st)
   pcall(usageNotifyTick, st)
   pcall(KTX.dailyTick, st)
@@ -3553,6 +3615,23 @@ elseif act == "theme_set" then
   OT.off(true)
   OT.choice("off")
   reply({ ok = true, active = false })
+
+elseif act == "stats_get" then
+  local t = ST.ensure(ST.load())
+  reply({ ok = true, enabled = t.enabled and true or false, id = t.id, last = t.sent, configured = ST.url() ~= nil, info = ST.info() })
+
+elseif act == "stats_set" then
+  local t = ST.ensure(ST.load())
+  t.enabled = req.enabled and true or false
+  if not t.enabled then
+    -- asks the counter to forget this install; if it cannot be reached now, it is retried
+    t.sent = nil; t.pending_optout = true; t.tried = 0
+  else
+    t.pending_optout = nil
+  end
+  ST.save(t)
+  if not t.enabled then pcall(ST.tick) end
+  reply({ ok = true, enabled = t.enabled })
 
 elseif act == "guest_get" then
   local ssid = trim(sh(U .. " -q get wireless.kt_guest24.ssid"))
