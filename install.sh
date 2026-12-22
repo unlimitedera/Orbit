@@ -29,6 +29,11 @@ if [ -n "$NEED" ]; then
     || { echo "Could not install$NEED with $PM. Check the router has internet and free space, then run this again. Nothing else was changed."; exit 1; }
   echo "Installed$NEED with $PM."
 fi
+# the signature tool, used to check updates. Not needed to install: automatic updates stay paused until it is there.
+if ! command -v usign >/dev/null 2>&1; then
+  if command -v apk >/dev/null 2>&1; then apk add usign >/dev/null 2>&1 || true
+  elif command -v opkg >/dev/null 2>&1; then opkg install usign >/dev/null 2>&1 || true; fi
+fi
 echo "Downloading Orbit..."
 if command -v curl >/dev/null 2>&1; then
   curl -sL -m 60 -o $T/o.tgz "$URL"

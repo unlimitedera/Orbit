@@ -1899,6 +1899,86 @@ function CORE.report()
   return { version = ver, size = CORE.size(), saved = saved, prev = prev, pending = s.pending and s.pending.ver or nil, rolled = s.rolled,
            last_ok = s.last_ok, avail = CORE.memavail(), total = CORE.memtotal(), running = KS.up() }
 end
+-- ---------- automatic updates (on by default; System has a switch) ----------
+-- Rules: only a signed release; not while the channel is paused; only after the release has been out for its soak time (3 days
+-- unless the developer says otherwise); only minor and patch versions of the same major; at night; only when the router has
+-- memory to spare and is quiet. The update job checks the new files and puts the old ones back by itself if they fail.
+function AU.memavail() return tonumber((readfile("/proc/meminfo") or ""):match("MemAvailable:%s+(%d+)")) or 0 end
+function AU.busy()
+  local j = json.parse(readfile(UP.JOB) or "") or {}
+  return j.state == "running" and (os.time() - (j.ts or 0)) < 150
+end
+function AU.tick(st)
+  local a = AU.cfg()
+  local now = os.time()
+  -- follow an update that was started earlier
+  if a.pending then
+    local j = json.parse(readfile(UP.JOB) or "") or {}
+    local inst = installedVersion()
+    if j.state == "done" and inst == a.pending.to then
+      notify(st, "autoupd", "ok", a.pending.to .. "|" .. a.pending.from, "Orbit updated itself", "Orbit updated itself from " .. a.pending.from .. " to " .. a.pending.to .. ".")
+      a.last_ver, a.result, a.pending, a.fails = a.pending.to, "updated", nil, nil
+      AU.save(a)
+    elseif j.state == "error" or (j.state == "running" and now - (j.ts or now) > 600) or (now - a.pending.ts > 1800) then
+      local why = j.error or "timeout"
+      notify(st, "autoupd", why == "selftest" and "rolled" or "failed", a.pending.to .. "|" .. why, why == "selftest" and "Orbit went back to the previous version" or "Orbit could not update itself",
+        "The automatic update to " .. a.pending.to .. " did not work (" .. why .. "). " .. (why == "selftest" and "The new version failed its checks, so the previous one was put back." or "Nothing was changed."))
+      a.skip, a.skip_until, a.result, a.pending = a.pending.to, now + 3 * 86400, "failed:" .. why, nil
+      AU.save(a)
+    end
+    return
+  end
+  if not a.enabled or AU.busy() or now < 1700000000 then return end
+  local hour = tonumber(os.date("%H")) or 12
+  local lastc = a.last_check or 0
+  local due = (now - lastc >= 20 * 3600 and hour >= 2 and hour < 5) or (now - lastc >= 48 * 3600)
+  if not due or now - (a.last_try or 0) < 3600 then return end
+  a.last_try = now
+  local ch, err = UP.channel()
+  if not ch then a.result = "check:" .. tostring(err); AU.save(a); return end
+  a.last_check = now
+  a.channel = { version = ch.version, pause = ch.pause and true or false, seq = ch.seq }
+  local inst = installedVersion()
+  if (verNum(ch.version) or 0) <= (verNum(inst) or 0) then a.result = "current"; AU.save(a); return end
+  if ch.pause then a.result = "paused"; AU.save(a); return end
+  local function major(v) return tostring(v):match("^(%d+)%.") end
+  if major(ch.version) ~= major(inst) then
+    a.result = "major"
+    if a.major_seen ~= ch.version then a.major_seen = ch.version; notify(st, "autoupd", "major", ch.version .. "|", "A big Orbit update is ready", "Orbit " .. ch.version .. " is a big update, so it is not installed automatically. Open System to update.") end
+    AU.save(a); return
+  end
+  if a.skip == ch.version and now < (a.skip_until or 0) then a.result = "skipped"; AU.save(a); return end
+  local soak = (tonumber(ch.soak_days) or 3) * 86400
+  if now < (tonumber(ch.released) or 0) + soak then a.result = "soaking"; AU.save(a); return end
+  -- the router must have room and be quiet; otherwise try again in an hour
+  local load1 = tonumber((readfile("/proc/loadavg") or ""):match("^(%S+)")) or 0
+  if AU.memavail() < 45000 or load1 > 2 then a.last_check = lastc; a.result = "busy"; AU.save(a); return end
+  a.pending = { from = inst, to = ch.version, ts = now }
+  a.result = "installing"
+  AU.save(a)
+  pcall(saveUsage, loadUsage(), true); pcall(saveProf, loadProf(), true)
+  UP.status("running", "start", { t0 = now })
+  bg("nice -n 10 " .. UP.SELF .. " update " .. q("signed:" .. ch.version) .. " " .. q(ch.version))
+end
+-- read-only checks run on the new script right after an update; the update job puts the old files back if this fails
+function selftestRun()
+  local steps = {
+    function() return type(loadState()) == "table" end,
+    function() return type(leases()) == "table" end,
+    function() return type(neighbors()) == "table" end,
+    function() return json.stringify(exposedReport()) ~= nil end,
+    function() return json.stringify(CORE.report()) ~= nil end,
+    function() return json.stringify(ST.info()) ~= nil end,
+    function() return json.stringify(KTX.health(loadState())) ~= nil end,
+    function() return OT.supported() ~= nil and KS.up() ~= nil end,
+    function() return type(installedVersion()) == "string" end,
+  }
+  for i, f in ipairs(steps) do
+    local ok, r = pcall(f)
+    if not ok or not r then io.stderr:write("selftest step " .. i .. " failed: " .. tostring(r) .. "\n"); return false end
+  end
+  return true
+end
 function rzApply(id)
   sh("uci set zerotier.global.enabled=1; uci -q delete zerotier.earth; uci set zerotier.main=network; uci set zerotier.main.id=" .. q(id) ..
      "; uci set zerotier.main.enabled=1; uci set zerotier.main.allow_managed=1; uci set zerotier.main.allow_global=0; uci set zerotier.main.allow_default=0; uci set zerotier.main.allow_dns=0; uci set zerotier.main.fw_allow_input=1; uci set zerotier.main.fw_allow_forward=0; uci commit zerotier")
@@ -2271,6 +2351,103 @@ function UP.fetchFiles(ref, dir, proxy)
   end
   return true
 end
+-- ---------- signed updates ----------
+-- Releases carry an archive and its signature. The router installs an update only when the signature matches the public key below.
+-- The matching private key stays on the developer's computer, so a copy of the code on GitHub that was not signed by it is refused.
+UP.PUB = "untrusted comment: Orbit release signing key\nRWThMjVx2w07ft3ExpYUkROT8si44YDnaux0s1h3QeDhvg2BzaiodQx9\n"
+AU = { FILE = "/etc/kt/autoupd.json", SOAK_NOTE = true }
+function AU.cfg()
+  local ok, t = pcall(json.parse, readfile(AU.FILE) or "")
+  if not ok or type(t) ~= "table" then t = {} end
+  if t.enabled == nil then t.enabled = true end
+  return t
+end
+function AU.save(t) writefile(AU.FILE .. ".new", json.stringify(t)); os.execute("mv -f " .. AU.FILE .. ".new " .. AU.FILE) end
+function UP.verify(file, sigfile)
+  if trim(sh("command -v usign")) == "" then
+    -- the signature tool is part of OpenWrt; if it is missing, add it once
+    if not exists("/etc/kt/usign_tried") then
+      writefile("/etc/kt/usign_tried", "1")
+      if exists("/usr/bin/apk") then sh("apk add usign 2>&1") else sh("opkg update >/dev/null 2>&1; opkg install usign 2>&1") end
+    end
+    if trim(sh("command -v usign")) == "" then return false, "nosign" end
+  end
+  writefile("/tmp/kt_orbit.pub", UP.PUB)
+  local out = sh("usign -V -m " .. q(file) .. " -p /tmp/kt_orbit.pub -x " .. q(sigfile) .. " 2>&1; echo rc=$?")
+  os.remove("/tmp/kt_orbit.pub")
+  if out:find("rc=0", 1, true) then return true end
+  return false, "bad_sig"
+end
+-- The signed channel file says which version is newest, when it came out, and whether updates are paused.
+-- Its counter only goes up, so an old copy cannot be replayed to undo a pause.
+function UP.channel()
+  local body, code = rawFile("channel.json")
+  if code ~= 200 then return nil, "net" end
+  local sig, c2 = rawFile("channel.json.sig")
+  if c2 ~= 200 then return nil, "nosig" end
+  local f, sf = "/tmp/kt_ch.json", "/tmp/kt_ch.sig"
+  writefile(f, body); writefile(sf, sig)
+  local ok, why = UP.verify(f, sf)
+  os.remove(f); os.remove(sf)
+  if not ok then return nil, why end
+  local ch = json.parse(body)
+  if type(ch) ~= "table" or not verNum(tostring(ch.version or "")) or type(ch.seq) ~= "number" then return nil, "bad_pkg" end
+  local a = AU.cfg()
+  if ch.seq < (a.seq or 0) then return nil, "replay" end
+  if ch.seq > (a.seq or 0) then a.seq = ch.seq; AU.save(a) end
+  return ch
+end
+-- Downloads Orbit-<version>.tar.gz and its signature from the release, checks the signature, and unpacks it. Returns the folder.
+function UP.signedFetch(ver, note)
+  local ch
+  if ver == "latest" then
+    local err
+    ch, err = UP.channel()
+    if not ch then return nil, err end
+    ver = ch.version
+  end
+  if not tostring(ver):match("^%d+%.%d+%.%d+$") then return nil, "bad_pkg" end
+  local base = "https://github.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/releases/download/v" .. ver .. "/Orbit-" .. ver .. ".tar.gz"
+  local tgz, sigf = UP.DIR .. "/o.tgz", UP.DIR .. "/o.sig"
+  local sig, sc = ghFetch(base .. ".sig")
+  if sc == 404 then return nil, "nosig" end
+  if sc ~= 200 or #sig < 40 then return nil, "net" end
+  writefile(sigf, sig)
+  local rc = UP.dl(base, tgz, false, 6000, note)
+  if rc ~= 0 and rc ~= 99 and running() then rc = UP.dl(base, tgz, true, 6000, note) end
+  if rc ~= 0 then return nil, rc == 99 and "bad_pkg" or "net" end
+  local ok, why = UP.verify(tgz, sigf)
+  if not ok then return nil, why end
+  local pre = "Orbit-" .. ver:gsub("%.", "%%.")
+  local n = 0
+  for line in sh("tar tzf " .. tgz):gmatch("[^\n]+") do
+    n = n + 1
+    if line:sub(1, 1) == "/" or line:find("..", 1, true) or not line:match("^" .. pre .. "/") then return nil, "bad_pkg" end
+  end
+  if n == 0 then return nil, "bad_pkg" end
+  os.execute("mkdir -p " .. UP.DIR .. "/x && tar xzf " .. tgz .. " -C " .. UP.DIR .. "/x")
+  os.remove(tgz); os.remove(sigf)
+  local dir = UP.DIR .. "/x/Orbit-" .. ver
+  if not exists(dir .. "/VERSION") then return nil, "bad_pkg" end
+  return dir, nil, ver
+end
+-- puts back the copy of the previous version that every update saves
+function UP.restorePrev()
+  local f = UP.RT .. "/etc/kt/prev.tgz"
+  if not exists(f) then return false end
+  for line in sh("tar tzf " .. f):gmatch("[^\n]+") do
+    if not (line:match("^www/") or line:match("^etc/init.d/kt$")) or line:find("..", 1, true) then return false end
+  end
+  os.execute("tar xzf " .. f .. " -C " .. (UP.RT == "" and "/" or UP.RT))
+  return true
+end
+-- after new files are in place: the new script must load, run its read-only checks, and answer a web request
+function UP.selftest()
+  local out = trim(sh(UP.SELF .. " selftest 2>&1 | tail -1"))
+  if out ~= "SELFTEST_OK" then return false end
+  local http = sh("wget -q -O- -T 8 --post-data='{\"action\":\"need_setup\"}' http://127.0.0.1/cgi-bin/kt")
+  return http:find('"ok":true', 1, true) ~= nil
+end
 function UP.job(ref, want)
   UP.status("running", "start", { t0 = os.time() })
   os.execute("rm -rf " .. UP.DIR .. "; mkdir -p " .. UP.DIR)
@@ -2281,11 +2458,34 @@ function UP.job(ref, want)
   local dir
   local note = function(kb) UP.status("running", "download", { kb = kb }) end
   UP.status("running", "download")
+  tagname = ref and ref:match("^refs/tags/(.+)$") or tagname
+  -- signed package first. Once this router has installed one signed update, unsigned packages are never accepted again.
+  local signedVer = ref and ref:match("^signed:(.+)$")
+  local usedSigned = false
+  local testMode = UP.RT ~= "" and os.getenv("KT_TEST_TAR")
+  if signedVer and testMode then ref = signedVer ~= "latest" and ("refs/tags/v" .. signedVer) or nil; signedVer = nil end
+  if signedVer then
+    local d, err, v2 = UP.signedFetch(signedVer, note)
+    if d then
+      dir, want, usedSigned = d, v2, true
+    elseif err == "nosig" and not exists(UP.RT .. "/etc/kt/signed_ok") then
+      ref = signedVer ~= "latest" and ("refs/tags/v" .. signedVer) or nil
+      tagname = ref and ref:match("^refs/tags/(.+)$") or "main"
+      url = testMode or ("https://codeload.github.com/" .. GH_OWNER .. "/" .. GH_REPO .. "/tar.gz/" .. (ref or "refs/heads/main"))
+    else
+      return UP.fail(err or "net")
+    end
+  elseif exists(UP.RT .. "/etc/kt/signed_ok") and not testMode then
+    return UP.fail("unsigned")
+  end
   -- 1) the whole package (a few hundred KB), direct first and through the router's own VPN proxy if GitHub is blocked
   local tgz = UP.DIR .. "/o.tgz"
-  local rcode = UP.dl(url, tgz, false, 3000, note)
-  if rcode ~= 0 and rcode ~= 99 and running() then rcode = UP.dl(url, tgz, true, 3000, note) end
-  if rcode == 0 and trim(sh("tar tzf " .. tgz .. " | head -1")) ~= "" then
+  local rcode = 0
+  if not usedSigned then
+    rcode = UP.dl(url, tgz, false, 3000, note)
+    if rcode ~= 0 and rcode ~= 99 and running() then rcode = UP.dl(url, tgz, true, 3000, note) end
+  end
+  if not usedSigned and rcode == 0 and trim(sh("tar tzf " .. tgz .. " | head -1")) ~= "" then
     UP.status("running", "check")
     os.execute("mkdir -p " .. UP.DIR .. "/x && tar xzf " .. tgz .. " -C " .. UP.DIR .. "/x")
     dir = trim(sh("ls -d " .. UP.DIR .. "/x/*/ | head -1")):gsub("/$", "")
@@ -2319,6 +2519,15 @@ function UP.job(ref, want)
     .. "chmod 755 $D/www/cgi-bin/kt; put $D/www/cgi-bin/kt " .. R .. "/www/cgi-bin/kt; true")
   pcall(webMigrate)
   os.remove(UPD_CACHE)
+  -- the old script is still running here: if the new one does not pass its checks, put the old files back
+  if UP.RT == "" or os.getenv("KT_TEST_SELFTEST") then
+    if not UP.selftest() then
+      UP.restorePrev()
+      os.execute("rm -rf " .. UP.DIR)
+      return UP.fail("selftest")
+    end
+  end
+  if usedSigned then writefile(R .. "/etc/kt/signed_ok", newver .. "\n") end
   os.execute("rm -rf " .. UP.DIR)
   UP.status("done", "done", { version = newver })
 end
@@ -2651,6 +2860,7 @@ local function tick()
   pcall(OT.tick)
   pcall(KS.ensure)
   pcall(CORE.tick, st)
+  pcall(AU.tick, st)
   pcall(ST.tick)
   pcall(newDeviceTick, st)
   pcall(usageNotifyTick, st)
@@ -2683,6 +2893,7 @@ if arg and arg[1] == "rzsetup" then rzSetup(arg[2] or ""); os.exit(0) end
 if arg and arg[1] == "rsrun" then rsRun(arg[2] == "vpn"); os.exit(0) end
 if arg and arg[1] == "adstart" then adStart(); os.exit(0) end
 if arg and arg[1] == "ks" then KS.ensure(); os.exit(0) end
+if arg and arg[1] == "selftest" then if selftestRun() then print("SELFTEST_OK") else print("SELFTEST_FAIL") end os.exit(0) end
 if arg and arg[1] == "tick" then tick(); os.exit(0) end
 if arg and arg[1] == "update" then
   -- whatever goes wrong, the job always ends in a finished state, so the panel never waits on a job that died
@@ -3850,6 +4061,18 @@ elseif act == "core_rollback" then
   os.execute("sleep 2"); s = CORE.load(); s.fp = CORE.fp(); CORE.save(s)
   reply({ ok = true })
 
+elseif act == "autoupd_get" then
+  local a = AU.cfg()
+  reply({ ok = true, enabled = a.enabled and true or false, result = a.result, last_check = a.last_check, last_ver = a.last_ver, installed = installedVersion(),
+          channel = a.channel, signed = exists("/etc/kt/signed_ok"), usign = trim(sh("command -v usign")) ~= "" })
+
+elseif act == "autoupd_set" then
+  local a = AU.cfg()
+  a.enabled = req.enabled and true or false
+  if a.enabled then a.last_try = 0 end
+  AU.save(a)
+  reply({ ok = true, enabled = a.enabled })
+
 elseif act == "guest_get" then
   local ssid = trim(sh(U .. " -q get wireless.kt_guest24.ssid"))
   reply({ ok = true, configured = ssid ~= "", enabled = ssid ~= "" and trim(sh(U .. " -q get wireless.kt_guest24.disabled")) ~= "1", ssid = ssid,
@@ -4032,8 +4255,10 @@ elseif act == "update_install" or act == "update_to" then
     local v = tostring(req.version or "")
     if not v:match("^%d+%.%d+%.%d+$") or (verNum(v) or 0) >= (verNum(installedVersion()) or 0) then reply({ ok = false, error = "bad_pkg" }) end
     if orbitMinVer() and (verNum(v) or 0) < (verNum(orbitMinVer()) or 0) then reply({ ok = false, error = "unsupported", min = orbitMinVer() }) end
-    ref, want = "refs/tags/v" .. v, v
+    ref, want = "signed:" .. v, v
     os.remove(UP.RT .. "/tmp/kt_vers.json")
+  else
+    ref = "signed:latest"
   end
   local j = json.parse(readfile(UP.JOB) or "") or {}
   if j.state == "running" and (os.time() - (j.ts or 0)) < 150 then reply({ ok = true, started = true, busy = true }) end

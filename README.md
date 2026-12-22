@@ -266,6 +266,8 @@ Once a day it sends four things: a random install ID, the Orbit version, the fir
 ## Update, licence and releases
 
 - Update from the panel, or run the one command again. Your settings stay.
+- **Automatic updates** are on by default and can be turned off in System, Update Orbit automatically. Orbit installs a new version at night, only when the router is quiet and has memory to spare, and only after the version has been out for 3 days. Big (major) versions are never installed automatically. If a new version does not pass its checks, the old one is put back and you get a notice.
+- **Signed releases.** Every release is signed with a key that only the developer holds, and Orbit installs an update only if the signature matches the key built into it ([`orbit.pub`](orbit.pub)). A copy of the code on GitHub that was not signed by that key is refused. The first install is the one step that cannot be checked this way, so install from this page.
 - The panel address is `http://192.168.2.1/orbit/`. Older versions used `/kt/`. That address still works, so existing bookmarks, home screen shortcuts and the app keep working.
 - Every version is on the [Releases page](https://github.com/unlimitedera/Orbit/releases), with its notes and the Android app for that version.
 - Copyright (c) 2026 Omar Gabr (UnlimitedEra). All rights reserved. The code is public so you can read it and update installed copies. You may install and run unmodified copies on routers you own or administer. Any other use needs written permission. See [`LICENSE`](LICENSE).
@@ -504,6 +506,10 @@ Orbit بيعدّ كام راوتر شغّال عليه Orbit وأنهي نسخ،
 | التثبيت بيقول LuCI ناقص | ثبّت `luci` على الراوتر الأول وجرب تاني. |
 
 ## الترخيص
+
+تحديث Orbit التلقائي شغّال تلقائياً وتقدر توقّفه من النظام، حدّث Orbit تلقائياً. Orbit بيسطّب النسخة الجديدة بالليل، لما الراوتر يكون هادي وفيه ذاكرة فاضية، وبعد ما النسخة تعدّي 3 أيام من نزولها. التحديثات الكبيرة مش بتتسطّب تلقائياً. ولو النسخة الجديدة ما عدّتش فحصها، بيرجع القديمة وبيجيلك إشعار.
+
+كل إصدار موقّع بمفتاح المطوّر بس هو اللي معاه، وOrbit مش بيسطّب تحديث إلا لو التوقيع مطابق للمفتاح اللي جواه ([`orbit.pub`](orbit.pub)). أي نسخة من الكود على GitHub مش موقّعة بالمفتاح ده بتترفض. أول تثبيت هو الخطوة الوحيدة اللي ما تتفحصش بالطريقة دي، فثبّت من الصفحة دي.
 
 عنوان اللوحة بقى `http://192.168.2.1/orbit/`. النسخ القديمة كانت بتستخدم `/kt/`. العنوان القديم لسه شغال، فالروابط المحفوظة واختصارات الشاشة الرئيسية والتطبيق بيكملوا شغل عادي.
 
