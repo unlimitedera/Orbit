@@ -1899,86 +1899,6 @@ function CORE.report()
   return { version = ver, size = CORE.size(), saved = saved, prev = prev, pending = s.pending and s.pending.ver or nil, rolled = s.rolled,
            last_ok = s.last_ok, avail = CORE.memavail(), total = CORE.memtotal(), running = KS.up() }
 end
--- ---------- automatic updates (on by default; System has a switch) ----------
--- Rules: only a signed release; not while the channel is paused; only after the release has been out for its soak time (3 days
--- unless the developer says otherwise); only minor and patch versions of the same major; at night; only when the router has
--- memory to spare and is quiet. The update job checks the new files and puts the old ones back by itself if they fail.
-function AU.memavail() return tonumber((readfile("/proc/meminfo") or ""):match("MemAvailable:%s+(%d+)")) or 0 end
-function AU.busy()
-  local j = json.parse(readfile(UP.JOB) or "") or {}
-  return j.state == "running" and (os.time() - (j.ts or 0)) < 150
-end
-function AU.tick(st)
-  local a = AU.cfg()
-  local now = os.time()
-  -- follow an update that was started earlier
-  if a.pending then
-    local j = json.parse(readfile(UP.JOB) or "") or {}
-    local inst = installedVersion()
-    if j.state == "done" and inst == a.pending.to then
-      notify(st, "autoupd", "ok", a.pending.to .. "|" .. a.pending.from, "Orbit updated itself", "Orbit updated itself from " .. a.pending.from .. " to " .. a.pending.to .. ".")
-      a.last_ver, a.result, a.pending, a.fails = a.pending.to, "updated", nil, nil
-      AU.save(a)
-    elseif j.state == "error" or (j.state == "running" and now - (j.ts or now) > 600) or (now - a.pending.ts > 1800) then
-      local why = j.error or "timeout"
-      notify(st, "autoupd", why == "selftest" and "rolled" or "failed", a.pending.to .. "|" .. why, why == "selftest" and "Orbit went back to the previous version" or "Orbit could not update itself",
-        "The automatic update to " .. a.pending.to .. " did not work (" .. why .. "). " .. (why == "selftest" and "The new version failed its checks, so the previous one was put back." or "Nothing was changed."))
-      a.skip, a.skip_until, a.result, a.pending = a.pending.to, now + 3 * 86400, "failed:" .. why, nil
-      AU.save(a)
-    end
-    return
-  end
-  if not a.enabled or AU.busy() or now < 1700000000 then return end
-  local hour = tonumber(os.date("%H")) or 12
-  local lastc = a.last_check or 0
-  local due = (now - lastc >= 20 * 3600 and hour >= 2 and hour < 5) or (now - lastc >= 48 * 3600)
-  if not due or now - (a.last_try or 0) < 3600 then return end
-  a.last_try = now
-  local ch, err = UP.channel()
-  if not ch then a.result = "check:" .. tostring(err); AU.save(a); return end
-  a.last_check = now
-  a.channel = { version = ch.version, pause = ch.pause and true or false, seq = ch.seq }
-  local inst = installedVersion()
-  if (verNum(ch.version) or 0) <= (verNum(inst) or 0) then a.result = "current"; AU.save(a); return end
-  if ch.pause then a.result = "paused"; AU.save(a); return end
-  local function major(v) return tostring(v):match("^(%d+)%.") end
-  if major(ch.version) ~= major(inst) then
-    a.result = "major"
-    if a.major_seen ~= ch.version then a.major_seen = ch.version; notify(st, "autoupd", "major", ch.version .. "|", "A big Orbit update is ready", "Orbit " .. ch.version .. " is a big update, so it is not installed automatically. Open System to update.") end
-    AU.save(a); return
-  end
-  if a.skip == ch.version and now < (a.skip_until or 0) then a.result = "skipped"; AU.save(a); return end
-  local soak = (tonumber(ch.soak_days) or 3) * 86400
-  if now < (tonumber(ch.released) or 0) + soak then a.result = "soaking"; AU.save(a); return end
-  -- the router must have room and be quiet; otherwise try again in an hour
-  local load1 = tonumber((readfile("/proc/loadavg") or ""):match("^(%S+)")) or 0
-  if AU.memavail() < 45000 or load1 > 2 then a.last_check = lastc; a.result = "busy"; AU.save(a); return end
-  a.pending = { from = inst, to = ch.version, ts = now }
-  a.result = "installing"
-  AU.save(a)
-  pcall(saveUsage, loadUsage(), true); pcall(saveProf, loadProf(), true)
-  UP.status("running", "start", { t0 = now })
-  bg("nice -n 10 " .. UP.SELF .. " update " .. q("signed:" .. ch.version) .. " " .. q(ch.version))
-end
--- read-only checks run on the new script right after an update; the update job puts the old files back if this fails
-function selftestRun()
-  local steps = {
-    function() return type(loadState()) == "table" end,
-    function() return type(leases()) == "table" end,
-    function() return type(neighbors()) == "table" end,
-    function() return json.stringify(exposedReport()) ~= nil end,
-    function() return json.stringify(CORE.report()) ~= nil end,
-    function() return json.stringify(ST.info()) ~= nil end,
-    function() return json.stringify(KTX.health(loadState())) ~= nil end,
-    function() return OT.supported() ~= nil and KS.up() ~= nil end,
-    function() return type(installedVersion()) == "string" end,
-  }
-  for i, f in ipairs(steps) do
-    local ok, r = pcall(f)
-    if not ok or not r then io.stderr:write("selftest step " .. i .. " failed: " .. tostring(r) .. "\n"); return false end
-  end
-  return true
-end
 function rzApply(id)
   sh("uci set zerotier.global.enabled=1; uci -q delete zerotier.earth; uci set zerotier.main=network; uci set zerotier.main.id=" .. q(id) ..
      "; uci set zerotier.main.enabled=1; uci set zerotier.main.allow_managed=1; uci set zerotier.main.allow_global=0; uci set zerotier.main.allow_default=0; uci set zerotier.main.allow_dns=0; uci set zerotier.main.fw_allow_input=1; uci set zerotier.main.fw_allow_forward=0; uci commit zerotier")
@@ -2355,7 +2275,7 @@ end
 -- Releases carry an archive and its signature. The router installs an update only when the signature matches the public key below.
 -- The matching private key stays on the developer's computer, so a copy of the code on GitHub that was not signed by it is refused.
 UP.PUB = "untrusted comment: Orbit release signing key\nRWThMjVx2w07ft3ExpYUkROT8si44YDnaux0s1h3QeDhvg2BzaiodQx9\n"
-AU = { FILE = "/etc/kt/autoupd.json", SOAK_NOTE = true }
+AU = AU or { FILE = "/etc/kt/autoupd.json" }
 function AU.cfg()
   local ok, t = pcall(json.parse, readfile(AU.FILE) or "")
   if not ok or type(t) ~= "table" then t = {} end
@@ -2443,10 +2363,94 @@ function UP.restorePrev()
 end
 -- after new files are in place: the new script must load, run its read-only checks, and answer a web request
 function UP.selftest()
-  local out = trim(sh(UP.SELF .. " selftest 2>&1 | tail -1"))
-  if out ~= "SELFTEST_OK" then return false end
+  -- versions from before this check existed have no selftest command: for those, the web request below is the whole test
+  if trim(sh("grep -c selftestRun " .. UP.SELF)) ~= "0" then
+    local out = trim(sh(UP.SELF .. " selftest 2>&1 | tail -1"))
+    if out ~= "SELFTEST_OK" then return false end
+  end
   local http = sh("wget -q -O- -T 8 --post-data='{\"action\":\"need_setup\"}' http://127.0.0.1/cgi-bin/kt")
   return http:find('"ok":true', 1, true) ~= nil
+end
+-- ---------- automatic updates (on by default; System has a switch) ----------
+-- Rules: only a signed release; not while the channel is paused; only after the release has been out for its soak time (3 days
+-- unless the developer says otherwise); only minor and patch versions of the same major; at night; only when the router has
+-- memory to spare and is quiet. The update job checks the new files and puts the old ones back by itself if they fail.
+AU = AU or { FILE = "/etc/kt/autoupd.json" }
+function AU.memavail() return tonumber((readfile("/proc/meminfo") or ""):match("MemAvailable:%s+(%d+)")) or 0 end
+function AU.busy()
+  local j = json.parse(readfile(UP.JOB) or "") or {}
+  return j.state == "running" and (os.time() - (j.ts or 0)) < 150
+end
+function AU.tick(st)
+  local a = AU.cfg()
+  local now = os.time()
+  -- follow an update that was started earlier
+  if a.pending then
+    local j = json.parse(readfile(UP.JOB) or "") or {}
+    local inst = installedVersion()
+    if j.state == "done" and inst == a.pending.to then
+      notify(st, "autoupd", "ok", a.pending.to .. "|" .. a.pending.from, "Orbit updated itself", "Orbit updated itself from " .. a.pending.from .. " to " .. a.pending.to .. ".")
+      a.last_ver, a.result, a.pending, a.fails = a.pending.to, "updated", nil, nil
+      AU.save(a)
+    elseif j.state == "error" or (j.state == "running" and now - (j.ts or now) > 600) or (now - a.pending.ts > 1800) then
+      local why = j.error or "timeout"
+      notify(st, "autoupd", why == "selftest" and "rolled" or "failed", a.pending.to .. "|" .. why, why == "selftest" and "Orbit went back to the previous version" or "Orbit could not update itself",
+        "The automatic update to " .. a.pending.to .. " did not work (" .. why .. "). " .. (why == "selftest" and "The new version failed its checks, so the previous one was put back." or "Nothing was changed."))
+      a.skip, a.skip_until, a.result, a.pending = a.pending.to, now + 3 * 86400, "failed:" .. why, nil
+      AU.save(a)
+    end
+    return
+  end
+  if not a.enabled or AU.busy() or now < 1700000000 then return end
+  local hour = tonumber(os.date("%H")) or 12
+  local lastc = a.last_check or 0
+  local due = (now - lastc >= 20 * 3600 and hour >= 2 and hour < 5) or (now - lastc >= 48 * 3600)
+  if not due or now - (a.last_try or 0) < 3600 then return end
+  a.last_try = now
+  local ch, err = UP.channel()
+  if not ch then a.result = "check:" .. tostring(err); AU.save(a); return end
+  a.last_check = now
+  a.channel = { version = ch.version, pause = ch.pause and true or false, seq = ch.seq }
+  local inst = installedVersion()
+  if (verNum(ch.version) or 0) <= (verNum(inst) or 0) then a.result = "current"; AU.save(a); return end
+  if ch.pause then a.result = "paused"; AU.save(a); return end
+  local function major(v) return tostring(v):match("^(%d+)%.") end
+  if major(ch.version) ~= major(inst) then
+    a.result = "major"
+    if a.major_seen ~= ch.version then a.major_seen = ch.version; notify(st, "autoupd", "major", ch.version .. "|", "A big Orbit update is ready", "Orbit " .. ch.version .. " is a big update, so it is not installed automatically. Open System to update.") end
+    AU.save(a); return
+  end
+  if a.skip == ch.version and now < (a.skip_until or 0) then a.result = "skipped"; AU.save(a); return end
+  local soak = (tonumber(ch.soak_days) or 3) * 86400
+  if now < (tonumber(ch.released) or 0) + soak then a.result = "soaking"; AU.save(a); return end
+  -- the router must have room and be quiet; otherwise try again in an hour
+  local load1 = tonumber((readfile("/proc/loadavg") or ""):match("^(%S+)")) or 0
+  if AU.memavail() < 45000 or load1 > 2 then a.last_check = lastc; a.result = "busy"; AU.save(a); return end
+  a.pending = { from = inst, to = ch.version, ts = now }
+  a.result = "installing"
+  AU.save(a)
+  pcall(saveUsage, loadUsage(), true); pcall(saveProf, loadProf(), true)
+  UP.status("running", "start", { t0 = now })
+  bg("nice -n 10 " .. UP.SELF .. " update " .. q("signed:" .. ch.version) .. " " .. q(ch.version))
+end
+-- read-only checks run on the new script right after an update; the update job puts the old files back if this fails
+function selftestRun()
+  local steps = {
+    function() return type(loadState()) == "table" end,
+    function() return type(leases()) == "table" end,
+    function() return type(neighbors()) == "table" end,
+    function() return json.stringify(exposedReport()) ~= nil end,
+    function() return json.stringify(CORE.report()) ~= nil end,
+    function() return json.stringify(ST.info()) ~= nil end,
+    function() return json.stringify(KTX.health(loadState())) ~= nil end,
+    function() return OT.supported() ~= nil and KS.up() ~= nil end,
+    function() return type(installedVersion()) == "string" end,
+  }
+  for i, f in ipairs(steps) do
+    local ok, r = pcall(f)
+    if not ok or not r then io.stderr:write("selftest step " .. i .. " failed: " .. tostring(r) .. "\n"); return false end
+  end
+  return true
 end
 function UP.job(ref, want)
   UP.status("running", "start", { t0 = os.time() })

@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.39.1
+- Fixes 2.39.0, which could not start on some routers. If you are on 2.39.0, update to this version.
+
 ## 2.39.0
 - **Automatic updates, on by default.** Orbit can install new versions by itself, at night, when the router is quiet and has memory to spare. A new version waits 3 days before it installs, big versions are never installed automatically, and if a new version does not pass its checks the old one is put back and you get a notice. Turn it off in System, Update Orbit automatically.
 - **Signed releases.** Every release is now signed by the developer, and Orbit refuses any update that is not. This covers automatic updates, the update button and going back to an older version.
