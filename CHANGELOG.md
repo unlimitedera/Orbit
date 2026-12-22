@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.38.1
+- Usage statistics now have a counter to send to. It is on by default and can be turned off in System, Usage statistics. What is sent is listed in the README.
+
 ## 2.38.0
 - **New Security page** (More, Security). It holds the kill switch, a new exposed ports check, and port forwarding and DMZ, which moved here from System.
 - **Kill switch.** One switch: if the VPN stops, the internet for your devices pauses until the VPN is back, so nothing goes online unprotected. Devices set to skip the VPN are not blocked. The router page and Orbit keep working.
