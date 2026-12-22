@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.39.5
+- Fixes the Speed test title, which had been renamed "Usage statistics" by mistake. Usage statistics keeps its own title.
+
 ## 2.39.4
 - The two glass themes are much lighter on the phone. They look the same, but scrolling no longer makes the screen redraw heavy blur on every card, so pages stay smooth and use less battery. The blur stays on the top bar, bottom bar and pop-up sheets.
 - Glass themes follow the phone's "reduce transparency" setting.
