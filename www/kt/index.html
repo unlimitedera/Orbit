@@ -306,30 +306,22 @@ table.mini-t{width:100%;border-collapse:collapse}
 .foot{max-width:1080px;margin:0 auto;padding:6px 16px 40px;text-align:center;color:var(--tx3);font-size:12.5px}
 .foot a{color:var(--tx2);font-weight:600}.foot a:hover{color:var(--accent)}
 @media(max-width:860px){.foot{padding-bottom:110px}}
-.gauge{position:relative;width:min(280px,72vw);aspect-ratio:1;margin:8px auto 4px}
+.gauge{--g:min(280px,72vw);position:relative;width:var(--g);aspect-ratio:1;margin:8px auto 38px}
 .gauge svg{width:100%;height:100%;overflow:visible}
-.gauge .trk{stroke:color-mix(in srgb,var(--tx) 12%,transparent)}
-.gauge .prg{transition:stroke-dasharray .3s var(--ease)}
-.gauge .gv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:6px}
-.gauge .gn{font-size:56px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;direction:ltr}
-.gauge .gu{color:var(--tx2);font-size:14px;font-weight:600;margin-top:2px}
-.gauge .gp{color:var(--accent);font-size:13px;font-weight:600;margin-top:10px;min-height:19px}
-.gauge .sat{opacity:0;transition:opacity .3s}.gauge.run .sat{opacity:1}
-.gauge .halo{opacity:0;transition:opacity .4s}.gauge.run .halo{opacity:.55}
+.gauge .gv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;padding-top:calc(var(--g)*.47)}
+.gauge .gn{font-size:calc(var(--g)*.145);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;direction:ltr}
+.gauge .gu{color:var(--tx2);font-size:calc(var(--g)*.05);font-weight:600;margin-top:2px}
+.gauge .gp{color:var(--accent);font-size:calc(var(--g)*.046);font-weight:600;margin-top:6px;min-height:19px}
 .gauge .gn,.gauge .gu,.gauge .gp{transition:opacity .35s}
-.gres{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;opacity:0;transform:scale(.9);transition:opacity .6s,transform .6s var(--ease);pointer-events:none}
+.gres{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:calc(var(--g)*.465);gap:4px;opacity:0;transform:scale(.9);transition:opacity .6s,transform .6s var(--ease);pointer-events:none}
 .gauge.done .gres{opacity:1;transform:none}
 .gauge.done .gn,.gauge.done .gu,.gauge.done .gp{opacity:0}
 .gres .rw{display:flex;align-items:baseline;gap:8px;direction:ltr}
-.gres .big{font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
+.gres .big{font-size:calc(var(--g)*.1);font-weight:700;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
 .gres .ar{font-size:15px;font-weight:700}
 .gres .un{font-size:12px;font-weight:600;color:var(--tx2)}
-.gres .when{font-size:12px;color:var(--tx2);margin-top:8px;text-align:center;line-height:1.35;padding:0 14px}
+.gres .when{position:absolute;top:calc(100% + 8px);left:0;right:0;font-size:12px;color:var(--tx2);text-align:center;line-height:1.35}
 .gres .when b{display:block;color:var(--tx);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;opacity:.7}
-.gauge.done .sat{opacity:1}
-.gauge .pulse{transform-box:fill-box;transform-origin:center;opacity:0}
-.gauge.done.fresh .pulse{animation:gpulse 1.4s ease-out 2}
-@keyframes gpulse{from{opacity:.55;transform:scale(1)}to{opacity:0;transform:scale(1.14)}}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .tiles>div{background:var(--card2);border-radius:12px;padding:10px 12px;border:1px solid transparent;transition:border-color .2s}
 .tiles>div.on{border-color:var(--accent)}
@@ -2021,18 +2013,71 @@ function stUp(secs,onRate,sig){
         resolve(warmB===null||end-warmT<500?fb*8/1e6/Math.max(.5,(end-t0)/1000):(fb-warmB)*8/1e6/((end-warmT)/1000))}},250);
   });
 }
+/* Speed test gauge: the logo ring with a green comet. The dot starts in its place in the logo and shines, shoots out onto the orbit, circles faster as the speed rises
+   (one way for download, the other way for upload), then sweeps back and lands in the logo. cometMount() only draws; the test code gives it the phase and the speed. */
+function cometMount(svg){
+  const NS='http://www.w3.org/2000/svg',el=(p,n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+  const rgbOf=c=>{const d=document.createElement('i');d.style.color=c;document.body.appendChild(d);const m=(getComputedStyle(d).color.match(/[\d.]+/g)||[48,209,88]).slice(0,3).map(Number);d.remove();return m};
+  const CG=rgbOf('var(--ok)'),CB=rgbOf(CD),CP=[191,90,242],rgb=c=>'rgb('+c.map(Math.round).join(',')+')';
+  const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TAU=Math.PI*2,LOGO=640,CIRC=TAU*130,ORB=200,LS=.3,LX=256,LY=182,sm=x=>x*x*(3-2*x),cl=x=>Math.max(0,Math.min(1,x));
+  const HX=LX+(357-256)*LS,HY=LY+(174.2-256)*LS,HR=30*LS,DR=11;
+  const HOMER=Math.hypot(HX-256,HY-256),HOMEA=Math.atan2(HY-256,HX-256),pt=(a,r)=>[256+Math.cos(a)*r,256+Math.sin(a)*r];
+  svg.style.color='var(--tx)';
+  el(svg,'circle',{cx:256,cy:256,r:ORB,fill:'none','stroke-width':2,style:'stroke:color-mix(in srgb,var(--tx) 10%,transparent)'});
+  const lg=el(svg,'g',{transform:'translate('+LX+' '+LY+') scale('+LS+') translate(-256 -256)'});
+  const ringA={cx:256,cy:256,r:130,fill:'none','stroke-width':60,'stroke-linecap':'round','stroke-dasharray':LOGO+' '+(CIRC-LOGO)};
+  el(lg,'circle',Object.assign({stroke:'currentColor'},ringA));
+  const flash=el(lg,'circle',Object.assign({stroke:'#30d158',opacity:0},ringA));
+  const NA=9,arcs=[...Array(NA)].map((_,i)=>el(svg,'circle',{cx:256,cy:256,r:ORB,fill:'none','stroke-linecap':'round','stroke-width':3+i*1.9,pathLength:100,opacity:0}));
+  const rp=[0,1].map(()=>el(svg,'circle',{cx:HX,cy:HY,r:HR,fill:'none','stroke-width':2.5,opacity:0}));
+  const glow=el(svg,'circle',{r:30,opacity:0}),dot=el(svg,'circle',{r:HR});
+  let st='rest',t0=performance.now(),a=HOMEA,om=0,R=HOMER,rad=HR,cur=[...CG],last=performance.now(),aD0=0,R0=0,rad0=HR,dd=1,turn=0,lands=false,drawn=false;
+  const go=(s,now)=>{st=s;t0=now;drawn=false};
+  const paint=(x,y,r,shine,col,tl,sgn,rip,lp)=>{
+    arcs.forEach((c,i)=>{const L=tl*(1-i/NA);if(L<.02){c.setAttribute('opacity',0);return}const d=L/TAU*100;
+      c.setAttribute('stroke',col);c.setAttribute('opacity',(.13+.02*i).toFixed(2));c.setAttribute('stroke-dasharray',d.toFixed(2)+' '+(100-d).toFixed(2));
+      c.setAttribute('transform','rotate('+(((sgn>0?a-L:a)*180/Math.PI)%360).toFixed(2)+' 256 256)')});
+    dot.setAttribute('cx',x);dot.setAttribute('cy',y);dot.setAttribute('r',(r+shine*2.2).toFixed(2));dot.setAttribute('fill',col);
+    glow.setAttribute('cx',x);glow.setAttribute('cy',y);glow.setAttribute('r',(r*3.1).toFixed(1));glow.setAttribute('fill',col);glow.setAttribute('opacity',(.12+shine*.32+(r<HR*.95?.05:0)).toFixed(3));
+    [[rp[0],rip],[rp[1],rip>=0?(rip+.4)%1:-1]].forEach(([c,q])=>{if(q<0||q>1){c.setAttribute('opacity',0);return}c.setAttribute('r',(HR+q*50).toFixed(1));c.setAttribute('stroke',col);c.setAttribute('opacity',((1-q)*.7).toFixed(2))});
+    flash.setAttribute('stroke',col);flash.setAttribute('opacity',lp>=0?(.5*Math.sin(lp*Math.PI)).toFixed(2):0)};
+  function frame(inp){
+    const now=performance.now();let dt=(now-last)/1000;last=now;if(dt<=0||dt>.1)dt=.016;
+    const ph=inp.ph,running=ph==='ping'||ph==='down'||ph==='up',tt=(now-t0)/1000;
+    let target=CG,x=HX,y=HY,shine=0,rip=-1,tl=0,sgn=om>=0?1:-1,lp=-1;
+    if(RM){const c=ph==='down'?CB:ph==='up'?CP:CG;cur=cur.map((v,i)=>v+(c[i]-v)*(1-Math.exp(-dt*5)));paint(HX,HY,HR,0,rgb(cur),0,1,-1,-1);return}
+    if(running&&(st==='rest'||st==='ret')){if(st==='ret'){a=HOMEA;R=HOMER;om=0}go('shine',now);return}
+    if(!running&&st!=='rest'&&st!=='ret'){                       // finished or cancelled: sweep home
+      lands=ph==='done';
+      if(st==='shine'||st==='gather')go('rest',now);          // never left the logo
+      else{aD0=a;R0=R;rad0=rad;dd=om>=0?1:-1;turn=((((HOMEA-aD0)/dd)%TAU)+TAU)%TAU;if(turn<1)turn+=TAU;go('ret',now)}
+    }
+    if(st==='rest'){if(!drawn){cur=[...CG];a=HOMEA;R=HOMER;rad=HR;om=0;paint(HX,HY,HR,0,rgb(cur),0,1,-1,-1);drawn=true}return}
+    if(st==='shine'){a=HOMEA;R=HOMER;om=0;rad=HR;shine=.5+.5*Math.sin(tt*8.5-Math.PI/2);rip=(tt*1.36)%1;
+      if(tt>=.8&&(ph!=='ping'||tt>4))go('gather',now)}   // pulse until the ping is done; a very slow ping still sets off after a few seconds
+    else if(st==='gather'){const g=cl(tt/.5);shine=(.5+.5*Math.sin(tt*8.5-Math.PI/2))*(1-g)+g*.9;rad=HR*(1+.1*shine)*(1-.38*sm(g));if(g>=1)go('launch',now)}
+    if(st==='launch'){const q=cl(tt/1.1),eo=1-Math.pow(1-q,3.2);R=HOMER+(ORB-HOMER)*eo;a=HOMEA+.95*sm(q);[x,y]=pt(a,R);
+      om=3.4*(1-q)+1.4*q;tl=(.3+om*.3)*sm(cl((eo-.82)/.18));rad=HR*.62+(DR-HR*.62)*eo;shine=Math.pow(1-q,1.5)*1.1;sgn=1;
+      if(ph==='down')target=CB;if(q>=1)go('orbit',now)}
+    else if(st==='orbit'){const goal=ph==='down'?.9+inp.f*6.4:ph==='up'?-(.9+inp.f*5):(om>=0?.9:-.9);
+      om+=(goal-om)*(1-Math.exp(-dt*(ph==='up'&&om>0?2.6:1.8)));a+=om*dt;R=ORB;rad=DR;[x,y]=pt(a,R);tl=Math.min(2.5,.3+Math.abs(om)*.3);sgn=om>=0?1:-1;
+      target=ph==='down'?CB:ph==='up'?CP:CG}
+    else if(st==='ret'){const q=cl(tt/2.24),dive=sm(cl((q-.55)/.45));
+      a=aD0+dd*turn*(1-Math.pow(1-q,2.6));R=R0+(HOMER-R0)*dive;rad=rad0+(HR-rad0)*dive;[x,y]=pt(a,R);sgn=dd;
+      tl=(1-sm(cl(q/.55)))*Math.min(2.2,.3+Math.abs(om)*.3);target=q<.4?(dd>0?CB:CP):CG;
+      if(q>=.97){x=HX;y=HY;rad=HR;const u=cl((tt-2.24)/.96);shine=Math.sin(u*Math.PI);rip=u;lp=lands?u:-1;if(tt>=3.2){go('rest',now);return}}}
+
+    cur=cur.map((v,i)=>v+(target[i]-v)*(1-Math.exp(-dt*(st==='ret'?9:5))));
+    paint(x,y,rad,shine,rgb(cur),tl,sgn,rip,lp)}
+  return{frame};
+}
 A.speed=()=>{
   const mode0=localStorage.kt_stmode||'quick';
   const where0=localStorage.kt_stwhere||'device';
   const hist=()=>{try{return JSON.parse(localStorage.kt_speed||'[]')}catch(e){return[]}};
   const el=sheet(`<h3>${t('st_t')}</h3><div class="mu sm" id="stConn">${C.st&&C.st.running?esc(t('st_via'))+' <b>'+esc(C.st.proxy||C.st.config)+'</b>':t('st_direct')}</div>
-  <div class="gauge" id="stG"><svg viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="stGr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--ok)"/></linearGradient><filter id="stBl"><feGaussianBlur stdDeviation="6"/></filter></defs>
-    <ellipse cx="120" cy="120" rx="116" ry="42" transform="rotate(-24 120 120)" fill="none" stroke="currentColor" style="color:var(--line)" stroke-width="1.5"/>
-    <circle class="trk" cx="120" cy="120" r="98" fill="none" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="75 25" transform="rotate(135 120 120)"/>
-    <circle class="halo" cx="120" cy="120" r="98" fill="none" stroke="url(#stGr)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" id="stHalo" transform="rotate(135 120 120)" filter="url(#stBl)"/>
-    <circle class="pulse" cx="120" cy="120" r="98" fill="none" stroke="url(#stGr)" stroke-width="3"/>
-    <circle class="prg" id="stPrg" cx="120" cy="120" r="98" fill="none" stroke="url(#stGr)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(135 120 120)"/>
-    <g transform="rotate(-24 120 120)" class="sat"><circle r="6" fill="var(--ok)"><animateMotion dur="3.2s" repeatCount="indefinite" path="M4 120 a116 42 0 1 0 232 0 a116 42 0 1 0 -232 0"/></circle></g></svg>
+  <div class="gauge" id="stG"><svg viewBox="0 0 512 512" id="stSvg" aria-hidden="true"></svg>
     <div class="gv"><div class="gn" id="stNum">0</div><div class="gu" id="stUnit">${t('st_unit')}</div><div class="gp" id="stPh"></div></div>
     <div class="gres" id="stRes" aria-live="polite"><div class="rw"><span class="ar" style="color:${CD}">↓</span><span class="big" id="rD">0</span><span class="un">Mbps</span></div><div class="rw"><span class="ar" style="color:${CU}">↑</span><span class="big" id="rU">0</span><span class="un">Mbps</span></div><div class="when" id="rWhen"></div></div></div>
   <div class="tiles"><div id="tPing"><div class="l">${t('st_ping')}</div><div class="v num">-<small>ms</small></div></div><div id="tJit"><div class="l">${t('st_jit')}</div><div class="v num">-<small>ms</small></div></div>
@@ -2052,17 +2097,16 @@ A.speed=()=>{
   const whenTxt=ts=>{const d=new Date(ts);const loc=lang==='ar'?'ar-EG-u-nu-latn':undefined;return `<b>${esc(t('st_last'))}</b>${d.toLocaleDateString(loc,{weekday:'short',day:'numeric',month:'short'})} · ${d.toLocaleTimeString(loc,{hour:'2-digit',minute:'2-digit'})}`};
   const countUp=(id,to)=>{const e=$('#'+id,el);const t0=Date.now(),D=1100;const iv=setInterval(()=>{if(!e.isConnected){clearInterval(iv);return}const k=Math.min(1,(Date.now()-t0)/D),v=to*(1-Math.pow(1-k,3));e.textContent=v>=100?Math.round(v):v.toFixed(1);if(k>=1)clearInterval(iv)},30)};
   const showResult=(x,fresh)=>{const G2=$('#stG',el);if(!G2)return;$('#rWhen',el).innerHTML=whenTxt(x.ts);
-    const pr=$('#stPrg',el),ha=$('#stHalo',el);pr.style.opacity=1;pr.setAttribute('stroke-dasharray','75 100');ha.setAttribute('stroke-dasharray','75 100');
     if(!fresh){const st=(id,v,u)=>{const e=$('#'+id+' .v',el);if(e)e.innerHTML=v+'<small>'+u+'</small>'};st('tDown',x.down.toFixed(1),'Mbps');st('tUp',x.up.toFixed(1),'Mbps');if(x.ping!=null)st('tPing',Math.round(x.ping),'ms')}
     G2.classList.toggle('fresh',!!fresh);G2.classList.remove('run');G2.classList.add('done');countUp('rD',x.down);countUp('rU',x.up)};
   const last=hist()[0];if(last)setTimeout(()=>{if(!ST.busy)showResult(last,false)},150);
   $$('#stMode .chip',el).forEach(c=>c.onclick=()=>{if(ST.busy)return;mode=c.dataset.m;localStorage.kt_stmode=mode;$$('#stMode .chip',el).forEach(x=>x.setAttribute('aria-pressed',x===c));dataNote()});
-  const G=$('#stG',el),prg=$('#stPrg',el),halo=$('#stHalo',el),num=$('#stNum',el);
+  const G=$('#stG',el),num=$('#stNum',el),CM=cometMount($('#stSvg',el));let cph='idle';
   let shown=0,target=0,scale=100,sc=100,peak=0,ema=null,raf=0;
   const feed=(r,al)=>{al=al||.12;ema=ema==null?r:ema*(1-al)+r*al;target=ema;peak=Math.max(peak,ema);scale=Math.max(scale,stScale(peak*1.05));series.push(ema);if(series.length>60)series.shift();sp()};
   const loop=()=>{shown+=(target-shown)*.1;if(Math.abs(target-shown)<.02)shown=target;sc+=(scale-sc)*.06;if(Math.abs(scale-sc)<.01)sc=scale;
     num.textContent=shown>=100?Math.round(shown):shown.toFixed(1);
-    if(!G.classList.contains('done')){const pct=Math.min(1,shown/sc)*75;prg.setAttribute('stroke-dasharray',pct+' 100');prg.style.opacity=pct<.6?0:1;halo.setAttribute('stroke-dasharray',pct+' 100')}
+    CM.frame({ph:cph,f:Math.min(1,shown/Math.max(1,sc))});
     raf=requestAnimationFrame(loop)};
   raf=requestAnimationFrame(loop);
   const series=[];const sp=()=>spark($('#stSp',el),[series.length>1?series:[0,0]],[CD],56);sp();
@@ -2077,7 +2121,7 @@ A.speed=()=>{
       ST.busy=true;const btn=e.currentTarget;btn.disabled=true;
       G.classList.remove('done','fresh');G.classList.add('run');series.length=0;target=0;shown=0;scale=100;sc=100;peak=0;ema=null;
       ['tDown','tUp','tPing','tJit'].forEach(id=>setTile(id,'-',id==='tPing'||id==='tJit'?'ms':'Mbps'));
-      $('#stPh',el).textContent=t('st_rt_wait');$('#stUnit',el).textContent='ms';
+      $('#stPh',el).textContent=t('st_rt_wait');$('#stUnit',el).textContent='ms';cph='ping';
       let ok=false,r={};
       try{
         const sr=await api('rspeed_start',where==='vpn'?{via:'vpn'}:{});if(sr&&sr.ok===false)throw new Error(sr.error||'fail');
@@ -2089,16 +2133,17 @@ A.speed=()=>{
           if(r.phase==='down'||r.phase==='up'){
             if(ph!==r.phase){
               if(ph==='down'&&r.down!=null){target=r.down;ema=r.down;setTile('tDown',r.down.toFixed(1),'Mbps');await sleep(1100)}
-              ph=r.phase;seen=0;ema=null;series.length=0;target=0;peak=0;scale=100;
+              ph=r.phase;cph=ph;seen=0;ema=null;series.length=0;target=0;peak=0;scale=100;
               $('#stPh',el).textContent=t(ph==='down'?'st_ph_down':'st_ph_up');mark(ph==='down'?'tDown':'tUp');$('#stUnit',el).textContent=t('st_unit')}
             if(r.down!=null&&ph==='up')setTile('tDown',r.down.toFixed(1),'Mbps');
             const rs=r.rates||[];if(rs.length<seen)seen=0;
             for(;seen<rs.length;seen++)feed(rs[seen],.45);
           }
-          else if(r.phase==='ping'){$('#stPh',el).textContent=t('st_ph_ping');mark('tPing')}
+          else if(r.phase==='ping'){cph='ping';$('#stPh',el).textContent=t('st_ph_ping');mark('tPing')}
           if(r.phase==='done'){ok=true;break}if(r.phase==='fail')break;
         }
       }catch(err){}
+      cph=ok&&r.down!=null&&r.up!=null?'done':'home';
       if(ok&&r.down!=null&&r.up!=null){
         target=r.up;shown=r.up;setTile('tDown',r.down.toFixed(1),'Mbps');setTile('tUp',r.up.toFixed(1),'Mbps');$('#stPh',el).textContent=t('st_done');mark('');
         const hs=hist();hs.unshift({ts:Date.now(),down:r.down,up:r.up,ping:r.ping||0,conn:t(where==='vpn'?'st_router_vpn':'st_router')});localStorage.kt_speed=JSON.stringify(hs.slice(0,10));paintHist();setTimeout(()=>showResult(hs[0],true),500);
@@ -2110,20 +2155,20 @@ A.speed=()=>{
     ['tDown','tUp','tPing','tJit'].forEach(id=>setTile(id,'-',id==='tPing'||id==='tJit'?'ms':'Mbps'));
     const res={};
     try{
-      $('#stPh',el).textContent=t('st_ph_ping');mark('tPing');$('#stUnit',el).textContent='ms';
+      $('#stPh',el).textContent=t('st_ph_ping');mark('tPing');$('#stUnit',el).textContent='ms';cph='ping';
       const p=await stPing(12,sig);res.ping=p.ping;res.jitter=p.jitter;target=0;
       setTile('tPing',Math.round(p.ping),'ms');setTile('tJit',p.jitter.toFixed(1),'ms');
       $('#stUnit',el).textContent=t('st_unit');
-      $('#stPh',el).textContent=t('st_ph_down');mark('tDown');series.length=0;
+      $('#stPh',el).textContent=t('st_ph_down');mark('tDown');series.length=0;cph='down';
       ema=null;res.down=await stDown(secs[0],feed,sig);
       target=res.down;shown=res.down;setTile('tDown',res.down.toFixed(1),'Mbps');await sleep(500);
-      $('#stPh',el).textContent=t('st_ph_up');mark('tUp');series.length=0;target=0;
+      $('#stPh',el).textContent=t('st_ph_up');mark('tUp');series.length=0;target=0;cph='up';
       ema=null;res.up=await stUp(secs[1],feed,sig);
       target=res.up;shown=res.up;setTile('tUp',res.up.toFixed(1),'Mbps');
-      $('#stPh',el).textContent=t('st_done');mark('');
+      $('#stPh',el).textContent=t('st_done');mark('');cph='done';
       const hs=hist();hs.unshift({ts:Date.now(),down:res.down,up:res.up,ping:res.ping,conn:C.st&&C.st.running?(C.st.proxy||C.st.config):t('direct')});localStorage.kt_speed=JSON.stringify(hs.slice(0,10));paintHist();setTimeout(()=>showResult(hs[0],true),700);
     }catch(err){
-      $('#stPh',el).textContent=sig.aborted?t('st_cancel'):t('st_fail');mark('');target=0;
+      $('#stPh',el).textContent=sig.aborted?t('st_cancel'):t('st_fail');mark('');target=0;cph='home';
     }
     ST.xhrs.forEach(x=>{try{x.abort()}catch(e){}});ST.xhrs=[];
     ST.busy=false;G.classList.remove('run');const b=$('#stGo',el);if(b){b.textContent=t('st_again');b.className='btn fill'}
@@ -2132,7 +2177,7 @@ A.speed=()=>{
 };
 
 /* ============ boot ============ */
-const PANEL_VER='2.39.5';
+const PANEL_VER='2.40.0';
 /* If the router has a newer panel than the page you are looking at (an app or browser kept an old copy), load the new one once. */
 function freshCheck(){fetch('VERSION?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=(v||'').trim();
   if(/^\d+\.\d+\.\d+$/.test(v)&&v!==PANEL_VER&&!sessionStorage.kt_rl){sessionStorage.kt_rl='1';location.replace(location.pathname+'?v='+v+location.hash)}}).catch(()=>{})}

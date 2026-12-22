@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.40.0
+- **New Speed test look.** The speed dial is now our logo. The green dot starts in its place in the logo and shines, then shoots out and circles the ring. It goes faster as your speed goes up, one way for download and the other way for upload. When the test ends it sweeps back and lands in the logo, and your results show under it. It works in every theme and in Arabic, and it follows the phone's reduce motion setting.
+
 ## 2.39.5
 - Fixes the Speed test title, which had been renamed "Usage statistics" by mistake. Usage statistics keeps its own title.
 
