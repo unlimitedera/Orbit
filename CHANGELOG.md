@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.39.3
+- Automatic updates: a small fix so an old copy of the update list can never undo a pause.
+
 ## 2.39.2
 - Fixes the signed update check in 2.39.0 and 2.39.1, which refused every update. If you are on one of those versions, update to this one.
 

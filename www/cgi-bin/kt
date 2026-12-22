@@ -2411,6 +2411,7 @@ function AU.tick(st)
   local ch, err = UP.channel()
   if not ch then a.result = "check:" .. tostring(err); AU.save(a); return end
   a.last_check = now
+  a.seq = math.max(a.seq or 0, ch.seq)   -- UP.channel saved it too, but this copy of the settings was read before that
   a.channel = { version = ch.version, pause = ch.pause and true or false, seq = ch.seq }
   local inst = installedVersion()
   if (verNum(ch.version) or 0) <= (verNum(inst) or 0) then a.result = "current"; AU.save(a); return end
