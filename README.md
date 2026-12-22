@@ -38,7 +38,7 @@ Other OpenWrt routers should work. WiFi names and LED settings may need small ch
 | **Data** | Usage per day, per device and per connection. Billing cycles and a projection for the month. Tap a day to see its devices, busiest time, blocked ads and most used websites. |
 | **Filters** | Ad blocking with 340,000+ domains (AdGuard and HaGeZi Pro lists) and a blocked-ads counter. A switch for each device. Works with the VPN on or off. |
 | **Parental controls** | Per device or per group of devices (for example "Kids' devices"): block adult sites, block categories (social, video, games, gambling, dating, AI), block your own sites, pick days and hours, set a daily time limit. |
-| **Speed test** | Test from the router itself, so you see what your line really delivers, even when you are away from home. An animated dial built from the Orbit logo shows the delay while it measures, then your download and upload as they climb. Your last result is kept on the card. |
+| **Speed test** | Test from the router itself, so you see what your line really delivers, even when you are away from home. It shows the delay, then your download and upload live, and keeps your last result. |
 | **Remote access** | Open the panel from anywhere through your own private ZeroTier network. |
 | **Weekly summary** | Every Monday a notification opens a clean report of the week: total data, change from the week before, each day, busiest day and hour, who used the most, ads blocked, new devices. In the Android app the tap opens the report directly. |
 | **Notifications** | New device joined. A device used up its data or passed its daily amount. A child used up the daily internet time. Guest WiFi turned off. Alerts on your phone through the Android app, plus optional push messages. |
@@ -196,8 +196,6 @@ Orbit can test from three places. Pick one under the dial.
 - **Router** makes the router download and upload on its own line. Use this when you are away. It skips the VPN and counts anything else using the internet at that moment.
 - **Router + VPN** does the same, but through the router's VPN. It shows the speed your VPN really gives, the delay, and the country it leaves from.
 
-The dial is made from the Orbit logo. The green dot waits inside the logo, then flies out and circles the ring. First it measures the delay, and you see the milliseconds counting live. Then the comet circles in blue for download and in purple for upload, faster as your speed goes up. When the test ends, it flies back into the logo and your results appear.
-
 <div align="center">
 <a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-speed-en.mp4"><img src="docs/video/orbit-speed-en.gif" width="300" alt="Video: the Orbit speed test, from the first tap to the result"></a>
 <br><sub>Tap the video to open the full quality MP4 (30 seconds, captions only, no sound)</sub>
@@ -338,7 +336,7 @@ Once a day it sends four things: a random install ID, the Orbit version, the fir
 | **البيانات** | الاستهلاك في اليوم وللجهاز وللاتصال. دورات الفواتير وتوقع الشهر. اضغط على أي يوم تشوف أجهزته ووقت الذروة والإعلانات المحظورة وأكتر المواقع استخدامًا. |
 | **الفلاتر** | حظر إعلانات لأكتر من 340 ألف دومين (قوائم AdGuard وHaGeZi Pro) وعداد للإعلانات المحظورة. زرار لكل جهاز، وبيشتغل والـ VPN شغال أو واقف. |
 | **الرقابة الأبوية** | لكل جهاز: حظر المواقع الإباحية، حظر فئات (سوشيال، فيديو، ألعاب، قمار، تعارف، ذكاء اصطناعي)، حظر مواقعك انت، تحديد الأيام والساعات، وحد يومي للوقت. |
-| **اختبار السرعة** | بيقيس من الراوتر نفسه، فتشوف اللي خطك بيدّيه فعلًا، حتى وانت بعيد عن البيت. وكمان من الراوتر عن طريق الـ VPN، فتشوف السرعة الحقيقية اللي الـ VPN بيدّيها. عدّاد متحرك مصنوع من لوجو Orbit بيوريك زمن الاستجابة وهو بيتقاس، وبعدين سرعة التحميل والرفع وهي بتطلع. وآخر نتيجة بتفضل على الكارت. |
+| **اختبار السرعة** | بيقيس من الراوتر نفسه، فتشوف اللي خطك بيدّيه فعلًا، حتى وانت بعيد عن البيت. وكمان من الراوتر عن طريق الـ VPN، فتشوف السرعة الحقيقية اللي الـ VPN بيدّيها. بيوريك زمن الاستجابة وبعدين التحميل والرفع لحظة بلحظة، وبيحتفظ بآخر نتيجة. |
 | **الدخول من بعيد** | افتح اللوحة من أي مكان عن طريق شبكة ZeroTier الخاصة بيك. |
 | **ملخص الأسبوع** | كل اتنين بيجيلك إشعار يفتح تقرير نضيف عن الأسبوع: إجمالي البيانات والفرق عن الأسبوع اللي قبله وكل يوم وأكتر يوم وساعة ومين استهلك أكتر والإعلانات المحظورة والأجهزة الجديدة. وفي تطبيق الأندرويد اللمسة بتفتح التقرير على طول. |
 | **الفحص الذاتي** | كارت واحد بيوريك لو اللوحة والمهمة الخلفية وحظر الإعلانات والفلتر العائلي والـ VPN والإنترنت والذاكرة والتخزين والنسخ الاحتياطية سليمة، مع تلميح بسيط لو في حاجة غلط. |
@@ -504,8 +502,6 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 - **الجهاز ده** بيقيس موبايلك أو كمبيوترك للإنترنت. وانت بعيد بيظهر اتصال موبايلك، مش الراوتر.
 - **الراوتر** بيخلي الراوتر نفسه ينزّل ويرفع على خطه. استخدمه وانت بعيد. بيتخطى الـ VPN وبيحسب أي حاجة تانية بتستخدم النت في اللحظة دي.
 - **الراوتر + VPN** نفس اللي فوق بس من خلال الـ VPN بتاع الراوتر. بيوريك السرعة اللي الـ VPN بيدّيها فعلًا، وزمن الاستجابة، والدولة اللي بيخرج منها.
-
-العدّاد مصنوع من لوجو Orbit. النقطة الخضرا بتستنى جوه اللوجو، وبعدين بتطلع وتلف حوالين الحلقة. الأول بتقيس زمن الاستجابة وانت شايف الملي ثانية وهي بتعدّ. بعدين المذنّب بيلف أزرق للتحميل وبنفسجي للرفع، وبيسرّع كل ما سرعتك تزيد. ولما الاختبار يخلص بيرجع جوه اللوجو والنتايج تظهر.
 
 <div align="center">
 <a href="https://github.com/unlimitedera/Orbit/raw/main/docs/video/orbit-speed-ar.mp4"><img src="docs/video/orbit-speed-ar.gif" width="300" alt="فيديو: اختبار السرعة في Orbit من أول لمسة لحد النتيجة"></a>
