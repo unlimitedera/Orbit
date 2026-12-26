@@ -1,5 +1,8 @@
 # Orbit changelog
 
+## 2.40.4
+- The source files, the router page and the Android app now carry the copyright and licence notice, and the repository has a NOTICE file. Nothing changes in how Orbit works.
+
 ## 2.40.3
 - The Speed test dial now shows your latency while it measures it. It used to sit at 0.0 ms until the download started. Now it shows a dash for a moment, then counts up to your real latency, and the Latency tile updates as it goes.
 
