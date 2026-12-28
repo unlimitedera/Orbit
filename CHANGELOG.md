@@ -1,5 +1,40 @@
 # Orbit changelog
 
+## 2.48.0
+**Home**
+- Time, date and weather above your connection status. Tap the weather for the next hours and days, or hide either one.
+- Resize cards by dragging a corner, and hold a card to move it. Bigger cards show more.
+- New VPN card: the server, time connected, the devices using it, speed and exit IP. It is also at the top of the VPN tab.
+- The IP info card shows your own IP right away.
+
+**Internet and WiFi**
+- Outages: see if the internet is up and when it last dropped. **Pro** adds the full log with the cause of each outage and totals for the day, week and month.
+- WiFi channel check: see the networks around you. **Pro** tells you which channel is calmer and moves your WiFi in one tap.
+- Choose your DNS: Cloudflare, Google, Quad9, OpenDNS, AdGuard or your own. Orbit checks that it answers before switching.
+- The WiFi QR code has the Orbit logo and covers every network you have.
+
+**Security**
+- **Pro:** approve new devices. A new device gets no internet until you allow it. Off by default, in Devices.
+- One password for Orbit and the router, if you want it. It follows when you change your Orbit password.
+- Sign out every other device.
+
+**System**
+- A short menu with a page for each subject, instead of one long list.
+- Scheduled reboot. Restarts you plan are listed, but do not count as outages.
+- 12-hour or 24-hour time, and more time zones, in Time and date.
+
+**Android app 2.28.1**
+- Keep several routers in one app. It can find your router on the WiFi by itself.
+- Optional fingerprint lock. Your password still works.
+- Home screen widget: internet, VPN, last router speed test and devices online. **Pro** adds data for today, this week and this month, the top devices, and ads blocked. It comes in three sizes.
+- Share the WiFi QR code straight to another app.
+- The app's own settings moved to More, App and connection.
+
+**Fixes**
+- Schedules, data limits and other background checks run every minute again.
+- After an update, Pro features are refreshed right away instead of at the next weekly license check.
+- Several Arabic texts showed in English or in the wrong order.
+
 ## 2.47.0
 - Orbit is now the licensed edition. Everything free stays free. The paid features (Pro) work with a license key, and routers that update from an older version need one for them.
 - This is the final line of Orbit: older versions can no longer be installed or restored, and the old copy that an update keeps is removed.
