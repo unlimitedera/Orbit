@@ -1,5 +1,9 @@
 # Orbit changelog
 
+## 2.48.1
+- Routers with the OrbitWRT firmware now get Orbit updates, by hand and automatically. If Orbit says it is up to date on an older version, run the install command once.
+- The IP info card and the exit IP use Orbit's own lookup service. It keeps nothing. Internet providers show with clearer names.
+
 ## 2.48.0
 **Home**
 - Time, date and weather above your connection status. Tap the weather for the next hours and days, or hide either one.

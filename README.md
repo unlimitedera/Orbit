@@ -25,7 +25,7 @@ The stock router page was built for a desktop in 2012. Orbit is built for the ph
 - **Two languages.** English and Arabic, with a real right-to-left layout.
 - **Light and dark.** Big touch targets. No sideways scrolling.
 - **No firmware changes.** It installs into the writable part of the router and removes cleanly.
-- **Free and private.** No account, no cloud, no tracking. It talks to your router and nothing else.
+- **Free and private.** No account and no cloud. Your browsing, device names and settings stay on your router. [What Orbit asks the internet for](#usage-statistics) is listed below.
 
 Built and tested on a Mercury KM08-708H (MT7621) running ImmortalWrt 24.10 and 25.12 with OpenClash.
 Other OpenWrt routers should work. WiFi names and LED settings may need small changes.
@@ -289,7 +289,9 @@ A new router has no password, so anyone on your WiFi can open its admin page. Go
 
 Orbit counts how many routers run it and which versions, so the next fixes can go where they matter. It is **on by default** and you can turn it off in **System, Reports and privacy**.
 
-Once a day it sends four things: a random install ID, the Orbit version, the firmware version and the router model. It never sends your IP address, WiFi names or passwords, device names, MAC addresses, browsing or any of your settings. The ID is random and is not linked to you. Turning it off also asks the counter to forget your ID. 
+Once a day it sends four things: a random install ID, the Orbit version, the firmware version and the router model. It never sends your IP address, WiFi names or passwords, device names, MAC addresses, browsing or any of your settings. The ID is random and is not linked to you. Turning it off also asks the counter to forget your ID.
+
+Orbit also asks the internet for a few things it needs: updates from GitHub, your license if you have Pro, ad block lists, the weather from MET Norway for the city you choose, and its own lookup service that tells the router its public IP, country and provider. That service sees the address, as any website does, and does not keep it.
 
 ## Help
 
@@ -340,7 +342,7 @@ Once a day it sends four things: a random install ID, the Orbit version, the fir
 - **لغتين.** عربي وإنجليزي، والعربي بتصميم من اليمين للشمال بجد.
 - **فاتح وغامق.** أزرار كبيرة، ومفيش سكرول جانبي.
 - **من غير ما نلمس الفيرموير.** بيتركّب في الجزء القابل للكتابة وبيتشال نضيف.
-- **ببلاش وخصوصي.** من غير حساب ولا كلاود ولا تتبع. بيكلم الراوتر بتاعك وبس.
+- **ببلاش وخصوصي.** من غير حساب ولا كلاود. تصفحك وأسماء أجهزتك وإعداداتك بتفضل على الراوتر. و[الحاجات اللي بيطلبها Orbit من الإنترنت](#إحصائيات-الاستخدام) مكتوبة تحت.
 
 اتعمل واتجرب على راوتر Mercury KM08-708H بنظام ImmortalWrt 24.10 و25.12 مع OpenClash.
 الراوترات التانية اللي بتشغل OpenWrt المفروض تشتغل. ممكن تحتاج تعديلات صغيرة في أسماء الواي فاي والـ LED.
@@ -577,6 +579,8 @@ curl -sL https://raw.githubusercontent.com/unlimitedera/Orbit/main/install.sh | 
 Orbit بيعدّ كام راوتر شغّال عليه Orbit وأنهي نسخ، عشان الإصلاحات الجاية تروح للمكان المهم. هو **شغّال تلقائياً** وتقدر توقّفه من **النظام، التقارير والخصوصية**.
 
 مرة في اليوم بيبعت أربع حاجات بس: ID عشوائي للتثبيت، ونسخة Orbit، ونسخة النظام، وموديل الراوتر. مش بيبعت أبداً عنوان الـIP، ولا أسماء أو باسوردات الواي فاي، ولا أسماء الأجهزة، ولا عناوين MAC، ولا التصفح، ولا أي إعدادات. الـID عشوائي ومش مربوط بيك. لما توقّفه Orbit بيطلب من العدّاد إنه ينساه.
+
+وكمان بيطلب Orbit من الإنترنت حاجات محتاجها: التحديثات من GitHub، والترخيص لو عندك Pro، وقوائم حظر الإعلانات، والطقس من MET Norway للمدينة اللي تختارها، وخدمة خاصة بـ Orbit بتقول للراوتر عنوانه العام والدولة وشركة الإنترنت. الخدمة دي بتشوف العنوان زي أي موقع، ومش بتحتفظ بيه.
 
 ## مساعدة
 
