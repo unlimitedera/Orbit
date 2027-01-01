@@ -1,5 +1,29 @@
 # Orbit changelog
 
+## 2.49.0
+**Host a VPN (Pro)**
+- Let people you trust use your home internet from anywhere with OpenVPN. It is in the VPN tab.
+- Each person gets their own file, username and password. Pause or remove one person without affecting the others.
+- Optional MFA for each person, with 6-digit codes from any authenticator app. View or reset their QR code and key at any time, or share them as a picture.
+- See who is connected, their speed, and how much they used today, this week and this month.
+- They use your normal internet line, even while your own devices use your VPN.
+- They get internet only, unless you choose home devices they can reach.
+- Free DuckDNS names work, so files keep working when your address changes.
+- It needs a public address from your internet provider. Behind another router, forward one port to Orbit.
+
+**Home**
+- New Year theme with fireworks. It switches on by itself from 31 December to 2 January, and your own theme comes back after the holidays.
+- The VPN card switches between your VPN and the hosted one. Make it bigger to see both.
+- Hold any card to start customizing. A bar at the bottom lets you finish from anywhere.
+- Cards show right away when you come back to Home.
+
+**Android app 2.29.0**
+- A Happy New Year greeting, in English or Arabic to match the app.
+
+**Fixes**
+- The address and password fields stay inside the card on the app's install screen.
+- The address line on Home is aligned correctly in Arabic.
+
 ## 2.48.1
 - Routers with the OrbitWRT firmware now get Orbit updates, by hand and automatically. If Orbit says it is up to date on an older version, run the install command once.
 - The IP info card and the exit IP use Orbit's own lookup service. It keeps nothing. Internet providers show with clearer names.

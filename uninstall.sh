@@ -18,6 +18,11 @@ for p in $(ps | grep -E '[k]t_adns.conf|[k]t_fam.conf' | awk '{print $1}'); do k
 nft delete table inet kt_dns 2>/dev/null
 rm -f /etc/kt/killswitch; [ -f /var/run/kt_ks.pid ] && kill $(cat /var/run/kt_ks.pid) 2>/dev/null; nft delete table inet kt_ks 2>/dev/null
 nft delete table inet kt 2>/dev/null
+# hosted VPN: service, firewall part and its route
+[ -x /etc/init.d/orbit-hv ] && { /etc/init.d/orbit-hv stop; /etc/init.d/orbit-hv disable; } 2>/dev/null; rm -f /etc/init.d/orbit-hv
+uci -q delete firewall.orbit_hv && uci commit firewall; nft delete table inet kt_hv 2>/dev/null; nft delete table inet kt_hvcut 2>/dev/null
+for c in mangle_prerouting forward input; do for x in $(nft -a list chain inet fw4 $c 2>/dev/null | sed -n 's/.*orbit-hv.*# handle \([0-9]*\)$/\1/p'); do nft delete rule inet fw4 $c handle $x; done; done
+while ip rule del table 358 2>/dev/null; do :; done; ip route flush table 358 2>/dev/null; rm -rf /tmp/kt_hv
 wifi up 2>/dev/null; /etc/init.d/led restart 2>/dev/null
 tc qdisc del dev br-lan root 2>/dev/null; tc qdisc del dev br-lan ingress 2>/dev/null; tc qdisc del dev ifb0 root 2>/dev/null
 [ -f /etc/kt/orig_custom_rules.list ] && cp /etc/kt/orig_custom_rules.list /etc/openclash/custom/openclash_custom_rules.list

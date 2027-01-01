@@ -38,6 +38,7 @@ Orbit is free to use. Areas marked **Pro** need a license key.
 |---|---|
 | **Home** | Time, date and weather, connection status, live speed and one-tap server switch. The cards below are yours to arrange: hold one to move it, drag its corner to make it bigger. |
 | **VPN card** | Which server you are on, how long it has been connected, which devices use it, speed and exit IP. |
+| **Host a VPN (Pro)** | Let people you trust use your home internet from anywhere with OpenVPN. Each person gets a file, a username and password, and optional MFA codes. See who is connected and how much they use. Needs a public address from your provider. |
 | **Outages** | Shows if the internet is up and when it last dropped. **Pro** keeps the full log with the cause of each outage and totals for the day, week and month. Restarts you planned do not count. |
 | **WiFi channel check** | See the networks around you on a live chart. **Pro** tells you which channel is calmer and moves your WiFi in one tap. |
 | **New devices (Pro)** | Hold every new device until you allow it. Off by default. |
@@ -355,6 +356,7 @@ Orbit also asks the internet for a few things it needs: updates from GitHub, you
 |---|---|
 | **الرئيسية** | الوقت والتاريخ والطقس، وحالة الاتصال، والسرعة اللحظية، وتبديل السيرفر بلمسة واحدة. والكروت اللي تحت رتّبها زي ما تحب: دوس مطوّل على الكارت وحرّكه، أو اسحب ركنه تكبّره. |
 | **كارت الـ VPN** | السيرفر اللي انت عليه، ومتصل من امتى، وأنهي أجهزة بتستخدمه، والسرعة وعنوان الخروج. |
+| **استضافة VPN (Pro)** | خلي ناس بتثق فيهم يستخدموا نت البيت من أي مكان بـ OpenVPN. لكل شخص ملف واسم مستخدم وباسورد وأكواد MFA لو حابب. وشوف مين متصل وبيستهلك قد إيه. محتاج عنوان عام من شركة النت. |
 | **الانقطاعات** | بيوريك الإنترنت شغال ولا لأ وآخر مرة فصل. ونسخة **Pro** بتحتفظ بالسجل كله مع سبب كل انقطاع وإجمالي اليوم والأسبوع والشهر. إعادة التشغيل اللي انت مخططها مش بتتحسب. |
 | **فحص قنوات الواي فاي** | شوف الشبكات اللي حواليك على رسم متحرك. ونسخة **Pro** بتقولك أنهي قناة أهدى وبتنقل الواي فاي بلمسة. |
 | **الأجهزة الجديدة (Pro)** | أي جهاز جديد يستنى لحد ما تسمحله. مقفولة تلقائيًا. |
