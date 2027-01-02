@@ -1,5 +1,12 @@
 # Orbit changelog
 
+## 2.50.0
+**Pro**
+- Nothing to do. When your router checks its license, it now also tells the license server its OpenWrt version and model. Support uses this to tell routers apart.
+
+**Usage statistics**
+- The daily count now also says whether a router is Free or Pro. It still sends no IP address, names or settings. System, Reports and privacy shows exactly what is sent, and you can turn it off there.
+
 ## Android app 2.30.0
 - News from Orbit: updates, offers and greetings can now reach your phone, in the app's language and with a picture. The app looks about once an hour, or later if the phone is saving battery.
 - Turn it off any time with **News from Orbit** in the app settings. Your router alerts have their own switch.
