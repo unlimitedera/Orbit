@@ -1,5 +1,10 @@
 # Orbit changelog
 
+## Android app 2.30.0
+- News from Orbit: updates, offers and greetings can now reach your phone, in the app's language and with a picture. The app looks about once an hour, or later if the phone is saving battery.
+- Turn it off any time with **News from Orbit** in the app settings. Your router alerts have their own switch.
+- Checking for news sends nothing about you, your phone or your router.
+
 ## 2.49.0
 **Host a VPN (Pro)**
 - Let people you trust use your home internet from anywhere with OpenVPN. It is in the VPN tab.
