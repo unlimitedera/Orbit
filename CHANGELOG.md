@@ -4,6 +4,10 @@
 - The redesigned app includes light and dark themes and photos for supported router models.
 - News from Orbit can now show messages for your Free or Pro plan.
 
+## 2.50.1
+**Pro**
+- Nothing to do. Pro features now load straight into memory after the license check, so no unpacked copy of the Pro code is left on the router.
+
 ## 2.50.0
 **Pro**
 - Nothing to do. When your router checks its license, it now also tells the license server its OpenWrt version and model. Support uses this to tell routers apart.
